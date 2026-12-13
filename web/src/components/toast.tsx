@@ -2,35 +2,9 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
-import { create } from "zustand";
+import { useToast, type ToastKind } from "./toast-store";
 
-type ToastKind = "success" | "error" | "info";
-
-interface ToastItem {
-  id: number;
-  kind: ToastKind;
-  title: string;
-  desc?: string;
-}
-
-interface ToastStore {
-  items: ToastItem[];
-  push: (toast: Omit<ToastItem, "id">) => void;
-  dismiss: (id: number) => void;
-}
-
-let seq = 0;
-
-/** Notifikasi ringan (mis. "Misi selesai · +50 XP"). */
-export const useToast = create<ToastStore>((set) => ({
-  items: [],
-  push: (toast) => {
-    const id = ++seq;
-    set((state) => ({ items: [...state.items, { ...toast, id }] }));
-    setTimeout(() => set((state) => ({ items: state.items.filter((t) => t.id !== id) })), 4000);
-  },
-  dismiss: (id) => set((state) => ({ items: state.items.filter((t) => t.id !== id) })),
-}));
+export { useToast } from "./toast-store";
 
 const ICONS = {
   success: CheckCircle2,

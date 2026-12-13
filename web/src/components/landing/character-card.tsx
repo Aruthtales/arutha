@@ -6,7 +6,7 @@ import { DIMS } from "./landing-data";
 import { Radar3D } from "./radar-3d";
 
 /**
- * Kartu karakter di hero: level + XP, radar pentagon Three.js,
+ * Kartu karakter di hero: level + XP, radar pentagon,
  * bar tiap dimensi, tombol quest (tambah +50 XP, naikkan nilai dimensi,
  * naik level saat XP penuh). Port dari preview artifact
  * `arutha-landing-redesign`.
@@ -66,7 +66,7 @@ export function CharacterCard() {
       <div className="char-head">
         <LogoArutha className="h-[54px]" alt="" />
         <div>
-          <h3>Karaktermu</h3>
+          <h2>Karaktermu</h2>
           <p>Contoh profil pemain</p>
         </div>
         <div className="level-chip">

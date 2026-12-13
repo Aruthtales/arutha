@@ -1,19 +1,46 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import * as THREE from "three";
 import { TAROT } from "./landing-data";
 
 /**
- * Latar landing: kanvas bintang Three.js (awan emas/violet/gading,
- * garis rasi, nebula, parallax mouse), bulan, grain, dan 22 kartu tarot
- * CSS/SVG yang melayang di tepi mengikuti progres scroll.
+ * Latar landing: langit bintang canvas 2D (awan emas/violet/gading, garis
+ * rasi, nebula, parallax mouse), bulan, grain, dan 22 kartu tarot CSS/SVG
+ * yang melayang di tepi mengikuti progres scroll.
+ *
+ * Dulu latar ini dirender Three.js/WebGL layar penuh pada 60fps. Di
+ * PageSpeed itu menjadi long task berkala dan Total Blocking Time 2.680 ms
+ * (Performance desktop 68), padahal tampilannya cuma titik, garis, dan
+ * gradasi — semua bisa digambar canvas 2D. Langit digambar SEKALI ke
+ * kanvas yang sedikit lebih besar dari layar; tiap frame hanya menggeser
+ * kanvas itu dengan transform (kerja compositor, bukan repaint), dibatasi
+ * 20fps, dan loop berhenti saat tab tersembunyi. Hasil visualnya setara,
+ * kerja thread
+ * utamanya jauh lebih ringan, dan Three.js tidak lagi masuk bundle landing.
+ *
  * Juga memasang kelas `js` di <html> dan observer reveal/stagger.
- * Port dari preview artifact `arutha-landing-redesign`.
  */
+
+interface Bintang {
+  x: number;
+  y: number;
+  r: number;
+  warna: string;
+  alfa: number;
+  fase: number;
+}
+
+/** Acak berbenih: susunan bintang sama di tiap kunjungan, tidak melompat. */
+function acakBerbenih(benih: number) {
+  let s = benih >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function LandingBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const layerRef = useRef<HTMLDivElement>(null);
   const tarotEls = useRef<(HTMLElement | null)[]>([]);
 
   useEffect(() => {
@@ -54,11 +81,11 @@ export function LandingBackground() {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       scrollProg = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     };
-    window.addEventListener("scroll", measureScroll, { passive: true });
-    window.addEventListener("resize", measureScroll);
     measureScroll();
 
-    /* --- Kartu tarot: posisi + opasitas mengikuti progres scroll --- */
+    /* --- Kartu tarot: posisi + opasitas mengikuti progres scroll.
+       Kartu yang sudah tersembunyi tidak ditulis ulang gayanya. --- */
+    const opTerakhir = new Float32Array(TAROT.length).fill(-1);
     const paintTarot = (t: number) => {
       const els = tarotEls.current;
       if (!els.length) return;
@@ -70,182 +97,186 @@ export function LandingBackground() {
         if (!el) continue;
         const p = i / (els.length - 1);
         const rel = p - progSmooth;
+        const op = Math.max(0, 1 - Math.abs(rel) * 3.4) * maxOp;
+        if (op <= 0.01 && opTerakhir[i] <= 0.01) continue;
+        opTerakhir[i] = op;
         const y = vh * 0.5 + rel * vh * 1.5 - (mobile ? 48 : 76);
         const bob = reduced ? 0 : Math.sin(t * 0.0007 + i * 1.7) * 9;
         const sway = reduced ? 0 : Math.cos(t * 0.0005 + i * 2.3) * 6;
         const rot = (i % 2 === 0 ? -1 : 1) * (6 + (i % 3) * 2.5) + rel * 26;
-        const dist = Math.abs(rel);
-        const op = Math.max(0, 1 - dist * 3.4) * maxOp;
         el.style.transform = `translate(${sway.toFixed(1)}px,${(y + bob).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
         el.style.opacity = op.toFixed(3);
         el.style.visibility = op <= 0.01 ? "hidden" : "visible";
       }
     };
 
-    /* --- Langit bintang Three.js --- */
-    let renderer: THREE.WebGLRenderer | null = null;
-    let bgRender: ((t: number) => void) | null = null;
+    /* --- Langit bintang canvas 2D --- */
     const canvas = canvasRef.current;
-    if (canvas) {
-      try {
-        const texC = document.createElement("canvas");
-        texC.width = texC.height = 64;
-        const g = texC.getContext("2d");
-        if (g) {
-          const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-          grad.addColorStop(0, "rgba(255,255,255,1)");
-          grad.addColorStop(0.35, "rgba(255,255,255,.5)");
-          grad.addColorStop(1, "rgba(255,255,255,0)");
-          g.fillStyle = grad;
-          g.fillRect(0, 0, 64, 64);
-        }
-        const tex = new THREE.CanvasTexture(texC);
-        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 120);
-        camera.position.z = 16;
+    const ctx = canvas?.getContext("2d") ?? null;
+    let lebar = 0;
+    let tinggi = 0;
+    let dpr = 1;
+    const PAD = 48;
 
-        const cloud = (count: number, color: number, size: number, opacity: number, spread: number) => {
-          const pos = new Float32Array(count * 3);
-          for (let i = 0; i < count; i++) {
-            pos[i * 3] = (Math.random() - 0.5) * spread;
-            pos[i * 3 + 1] = (Math.random() - 0.5) * spread * 0.66;
-            pos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 3;
-          }
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-          const mat = new THREE.PointsMaterial({
-            color,
-            size,
-            map: tex,
-            transparent: true,
-            opacity,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            sizeAttenuation: true,
-          });
-          const points = new THREE.Points(geo, mat);
-          scene.add(points);
-          return points;
-        };
-        const gold = cloud(420, 0xc6a463, 0.09, 0.6, 38);
-        const violet = cloud(300, 0x8d7fc4, 0.12, 0.38, 42);
-        const ivory = cloud(220, 0xe8e2d2, 0.06, 0.55, 34);
+    const bangunLapisan = () => {
+      if (!canvas || !ctx) return;
+      lebar = window.innerWidth;
+      tinggi = window.innerHeight;
+      /* DPR dibatasi 1,25: latar ini dekorasi lembut, ketajaman retina
+         penuh hanya membakar CPU/GPU tanpa beda yang terlihat. */
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      canvas.width = Math.round((lebar + PAD * 2) * dpr);
+      canvas.height = Math.round((tinggi + PAD * 2) * dpr);
+      const g = ctx;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, lebar + PAD * 2, tinggi + PAD * 2);
+      g.translate(PAD, PAD);
+      const acak = acakBerbenih(20261213);
 
-        let lines: THREE.LineSegments | null = null;
-        {
-          const pts: THREE.Vector3[] = [];
-          for (let i = 0; i < 46; i++) {
-            pts.push(
-              new THREE.Vector3((Math.random() - 0.5) * 40, (Math.random() - 0.5) * 24, -6 - Math.random() * 4),
-            );
-          }
-          const verts: number[] = [];
-          pts.forEach((a, i) => {
-            let best: THREE.Vector3 | null = null;
-            let bd = 1e9;
-            for (let j = 0; j < pts.length; j++) {
-              if (i === j) continue;
-              const d = a.distanceTo(pts[j]);
-              if (d < bd) {
-                bd = d;
-                best = pts[j];
-              }
-            }
-            if (best && bd < 7.5) verts.push(a.x, a.y, a.z, best.x, best.y, best.z);
-          });
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(verts), 3));
-          lines = new THREE.LineSegments(
-            geo,
-            new THREE.LineBasicMaterial({ color: 0xa99bc9, transparent: true, opacity: 0.13 }),
-          );
-          scene.add(lines);
-        }
-
-        const nebulas: THREE.Sprite[] = [];
-        (
-          [
-            [0x6a5bb5, -11, 5, -14, 26, 0.1],
-            [0xc6a463, 12, -6, -15, 20, 0.06],
-            [0x4a3f8a, 9, 8, -16, 30, 0.09],
-            [0x8d7fc4, -13, -8, -13, 18, 0.07],
-          ] as const
-        ).forEach((n) => {
-          const sp = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-              map: tex,
-              color: n[0],
-              transparent: true,
-              opacity: n[5],
-              depthWrite: false,
-              blending: THREE.AdditiveBlending,
-            }),
-          );
-          sp.position.set(n[1], n[2], n[3]);
-          sp.scale.set(n[4], n[4] * 0.72, 1);
-          scene.add(sp);
-          nebulas.push(sp);
-        });
-
-        let mx = 0;
-        let my = 0;
-        let tx = 0;
-        let ty = 0;
-        const onPointer = (e: PointerEvent) => {
-          tx = e.clientX / window.innerWidth - 0.5;
-          ty = e.clientY / window.innerHeight - 0.5;
-        };
-        window.addEventListener("pointermove", onPointer, { passive: true });
-
-        const resizeBg = () => {
-          renderer?.setSize(window.innerWidth, window.innerHeight, false);
-          camera.aspect = window.innerWidth / window.innerHeight;
-          camera.updateProjectionMatrix();
-        };
-        resizeBg();
-        window.addEventListener("resize", resizeBg);
-
-        bgRender = (t: number) => {
-          if (!reduced) {
-            gold.rotation.z = t * 0.000006;
-            violet.rotation.z = -t * 0.000004;
-            ivory.rotation.z = t * 0.000003;
-            gold.position.y = Math.sin(t * 0.00012) * 0.4 - progSmooth * 2.2;
-            violet.position.y = Math.cos(t * 0.00009) * 0.35 - progSmooth * 3.2;
-            ivory.position.y = -progSmooth * 1.4;
-            if (lines) lines.position.y = -progSmooth * 2.6;
-            mx += (tx - mx) * 0.03;
-            my += (ty - my) * 0.03;
-            camera.position.x = mx * 1.2;
-            camera.position.y = -my * 0.85;
-            camera.lookAt(0, 0, 0);
-          }
-          renderer?.render(scene, camera);
-        };
-      } catch {
-        renderer = null;
-        bgRender = null;
+      const nebula: [string, number, number, number][] = [
+        ["106,91,181", 0.16, 0.18, 0.62],
+        ["198,164,99", 0.1, 0.86, 0.3],
+        ["74,63,138", 0.14, 0.78, 0.82],
+        ["141,127,196", 0.11, 0.1, 0.9],
+      ];
+      for (const [rgb, alfa, fx, fy] of nebula) {
+        const r = Math.max(lebar, tinggi) * 0.55;
+        const grad = g.createRadialGradient(lebar * fx, tinggi * fy, 0, lebar * fx, tinggi * fy, r);
+        grad.addColorStop(0, `rgba(${rgb},${alfa})`);
+        grad.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grad;
+        g.fillRect(-PAD, -PAD, lebar + PAD * 2, tinggi + PAD * 2);
       }
-    }
 
-    /* --- Loop utama komponen ini --- */
+      const titik = Array.from({ length: 46 }, () => ({ x: acak() * lebar, y: acak() * tinggi }));
+      g.strokeStyle = "rgba(169,155,201,.13)";
+      g.lineWidth = 1;
+      g.beginPath();
+      titik.forEach((a, i) => {
+        let best: { x: number; y: number } | null = null;
+        let bd = Infinity;
+        titik.forEach((b, j) => {
+          if (i === j) return;
+          const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+          if (d < bd) {
+            bd = d;
+            best = b;
+          }
+        });
+        if (best && bd < (lebar * 0.19) ** 2) {
+          const b = best as { x: number; y: number };
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+        }
+      });
+      g.stroke();
+
+      const skala = Math.min(1, (lebar * tinggi) / (1440 * 900));
+      const awan: [number, string, number, number][] = [
+        [420, "198,164,99", 1.5, 0.6],
+        [300, "141,127,196", 1.9, 0.38],
+        [220, "232,226,210", 1.1, 0.55],
+      ];
+      for (const [jumlah, rgb, rMaks, alfaMaks] of awan) {
+        const n = Math.round(jumlah * Math.max(0.35, skala));
+        for (let i = 0; i < n; i++) {
+          const b: Bintang = {
+            x: acak() * lebar,
+            y: acak() * tinggi,
+            r: 0.4 + acak() * rMaks,
+            warna: rgb,
+            alfa: alfaMaks * (0.35 + acak() * 0.65),
+            fase: acak() * Math.PI * 2,
+          };
+          g.beginPath();
+          g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          g.fillStyle = `rgba(${b.warna},${b.alfa.toFixed(3)})`;
+          g.fill();
+          /* Sebagian kecil bintang diberi pijar lembut supaya langit
+             tidak terasa datar walau kanvasnya statis. */
+          if (acak() < 0.06) {
+            g.beginPath();
+            g.arc(b.x, b.y, b.r * 3.2, 0, Math.PI * 2);
+            g.fillStyle = `rgba(${b.warna},${(b.alfa * 0.16).toFixed(3)})`;
+            g.fill();
+          }
+        }
+      }
+    };
+
+    let mx = 0;
+    let my = 0;
+    let tx = 0;
+    let ty = 0;
+    const onPointer = (e: PointerEvent) => {
+      tx = e.clientX / window.innerWidth - 0.5;
+      ty = e.clientY / window.innerHeight - 0.5;
+    };
+
+    /* Parallax hanya menggeser kanvas statis dengan transform: compositor
+       yang bekerja, tidak ada repaint layar penuh tiap frame. */
+    const gambarLangit = () => {
+      if (!canvas) return;
+      const geserX = reduced ? 0 : -mx * 14;
+      const geserY = reduced ? 0 : -my * 10 - progSmooth * 36;
+      canvas.style.transform = `translate3d(${geserX.toFixed(1)}px,${geserY.toFixed(1)}px,0)`;
+    };
+
+    bangunLapisan();
+    gambarLangit();
+    paintTarot(0);
+
     let raf = 0;
+    let frameTerakhir = 0;
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      progSmooth += (scrollProg - progSmooth) * (reduced ? 1 : 0.07);
+      if (t - frameTerakhir < 50) return;
+      frameTerakhir = t;
+      progSmooth += (scrollProg - progSmooth) * 0.07;
+      mx += (tx - mx) * 0.03;
+      my += (ty - my) * 0.03;
       paintTarot(t);
-      if (!document.hidden && bgRender) bgRender(t);
+      if (!document.hidden) gambarLangit();
     };
-    raf = requestAnimationFrame(loop);
+
+    let rafScroll = 0;
+    const onScroll = () => {
+      measureScroll();
+      if (reduced && !rafScroll) {
+        rafScroll = requestAnimationFrame(() => {
+          rafScroll = 0;
+          progSmooth = scrollProg;
+          paintTarot(0);
+          gambarLangit();
+        });
+      }
+    };
+    let timerResize = 0;
+    const onResize = () => {
+      measureScroll();
+      window.clearTimeout(timerResize);
+      timerResize = window.setTimeout(() => {
+        bangunLapisan();
+        gambarLangit();
+        paintTarot(performance.now());
+      }, 160);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    if (!reduced) {
+      window.addEventListener("pointermove", onPointer, { passive: true });
+      raf = requestAnimationFrame(loop);
+    }
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(rafScroll);
+      window.clearTimeout(timerResize);
       io?.disconnect();
-      window.removeEventListener("scroll", measureScroll);
-      window.removeEventListener("resize", measureScroll);
-      renderer?.dispose();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointer);
     };
   }, []);
 
@@ -253,7 +284,7 @@ export function LandingBackground() {
     <>
       <canvas id="stars" ref={canvasRef} aria-hidden="true" />
       <div className="moon" aria-hidden="true" />
-      <div id="tarotLayer" ref={layerRef} aria-hidden="true">
+      <div id="tarotLayer" aria-hidden="true">
         {TAROT.map((t, i) => (
           <article
             key={t.num}

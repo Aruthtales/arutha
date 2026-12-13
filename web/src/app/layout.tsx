@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Black_Ops_One, Cormorant_Garamond, Plus_Jakarta_Sans, Poppins } from "next/font/google";
+import { Cormorant_Garamond, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
-import { Providers } from "@/components/providers";
+import { NavProgress } from "@/components/nav-progress";
 import "./globals.css";
 
 /**
@@ -10,9 +10,9 @@ import "./globals.css";
  * - **Poppins** untuk seluruh antarmuka. Bentuk hurufnya bersih dan angkanya
  *   mudah dibedakan — penting karena halaman ini penuh angka (XP, level, lima
  *   dimensi).
- * - **Black Ops One** hanya untuk kalimat pembuka besar di beranda. Font ini
- *   berkarakter kuat, jadi dipakai sesedikit mungkin; kalau dipakai di banyak
- *   tempat, mata cepat lelah dan halaman terasa ramai.
+ * Beranda memakai Cormorant Garamond + Plus Jakarta Sans (di bawah).
+ * Poppins tidak di-preload: landing tidak memakainya, dan halaman dalam
+ * tetap memuatnya saat benar-benar dirender teks antarmuka.
  *
  * Berkasnya dihosting sendiri oleh Next.js (tidak ada permintaan ke server
  * Google saat halaman dibuka), sehingga halaman tetap cepat dan tampil sama
@@ -23,13 +23,7 @@ const poppins = Poppins({
   weight: ["400", "500", "600", "700", "900"],
   variable: "--font-poppins",
   display: "swap",
-});
-
-const blackOps = Black_Ops_One({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-ops",
-  display: "swap",
+  preload: false,
 });
 
 /**
@@ -40,7 +34,7 @@ const blackOps = Black_Ops_One({
  */
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["600"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
@@ -48,7 +42,7 @@ const cormorant = Cormorant_Garamond({
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700", "800"],
   variable: "--font-jakarta",
   display: "swap",
 });
@@ -77,10 +71,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // dihitung dan seluruh halaman kembali ke font bawaan peramban.
     <html
       lang="id"
-      className={`${poppins.variable} ${blackOps.variable} ${cormorant.variable} ${jakarta.variable}`}
+      className={`${poppins.variable} ${cormorant.variable} ${jakarta.variable}`}
     >
       <body className="min-h-dvh antialiased">
-        <Providers>{children}</Providers>
+        <NavProgress />
+        {children}
       </body>
     </html>
   );

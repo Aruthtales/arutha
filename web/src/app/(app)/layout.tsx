@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
 import { MeProvider } from "@/components/me-provider";
 import { NativeGate } from "@/components/native-gate";
+import { Providers } from "@/components/providers";
 import { fetchMe } from "@/lib/api-server";
 import { NATIVE } from "@/lib/platform";
 
@@ -17,9 +18,11 @@ import { NATIVE } from "@/lib/platform";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   if (NATIVE) {
     return (
-      <NativeGate>
-        <AppShell>{children}</AppShell>
-      </NativeGate>
+      <Providers>
+        <NativeGate>
+          <AppShell>{children}</AppShell>
+        </NativeGate>
+      </Providers>
     );
   }
 
@@ -28,8 +31,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (me.onboarded === false) redirect("/onboarding");
 
   return (
-    <MeProvider me={me}>
-      <AppShell>{children}</AppShell>
-    </MeProvider>
+    <Providers>
+      <MeProvider me={me}>
+        <AppShell>{children}</AppShell>
+      </MeProvider>
+    </Providers>
   );
 }

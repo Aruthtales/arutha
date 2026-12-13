@@ -30,7 +30,7 @@ export function SiteFooter() {
       <div className="mx-auto w-full max-w-[1216px] px-4 py-12 sm:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-12 lg:gap-x-8">
           <div className="col-span-2 lg:col-span-6">
-            <Link href="/" className="inline-flex items-center gap-2.5">
+            <Link prefetch={false} href="/" className="inline-flex items-center gap-2.5">
               <LogoArutha className="h-9" />
               <span className="text-sm font-bold tracking-wide text-white">ARUTHA</span>
             </Link>
@@ -50,7 +50,7 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {JELAJAHI.map((t) => (
                 <li key={t.href}>
-                  <Link href={t.href} className="text-mist transition hover:text-white">
+                  <Link prefetch={false} href={t.href} className="text-mist transition hover:text-white">
                     {t.label}
                   </Link>
                 </li>
@@ -73,7 +73,7 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {MASUK.map((t) => (
                 <li key={t.href}>
-                  <Link href={t.href} className="text-mist transition hover:text-white">
+                  <Link prefetch={false} href={t.href} className="text-mist transition hover:text-white">
                     {t.label}
                   </Link>
                 </li>

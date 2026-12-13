@@ -113,16 +113,16 @@ export function RunwaySection({
       });
     };
 
+    /* Loop hanya jalan di HP saat runway-nya dekat viewport. Sebelumnya
+       tiga runway masing-masing menjalankan requestAnimationFrame selamanya
+       — termasuk di desktop, tempat transform-nya tidak pernah dipakai —
+       dan itu ikut menyumbang long task berkala di PageSpeed. */
+    let terlihat = false;
+    let jalan = false;
     const update = () => {
+      if (!jalan) return;
       raf = requestAnimationFrame(update);
-      if (!mqMobile.matches || reduced) {
-        track.style.transform = "";
-        if (active !== -2) {
-          active = -2;
-          setCardAccess(null);
-        }
-        return;
-      }
+      if (document.hidden) return;
       if (!step) measure();
       const target = targetPos();
       pos += (target - pos) * 0.22;
@@ -140,10 +140,44 @@ export function RunwaySection({
         setCardAccess(active);
       }
     };
-    raf = requestAnimationFrame(update);
+    const segarkanLoop = () => {
+      const perlu = mqMobile.matches && !reduced && terlihat;
+      if (perlu && !jalan) {
+        jalan = true;
+        raf = requestAnimationFrame(update);
+      } else if (!perlu && jalan) {
+        jalan = false;
+        cancelAnimationFrame(raf);
+      }
+      if (!mqMobile.matches || reduced) {
+        track.style.transform = "";
+        if (active !== -2) {
+          active = -2;
+          setCardAccess(null);
+        }
+      }
+    };
+    let io: IntersectionObserver | null = null;
+    if ("IntersectionObserver" in window) {
+      io = new IntersectionObserver(
+        (en) => {
+          terlihat = en[0].isIntersecting;
+          segarkanLoop();
+        },
+        { rootMargin: "120px" },
+      );
+      io.observe(section);
+    } else {
+      terlihat = true;
+    }
+    mqMobile.addEventListener?.("change", segarkanLoop);
+    segarkanLoop();
 
     return () => {
+      jalan = false;
       cancelAnimationFrame(raf);
+      io?.disconnect();
+      mqMobile.removeEventListener?.("change", segarkanLoop);
       window.removeEventListener("resize", measure);
     };
   }, []);

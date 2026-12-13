@@ -26,7 +26,7 @@
   }
 /* Gulir halus untuk jangkar (#dimensi, #cara, #quest) hanya di halaman ini. */
 html:has(.arutha-landing){scroll-behavior:smooth}
-.arutha-landing #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.arutha-landing #stars{position:fixed;left:-48px;top:-48px;width:calc(100% + 96px);height:calc(100% + 96px);z-index:0;pointer-events:none}
 .arutha-landing .moon{
     position:fixed;top:96px;right:5.5%;width:76px;height:76px;border-radius:50%;z-index:0;pointer-events:none;
     background:radial-gradient(circle at 36% 34%,#f4ecd8,#d9cba6 58%,#b7a67e);
@@ -34,7 +34,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
     opacity:.55;
   }
 .arutha-landing .grain{
-    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
   }
 .arutha-landing #tarotLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -44,8 +44,8 @@ html:has(.arutha-landing){scroll-behavior:smooth}
       radial-gradient(125% 72% at 50% 0%, color-mix(in srgb,var(--a) 17%,transparent), transparent 62%),
       linear-gradient(168deg,#1c1f3c,#12142b 58%,#0e1024);
     border:1px solid rgba(198,164,99,.55);
-    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 3px rgba(11,13,28,.65), inset 0 0 0 4px rgba(198,164,99,.26);
-    will-change:transform,opacity;opacity:0;
+    box-shadow:0 10px 24px rgba(0,0,0,.45), inset 0 0 0 3px rgba(11,13,28,.65), inset 0 0 0 4px rgba(198,164,99,.26);
+    opacity:0;
   }
 .arutha-landing .t-frame{
     position:absolute;inset:7px;border:1px solid rgba(198,164,99,.34);border-radius:6px;
@@ -85,9 +85,11 @@ html:has(.arutha-landing){scroll-behavior:smooth}
     background:linear-gradient(160deg,var(--glass2),var(--glass) 55%);
     border:1px solid var(--line);
     border-radius:var(--radius);
-    backdrop-filter:blur(18px) saturate(125%);
-    -webkit-backdrop-filter:blur(18px) saturate(125%);
     box-shadow:0 24px 60px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.09);
+  }
+.arutha-landing nav,.arutha-landing .char-card,.arutha-landing .final{
+    backdrop-filter:blur(8px) saturate(112%);
+    -webkit-backdrop-filter:blur(8px) saturate(112%);
   }
 .arutha-landing nav{
     position:sticky;top:12px;z-index:50;margin-top:12px;
@@ -128,10 +130,10 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 .arutha-landing .lede{color:var(--muted);font-size:16.5px;line-height:1.68;margin:18px 0 0;max-width:30rem}
 .arutha-landing .lede b{color:var(--ink);font-weight:700}
 .arutha-landing .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.arutha-landing .char-card{padding:22px 24px;position:relative;will-change:transform}
+.arutha-landing .char-card{padding:22px 24px;position:relative}
 .arutha-landing .char-head{display:flex;align-items:center;gap:14px}
 .arutha-landing .char-head img{width:54px;height:54px;border-radius:15px;object-fit:cover;border:1px solid var(--line2)}
-.arutha-landing .char-head h3{margin:0;font-size:18px}
+.arutha-landing .char-head h2{margin:0;font-size:18px}
 .arutha-landing .char-head p{margin:3px 0 0;color:var(--faint);font-size:13px;font-weight:600}
 .arutha-landing .level-chip{
     margin-left:auto;text-align:center;padding:8px 14px;border-radius:13px;
@@ -262,10 +264,10 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 .arutha-landing .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);transition:all .25s ease;display:block}
 .arutha-landing .dots button.on i{width:20px;background:var(--gold)}
 .arutha-landing .mobile-cta{display:none}
-.js .arutha-landing .reveal{transform:translateY(16px);filter:blur(5px);transition:filter .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
-.js .arutha-landing .reveal.in{transform:none;filter:none}
-.js .arutha-landing .stagger>*{transform:translateY(18px) scale(.985);filter:blur(4px);transition:filter .65s ease,transform .65s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*80ms)}
-.js .arutha-landing .stagger.in>*{transform:none;filter:none}
+.js .arutha-landing .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
+.js .arutha-landing .reveal.in{opacity:1;transform:none}
+.js .arutha-landing .stagger>*{opacity:0;transform:translateY(18px) scale(.985);transition:opacity .65s ease,transform .65s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*80ms)}
+.js .arutha-landing .stagger.in>*{opacity:1;transform:none}
 .js .arutha-landing .bar i{width:0 !important}
 .js .arutha-landing .in .bar i, .js .arutha-landing .bar.in i{width:var(--w) !important;transition-delay:calc(var(--i,0)*80ms + 150ms)}
 @media (max-width:980px){
@@ -282,6 +284,10 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 @media (max-width:680px){
 .arutha-landing .wrap{padding:0 20px}
 .arutha-landing{padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.arutha-landing nav,.arutha-landing .char-card,.arutha-landing .final{
+    backdrop-filter:blur(8px) saturate(112%);
+    -webkit-backdrop-filter:blur(8px) saturate(112%);
+  }
 .arutha-landing nav{top:10px;margin-top:10px;padding:8px 8px 8px 12px;gap:10px;background:rgba(20,22,44,.86)}
 .arutha-landing section{scroll-margin-top:82px}
 .arutha-landing .brand img{width:34px;height:34px}
@@ -393,7 +399,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
     }
 }
 @media (prefers-reduced-motion:reduce){
-.js .arutha-landing .reveal, .js .arutha-landing .stagger>*{transform:none;filter:none;transition:none}
+.js .arutha-landing .reveal, .js .arutha-landing .stagger>*{opacity:1;transform:none;transition:none}
 .js .arutha-landing .bar i{width:var(--w) !important;transition:none}
 .arutha-landing .float-xp.go{animation:none}
 .arutha-landing .scroll-hint svg{animation:none}

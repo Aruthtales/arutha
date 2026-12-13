@@ -7,8 +7,11 @@ import { cn } from "@/lib/utils";
  * Dipakai next/image untuk menyediakan nisbah sebelum berkasnya termuat,
  * sehingga tata letak tidak bergeser saat logo muncul.
  */
-const LEBAR = 265;
-const TINGGI = 384;
+/* Ukuran intrinsik yang dinyatakan ke next/image: dua kali tampilan
+   terbesar yang umum (66x96), bukan ukuran berkas aslinya (265x384).
+   Tanpa ini peramban mengunduh logo 265px untuk tempat 38-68px. */
+const LEBAR = 132;
+const TINGGI = 191;
 
 /**
  * Lambang Arutha — huruf A dengan bunga dan sulur, dipakai di seluruh aplikasi.
@@ -42,6 +45,7 @@ export function LogoArutha({
       alt={alt}
       width={LEBAR}
       height={TINGGI}
+      sizes="68px"
       priority={prioritas}
       className={cn("w-auto shrink-0", className)}
     />

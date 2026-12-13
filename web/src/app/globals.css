@@ -65,8 +65,9 @@
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
-  /* Black Ops One — khusus kalimat pembuka beranda (lihat `app/layout.tsx`). */
-  --font-tagline: var(--font-ops), ui-sans-serif, system-ui, sans-serif;
+  /* Tagline memakai font antarmuka; tidak ada font display khusus lagi
+     sejak beranda pindah ke Cormorant Garamond. */
+  --font-tagline: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 
   --radius-xl2: 1.25rem;
 }
