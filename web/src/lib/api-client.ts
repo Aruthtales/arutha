@@ -1,6 +1,6 @@
 "use client";
 
-import { keWebp } from "./gambar";
+import { keWebp, type JenisUnggahan } from "./gambar";
 import { NATIVE, NATIVE_API_URL } from "./platform";
 import { ambilAccessToken, ambilRefreshToken, hapusToken, simpanToken } from "./token-store";
 import type {
@@ -350,16 +350,27 @@ export const api = {
   },
 
   /**
-   * Unggah satu gambar bukti misi (opsional).
+   * Unggah satu gambar (foto profil atau bukti misi).
    *
-   * Gambarnya diubah ke WebP lebih dulu supaya unggahannya ringan (lihat
-   * `keWebp`). `Content-Type` sengaja tidak diisi manual: browser yang
-   * menuliskannya lengkap dengan batas multipart. Menyetelnya sendiri membuat
-   * berkasnya tidak terbaca di server.
+   * Gambarnya dikompres ke WebP lebih dulu sampai di bawah batas bucket
+   * penyimpanan (lihat `keWebp`); foto profil diperkecil lebih jauh daripada
+   * bukti misi. Bila kompresinya gagal, galatnya diteruskan sebagai pesan
+   * yang bisa ditampilkan apa adanya. `Content-Type` sengaja tidak diisi
+   * manual: browser yang menuliskannya lengkap dengan batas multipart.
+   * Menyetelnya sendiri membuat berkasnya tidak terbaca di server.
    */
-  unggahGambar: async (file: File) => {
+  unggahGambar: async (file: File, jenis: JenisUnggahan = "bukti") => {
+    let terkompres: File;
+    try {
+      terkompres = await keWebp(file, jenis);
+    } catch (error) {
+      throw new ApiError(
+        0,
+        error instanceof Error ? error.message : "Gambar tidak bisa dikompres. Coba gambar lain.",
+      );
+    }
     const form = new FormData();
-    form.append("file", await keWebp(file));
+    form.append("file", terkompres);
 
     const headers: Record<string, string> = {};
     if (NATIVE) {

@@ -13,8 +13,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// maksUkuranGambar adalah batas ukuran satu gambar bukti misi.
-const maksUkuranGambar = 5 << 20 // 5 MB
+// maksUkuranGambar adalah batas ukuran satu gambar unggahan, selaras dengan
+// batas berkas bucket Supabase Storage (3 MB). Klien mengompres gambar ke
+// WebP di bawah 2,5 MB sebelum mengunggah; batas ini pertahanan terakhirnya.
+const maksUkuranGambar = 3_000_000 // 3 MB
 
 // polaNamaGambar memastikan nama berkas yang diminta benar-benar keluaran
 // Arutha: UUID ditambah ekstensi gambar yang diizinkan. Pola ini menutup upaya
@@ -48,7 +50,7 @@ func (h *Handler) UnggahGambar(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "berkas gambar kosong")
 	}
 	if berkas.Size > maksUkuranGambar {
-		return fiber.NewError(fiber.StatusBadRequest, "ukuran gambar maksimal 5 MB")
+		return fiber.NewError(fiber.StatusBadRequest, "ukuran gambar maksimal 3 MB — gambar dari aplikasi otomatis dikompres ke WebP di bawah batas itu")
 	}
 
 	sumber, err := berkas.Open()

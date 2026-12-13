@@ -128,7 +128,7 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
     setPratinjau(URL.createObjectURL(berkas));
     setMengunggah(true);
     try {
-      const { url } = await api.unggahGambar(berkas);
+      const { url } = await api.unggahGambar(berkas, "profil");
       setAvatarUrl(url);
     } catch (error) {
       setPratinjau(null);

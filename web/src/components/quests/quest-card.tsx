@@ -13,8 +13,12 @@ import { Progress } from "../ui/progress";
 /** Panjang catatan bukti paling sedikit — sama dengan batas di server. */
 const MIN_BUKTI = 15;
 
-/** Ukuran gambar bukti paling besar — sama dengan batas di server (5 MB). */
-const MAKS_GAMBAR = 5 * 1024 * 1024;
+/**
+ * Ukuran berkas gambar paling besar yang masih dicoba dikompres di perangkat.
+ * Hasil kompresinya sendiri dijamin di bawah 2,5 MB (lihat `keWebp`), jadi
+ * batas ini hanya pagar supaya berkas raksasa tidak membuat peramban macet.
+ */
+const MAKS_GAMBAR = 25 * 1024 * 1024;
 
 /**
  * Kartu misi yang masih berjalan.
@@ -119,7 +123,7 @@ export function QuestCard({
   function pilihGambar(berkas: File | null) {
     if (!berkas) return;
     if (berkas.size > MAKS_GAMBAR) {
-      setGalat("Ukuran gambar maksimal 5 MB.");
+      setGalat("Gambar terlalu besar untuk dikompres di perangkat ini. Coba foto lain.");
       return;
     }
     setGalat(null);
@@ -384,7 +388,7 @@ export function QuestCard({
                       className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface2/30 px-3 py-2.5 text-xs text-mist transition hover:border-arcana/50 hover:text-white"
                     >
                       <ImagePlus className="h-4 w-4" />
-                      Tambahkan gambar (JPG, PNG, atau WebP — maks 5 MB)
+                      Tambahkan gambar (JPG, PNG, atau WebP — otomatis dikompres)
                     </label>
                   )}
 

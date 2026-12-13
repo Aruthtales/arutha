@@ -52,7 +52,7 @@ func main() {
 		AppName:               "Arutha API",
 		DisableStartupMessage: true,
 		ErrorHandler:          errorHandler,
-		// Cukup untuk satu gambar bukti (batas 5 MB di handler) beserta bagian
+		// Cukup untuk satu gambar unggahan (batas 3 MB di handler) beserta bagian
 		// multipart-nya, tetapi tetap membatasi permintaan yang keterlaluan.
 		BodyLimit: 6 << 20, // 6 MB
 	})
