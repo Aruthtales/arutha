@@ -59,11 +59,11 @@ const FITUR: Fitur[] = [
     title: "Dibantu AI",
     desc: "AI menyusun misi sesuai kondisi dan tujuanmu, lalu menilai bukti penyelesaiannya — bukan sekadar mencentang kotak.",
     fakta: [
-      ["Penilai bukti", "The Arbiter"],
+      ["Penilai bukti", "Soul Arbiter"],
       ["Jatah misi AI", "1 per hari"],
     ],
     href: "/companion",
-    aksi: "Kenali The Arbiter",
+    aksi: "Kenali Soul Arbiter",
   },
   {
     icon: Flame,
@@ -90,9 +90,9 @@ const FITUR: Fitur[] = [
   {
     icon: Brain,
     title: "Pendamping pribadi",
-    desc: "The Arbiter membantumu menyusun rencana; Soul Guard menemanimu saat hari terasa berat. Keduanya ada di dalam aplikasi, bukan di luar.",
+    desc: "Soul Arbiter membantumu menyusun rencana dan menemanimu saat hari terasa berat. Satu pendamping, di dalam aplikasi.",
     fakta: [
-      ["Pendamping", "2 tokoh"],
+      ["Pendamping", "Soul Arbiter"],
       ["Bentuknya", "Obrolan"],
     ],
     href: "/companion",

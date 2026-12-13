@@ -9,7 +9,7 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
-/** Kirim satu pesan ke The Arbiter / Soul Guard. */
+/** Kirim satu pesan ke Soul Arbiter. */
 export function useChat() {
   // Tanpa toast di sini. Kegagalan obrolan ditampilkan DI DALAM percakapan
   // (lihat `companion-chat.tsx`), lengkap dengan tombol coba lagi. Toast hanya

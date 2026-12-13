@@ -45,10 +45,10 @@ export function useCompleteQuest() {
     }) => api.completeQuest(id, proof, proofImageUrl),
     onSuccess: ({ quest, verdict }) => {
       if (verdict?.feedback) {
-        // Penilaian The Arbiter atas bukti misi (beserta alasannya).
+        // Penilaian Soul Arbiter atas bukti misi (beserta alasannya).
         push({
           kind: verdict.approved ? "success" : "info",
-          title: verdict.approved ? "Bukti diterima The Arbiter" : "Bukti kurang meyakinkan",
+          title: verdict.approved ? "Bukti diterima Soul Arbiter" : "Bukti kurang meyakinkan",
           desc: verdict.feedback,
         });
       }
@@ -74,7 +74,7 @@ export function useCompleteQuest() {
 /** Kirim laporan harian untuk misi mingguan/bulanan.
  *
  *  Sama seperti bukti misi biasa: tidak ada perubahan optimistis, karena
- *  laporannya dinilai The Arbiter lebih dulu di server. */
+ *  laporannya dinilai Soul Arbiter lebih dulu di server. */
 export function useLaporQuest() {
   const queryClient = useQueryClient();
   const push = useToast((s) => s.push);

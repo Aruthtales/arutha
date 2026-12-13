@@ -49,15 +49,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     label: "Misi Khusus",
     desc: "Misi acara atau tantangan khusus dengan hadiah lebih besar.",
   },
-  arbiter: {
-    term: "The Arbiter",
-    label: "Sang Penengah",
-    desc: "Pendamping AI yang membantumu menyusun rencana dan menjawab pertanyaan.",
-  },
-  soulguard: {
-    term: "Soul Guard",
-    label: "Penjaga Jiwa",
-    desc: "Pendamping AI yang menemanimu saat suasana hati sedang berat.",
+  soularbiter: {
+    term: "Soul Arbiter",
+    label: "Pendamping Pribadi",
+    desc: "Pendamping AI tunggal Arutha: tegas membantumu menyusun rencana, tenang menemanimu saat suasana hati sedang berat.",
   },
   codex: {
     term: "Codex",

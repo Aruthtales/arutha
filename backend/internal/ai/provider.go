@@ -35,7 +35,7 @@ type Message struct {
 
 // ImagePart adalah satu gambar yang ikut dikirim bersama pesan terakhir.
 //
-// Dipakai The Arbiter saat menilai bukti misi: model yang bisa "melihat"
+// Dipakai Soul Arbiter saat menilai bukti misi: model yang bisa "melihat"
 // gambar dapat memeriksa apakah foto yang dilampirkan benar-benar berkaitan
 // dengan misi, bukan sekadar gambar lain yang tidak ada hubungannya.
 type ImagePart struct {

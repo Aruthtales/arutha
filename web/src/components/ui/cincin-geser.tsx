@@ -236,7 +236,7 @@ export function CincinGeser({
             type="button"
             onClick={() => ke(-1)}
             aria-label="Putar ke misi sebelumnya"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-arcana/50 hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-aurum-lembut/50 hover:text-white"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
           </button>
@@ -251,7 +251,7 @@ export function CincinGeser({
                 aria-current={i === index}
                 className={cn(
                   "h-1.5 rounded-full transition-all",
-                  i === index ? "w-5 bg-arcana" : "w-1.5 bg-line hover:bg-mist",
+                  i === index ? "w-5 bg-aurum-lembut" : "w-1.5 bg-line hover:bg-mist",
                 )}
               />
             ))}
@@ -261,7 +261,7 @@ export function CincinGeser({
             type="button"
             onClick={() => ke(1)}
             aria-label="Putar ke misi berikutnya"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-arcana/50 hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-mist transition hover:border-aurum-lembut/50 hover:text-white"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
           </button>

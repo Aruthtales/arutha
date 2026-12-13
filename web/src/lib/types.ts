@@ -228,9 +228,9 @@ export interface Quest {
   proof: string | null;
   /** Alamat gambar bukti (opsional), mis. `/uploads/<uuid>.jpg`. */
   proof_image_url: string | null;
-  /** Hasil penilaian bukti: `approved` bila diterima The Arbiter. */
+  /** Hasil penilaian bukti: `approved` bila diterima Soul Arbiter. */
   proof_verdict: string | null;
-  /** Umpan balik The Arbiter atas bukti yang dikirim. */
+  /** Umpan balik Soul Arbiter atas bukti yang dikirim. */
   proof_feedback: string | null;
   /**
    * Berapa hari laporan harian yang dibutuhkan sebelum misi ini boleh
@@ -300,8 +300,10 @@ export const QUEST_STATUS_LABEL: Record<QuestStatus, string> = {
 
 // ── Pendamping AI (Fase 3) ────────────────────────────────────────────────
 
-/** Mode pendamping: The Arbiter (tegas) atau Soul Guard (menenangkan). */
-export type CompanionMode = "arbiter" | "soulguard";
+/** Pendamping tunggal Arutha: Soul Arbiter. Mode lama (arbiter/soulguard)
+ *  hanya masih diterima server dari klien lama; klien ini selalu mengirim
+ *  nilai tunggal ini. */
+export type CompanionMode = "soul-arbiter";
 
 /** Satu giliran percakapan yang dikirim ke server. */
 export interface ChatTurn {
@@ -339,7 +341,7 @@ export interface MentalCheck {
   fallback: boolean;
 }
 
-/** Penilaian The Arbiter atas bukti misi. */
+/** Penilaian Soul Arbiter atas bukti misi. */
 export interface QuestVerdict {
   approved: boolean;
   feedback: string;
@@ -362,11 +364,9 @@ export interface RefreshQuestsResult {
   fallback: boolean;
 }
 
-/** Label mode pendamping untuk tampilan. */
-export const COMPANION_MODES: { value: CompanionMode; label: string; tagline: string }[] = [
-  { value: "arbiter", label: "The Arbiter", tagline: "Penasihat tegas: strategi & tindakan" },
-  { value: "soulguard", label: "Soul Guard", tagline: "Pendamping tenang: hati & pikiran" },
-];
+
+/** Nama pendamping tunggal, dipakai di seluruh antarmuka Pendamping. */
+export const NAMA_PENDAMPING = "Soul Arbiter";
 
 /** Pilihan suasana hati untuk cek kondisi emosi. */
 export const MOODS = ["Tenang", "Bersemangat", "Biasa saja", "Lelah", "Cemas", "Sedih", "Marah"] as const;

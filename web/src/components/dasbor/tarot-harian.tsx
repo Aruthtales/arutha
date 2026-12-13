@@ -152,11 +152,11 @@ function KartuKipas({
         <span
           className={cn(
             "absolute inset-0 grid place-items-center rounded-[7px] border border-line bg-surface2",
-            !terpilih && bolehPilih && "transition-colors group-hover:border-arcana/60",
+            !terpilih && bolehPilih && "transition-colors group-hover:border-aurum-lembut/60",
           )}
           style={{ backfaceVisibility: "hidden" }}
         >
-          <span className="text-[13px] text-arcana/80" aria-hidden>
+          <span className="text-[13px] text-aurum-lembut" aria-hidden>
             ✦
           </span>
         </span>
@@ -165,7 +165,7 @@ function KartuKipas({
         <span
           className={cn(
             "absolute inset-0 overflow-hidden rounded-[7px] border bg-void2",
-            isi ? "border-arcana/45" : "border-line",
+            isi ? "border-aurum-lembut/45" : "border-line",
           )}
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
         >
@@ -176,7 +176,7 @@ function KartuKipas({
               <span
                 className={cn(
                   "h-3.5 w-3.5 rounded-full border-2 border-line",
-                  menunggu && "animate-spin border-t-arcana",
+                  menunggu && "animate-spin border-t-aurum-lembut",
                 )}
                 aria-hidden
               />
@@ -284,9 +284,9 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
       </div>
 
       {/* Peringatan hiburan — ditaruh PALING ATAS supaya terbaca SEBELUM kartu
-          disentuh. Permintaan pemilik produk: warna MERAH dan sedikit lebih
-          besar, supaya jelas terlihat. */}
-      <p className="mt-3 text-[12px] leading-relaxed text-bahaya">
+          disentuh. Warnanya merah kusam dalam kotak tipis: tetap terbaca
+          sebagai peringatan, tanpa merah menyala yang tabrakan dengan palet. */}
+      <p className="mt-3 rounded-xl border border-bahaya/30 bg-bahaya/5 px-3 py-2.5 text-[12px] leading-relaxed text-bahaya">
         <b className="font-semibold">Ini hanya hiburan.</b> Jangan dibuat serius atau sampai
         dipercaya — cuma permainan untuk bersenang-senang, bukan ramalan dan bukan nasihat hidup.
       </p>
@@ -318,9 +318,9 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
             onClick={kocok}
             disabled={sedangKocok}
             className={cn(
-              "inline-flex items-center gap-2 rounded-full border border-line px-3.5 py-1.5",
-              "text-[11.5px] font-medium text-arcana transition-colors",
-              "hover:border-arcana/55 disabled:opacity-60",
+              "inline-flex min-h-11 items-center gap-2 rounded-full border border-aurum-lembut/30 px-3.5 py-1.5",
+              "text-[11.5px] font-medium text-aurum-lembut transition-colors",
+              "hover:border-aurum-lembut/60 disabled:opacity-60",
             )}
           >
             <Shuffle className="h-3.5 w-3.5" aria-hidden />

@@ -22,8 +22,8 @@ func TestIsiSuratSambutan(t *testing.T) {
 	}
 	// Panjang yang sama dengan surat hasil migrasi 000007 untuk nama yang sama
 	// (dihitung dalam jumlah huruf, bukan byte).
-	if n := len([]rune(isi)); n != 715 {
-		t.Errorf("panjang surat %d huruf, ingin 715 (samakan dengan migrasi 000007)", n)
+	if n := len([]rune(isi)); n != 716 {
+		t.Errorf("panjang surat %d huruf, ingin 716 (samakan dengan migrasi 000007)", n)
 	}
 }
 

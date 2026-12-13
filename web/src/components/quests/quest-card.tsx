@@ -129,7 +129,7 @@ export function QuestCard({
   /**
    * Kirim catatan: menyelesaikan misi, atau mengirim laporan harian.
    *
-   * Gambar diunggah lebih dulu, baru catatannya dikirim. Bila The Arbiter
+   * Gambar diunggah lebih dulu, baru catatannya dikirim. Bila Soul Arbiter
    * menilai catatannya tidak menggambarkan misi, catatan tidak hilang dan
    * misi tetap berjalan — pengguna tinggal memperbaiki tulisannya.
    */
@@ -164,14 +164,14 @@ export function QuestCard({
   const aksi = (
     <>
       {punyaLaporan && !laporanCukup && onReport ? (
-        <Button size="sm" onClick={() => setMode("report")}>
+        <Button size="sm" className="min-h-11 border border-arcana/35 bg-arcana/15 text-white hover:bg-arcana/25" onClick={() => setMode("report")}>
           <ClipboardCheck className="h-4 w-4" />
           Laporan hari ini
         </Button>
       ) : null}
 
       {punyaLaporan && laporanCukup && onReport && !quest.lapor_hari_ini ? (
-        <Button size="sm" variant="ghost" onClick={() => setMode("report")}>
+        <Button size="sm" variant="ghost" className="min-h-11" onClick={() => setMode("report")}>
           <ClipboardCheck className="h-4 w-4" />
           Kirim laporan hari ini
         </Button>
@@ -179,7 +179,7 @@ export function QuestCard({
 
       {!punyaLaporan || laporanCukup ? (
         onComplete ? (
-          <Button size="sm" onClick={() => setMode("complete")} disabled={completing}>
+          <Button size="sm" className="min-h-11 border border-arcana/35 bg-arcana/15 text-white hover:bg-arcana/25" onClick={() => setMode("complete")} disabled={completing}>
             <Sparkles className="h-4 w-4" />
             Kerjakan &amp; kirim bukti
           </Button>
@@ -196,7 +196,7 @@ export function QuestCard({
         data-tour={tour}
         data-terpilih={terpilih ? "ya" : undefined}
         className={cn(
-          "anim-rise flex flex-col rounded-2xl border bg-surface/84 p-4",
+          "anim-rise flex flex-col rounded-2xl border bg-surface/70 p-4 backdrop-blur-sm",
           "transition duration-150 ease-out",
           // Keadaan terpilih sengaja hanya bingkai + sedikit membesar: cukup
           // terlihat selama 180 ms sebelum lapisan gelap panel menutupinya.
@@ -217,7 +217,7 @@ export function QuestCard({
           >
             {quest.dimension ? DIMENSION_LABEL[quest.dimension] : "Umum"}
           </span>
-          <span className="shrink-0 rounded-md bg-arcana/10 px-2 py-0.5 text-[11px] font-bold text-arcana tabular-nums">
+          <span className="shrink-0 rounded-full border border-aurum-lembut/25 bg-aurum-lembut/10 px-2 py-0.5 text-[11px] font-bold text-aurum-lembut tabular-nums">
             +{quest.xp_reward} XP
           </span>
         </div>
@@ -276,7 +276,7 @@ export function QuestCard({
 
         {/* Aksi menempel di dasar kartu supaya semua kartu sama tinggi, dan
             tombolnya selebar kartu. */}
-        <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 [&>*]:flex-1">{aksi}</div>
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5 [&>*]:flex-1">{aksi}</div>
       </article>
 
       {/* Panel bukti — muncul hanya untuk misi yang sedang dikerjakan.
@@ -307,7 +307,7 @@ export function QuestCard({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-arcana">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-aurum-lembut">
                       <Sparkles className="h-3.5 w-3.5" />
                       {mode === "report" ? "Laporan hari ini" : "Bukti pengerjaan"}
                     </p>

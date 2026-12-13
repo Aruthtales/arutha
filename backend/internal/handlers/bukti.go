@@ -19,7 +19,7 @@ const minKataBukti = 5
 // dibohongi oleh model bahasa mana pun, karena aturannya pasti dan hasilnya
 // sama setiap kali.
 //
-// Pemeriksaan ini berjalan SEBELUM The Arbiter dan menutup tiga celah yang
+// Pemeriksaan ini berjalan SEBELUM Soul Arbiter dan menutup tiga celah yang
 // paling sering dipakai untuk "menyelesaikan misi tanpa mengerjakan":
 //
 //  1. catatan tempelan yang isinya hanya salinan judul misi;
@@ -110,7 +110,7 @@ func hanyaSalinanMisi(kata []string, title, description string) bool {
 }
 
 // bacaGambarBukti membaca foto bukti dari folder unggahan supaya bisa dikirim
-// ke The Arbiter untuk benar-benar dilihat.
+// ke Soul Arbiter untuk benar-benar dilihat.
 //
 // Nama berkas diperiksa dengan pola ketat (hanya UUID + ekstensi gambar yang
 // diizinkan), jadi permintaan tidak bisa dipakai membaca berkas lain di server.

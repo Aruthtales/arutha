@@ -72,12 +72,8 @@
       "desc": "Daftar perbandingan dengan peserta lain berdasarkan level, dimensi, atau XP."
     },
     {
-      "title": "The Arbiter (pendamping)",
-      "desc": "Pendamping di halaman Pendamping yang menemanimu menyusun strategi dan langkah nyata. Jawabannya lugas dan menantang, tetapi tidak menghakimi."
-    },
-    {
-      "title": "Soul Guard (pendamping)",
-      "desc": "Pendamping di halaman Pendamping yang menemanimu saat lelah atau cemas. Ia lebih banyak mendengarkan dan merapikan perasaanmu pelan-pelan."
+      "title": "Soul Arbiter (pendamping)",
+      "desc": "Pendamping tunggal di halaman Pendamping. Ia lugas dan menantang saat kamu menyusun strategi, dan lebih banyak mendengarkan saat kamu lelah atau cemas."
     }
   ],
   "dimensions": [
@@ -205,7 +201,7 @@
       "iconKey": "Trophy"
     },
     {
-      "title": "Pendamping (The Arbiter)",
+      "title": "Pendamping (Soul Arbiter)",
       "desc": "Arutha punya pendamping AI yang bisa diajak bicara soal progres, cara memecah misi, atau saat kamu sedang tidak bersemangat. Riwayat percakapanmu tersimpan supaya kamu tidak perlu mengulang cerita.",
       "arti": "Pakai saat kamu bingung harus mulai dari mana.",
       "iconKey": "Brain"
@@ -234,8 +230,8 @@
       "color": "text-amber-400"
     },
     {
-      "title": "Pendamping Jiwa (Soul Guard)",
-      "desc": "Pendamping AI yang menemanimu menjaga kesehatan mental. Cara kerjanya tiga tahap: memahami dulu situasimu, mengajak berpikir bersama, lalu memberi dukungan.",
+      "title": "Soul Arbiter dan suasana hati",
+      "desc": "Soul Arbiter juga menemanimu menjaga kesehatan mental. Cara kerjanya tiga tahap: memahami dulu situasimu, mengajak berpikir bersama, lalu memberi dukungan.",
       "arti": "Dipakai saat kamu butuh teman berpikir, bukan saat kamu butuh pertolongan medis.",
       "iconKey": "Brain",
       "bg": "bg-jiwa/10",

@@ -388,7 +388,7 @@ export const api = {
   /**
    * Selesaikan misi dengan bukti pengerjaan.
    *
-   * Catatan (`proof`) wajib diisi. Bila The Arbiter menilai catatannya tidak
+   * Catatan (`proof`) wajib diisi. Bila Soul Arbiter menilai catatannya tidak
    * menggambarkan misi, server menjawab 422 dan misi tetap berjalan — pesan
    * penolakannya diambil dari galat agar bisa ditampilkan apa adanya.
    */
@@ -631,7 +631,7 @@ export const api = {
       body: JSON.stringify({ bukti }),
     }),
 
-  /** Ngobrol dengan The Arbiter / Soul Guard — seluruh AI dijalankan di server. */
+  /** Ngobrol dengan Soul Arbiter — seluruh AI dijalankan di server. */
   chat: (body: { mode: CompanionMode; message: string; history: ChatTurn[] }) =>
     request<ChatReply>("/ai/chat", { method: "POST", body: JSON.stringify(body) }),
 

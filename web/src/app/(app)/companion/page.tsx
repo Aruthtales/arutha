@@ -19,8 +19,8 @@ export default async function CompanionPage() {
       <header className="anim-rise mb-5 hidden lg:block">
         <h1 className="text-2xl font-bold text-white sm:text-3xl">Pendamping</h1>
         <p className="mt-1 max-w-2xl text-sm text-mist">
-          The Arbiter menemanimu menyusun strategi, Soul Guard menemanimu mengelola perasaan.
-          Tulis apa saja, keduanya menjawab di sini.
+          Soul Arbiter menemanimu menyusun strategi sekaligus mengelola perasaan.
+          Tulis apa saja, dia menjawab di sini.
         </p>
       </header>
 

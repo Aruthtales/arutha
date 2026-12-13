@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import { useClaimQuest, useCompleteQuest, useLaporQuest, useQuests } from "@/hooks/use-quests";
 import type { Quest, QuestType } from "@/lib/types";
 import { QuestCard } from "./quest-card";
@@ -49,6 +50,8 @@ export function QuestBoard({
   const complete = useCompleteQuest();
   const lapor = useLaporQuest();
   const claim = useClaimQuest();
+  const [riwayatTerbuka, setRiwayatTerbuka] = useState(false);
+  const idRiwayat = useId();
 
   const { aktif, menunggu, riwayat } = useMemo(() => {
     const list = (data ?? []).filter((q) => filter === "all" || q.type === filter);
@@ -60,12 +63,11 @@ export function QuestBoard({
     const sisaAktif = Math.max(0, batas - aktif.length);
     const menunggu = list.filter((q) => q.status === "completed").slice(0, sisaAktif);
     const sisaMenunggu = Math.max(0, sisaAktif - menunggu.length);
+    // Riwayat mencakup misi terlewat harian juga, tetapi tampilannya dilipat
+    // (lihat di bawah) dan tidak ikut angka tab — jadi tidak lagi memenuhi
+    // halaman seperti kartu aktif.
     const riwayat = list
-      .filter(
-        (q) =>
-          q.status === "claimed" ||
-          (q.status === "expired" && q.type !== "daily"),
-      )
+      .filter((q) => q.status === "claimed" || q.status === "expired")
       .slice(0, sisaMenunggu);
 
     return { aktif, menunggu, riwayat };
@@ -149,12 +151,32 @@ export function QuestBoard({
 
       {riwayat.length > 0 ? (
         <section className="space-y-3">
-          {judul("Riwayat")}
-          <ul className="panel px-4">
-            {riwayat.map((quest) => (
-              <QuestRow key={quest.id} quest={quest} />
-            ))}
-          </ul>
+          {/* Riwayat dilipat secara bawaan: misi yang sudah berlalu tidak
+              boleh memenuhi halaman atau terbaca sebagai pekerjaan menunggu.
+              Isinya tetap utuh sekali ketuk, target sentuhnya 44px. */}
+          <button
+            type="button"
+            aria-expanded={riwayatTerbuka}
+            aria-controls={idRiwayat}
+            onClick={() => setRiwayatTerbuka((v) => !v)}
+            className="flex min-h-11 w-full items-center gap-2 text-left text-[11px] font-semibold tracking-wider text-mist uppercase transition hover:text-white"
+          >
+            Riwayat
+            <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] font-bold tracking-normal text-mist normal-case">
+              {riwayat.length}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className={`ml-auto h-4 w-4 transition-transform ${riwayatTerbuka ? "rotate-180" : ""}`}
+            />
+          </button>
+          {riwayatTerbuka ? (
+            <ul id={idRiwayat} className="panel px-4">
+              {riwayat.map((quest) => (
+                <QuestRow key={quest.id} quest={quest} />
+              ))}
+            </ul>
+          ) : null}
         </section>
       ) : null}
     </div>

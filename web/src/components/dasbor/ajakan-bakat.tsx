@@ -40,7 +40,7 @@ export function AjakanBakat({ initial }: { initial?: TalentState | null }) {
       className="anim-rise flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line py-3"
       data-tour="bakat-ajakan"
     >
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-arcana" aria-hidden />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-aurum-lembut" aria-hidden />
       <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-mist">
         {menunggu > 0 ? (
           <>
@@ -56,7 +56,7 @@ export function AjakanBakat({ initial }: { initial?: TalentState | null }) {
       </p>
       <Link
         href="/bakat"
-        className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-arcana transition-all hover:gap-2.5"
+        className="inline-flex min-h-11 items-center gap-1.5 text-[11.5px] font-medium text-aurum-lembut transition-all hover:gap-2.5"
       >
         {menunggu > 0 ? "Putuskan" : "Buka undian"} <ArrowRight className="h-3.5 w-3.5" />
       </Link>

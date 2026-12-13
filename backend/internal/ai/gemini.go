@@ -58,7 +58,7 @@ func (g *Gemini) Keys() int { return len(g.keys) }
 
 // BisaGambar menandai Gemini sebagai penyedia yang bisa "melihat" gambar.
 // Keluarga model Gemini menerima gambar langsung di dalam permintaan, jadi
-// The Arbiter dapat menilai foto bukti misi dengan mata kepala sendiri.
+// Soul Arbiter dapat menilai foto bukti misi dengan mata kepala sendiri.
 func (g *Gemini) BisaGambar() bool { return true }
 
 type geminiPart struct {

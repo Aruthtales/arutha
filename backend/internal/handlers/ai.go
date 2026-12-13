@@ -29,7 +29,29 @@ type chatRequest struct {
 	History []ai.Message `json:"history"`
 }
 
-// Chat — mengobrol dengan The Arbiter atau Soul Guard.
+// modePendampingTersimpan adalah nilai mode yang ditulis ke chat_logs.
+// Kolomnya masih dibatasi CHECK (mode IN ('arbiter', 'soulguard')) dari
+// migrasi awal dan migrasi tidak dijalankan otomatis saat deploy, jadi
+// menulis nilai baru akan menggagalkan penyimpanan riwayat. Nilai lama ini
+// murni penanda penyimpanan: pendampingnya satu, Soul Arbiter, dan klien
+// menampilkan semua riwayat dengan nama itu.
+const modePendampingTersimpan = "arbiter"
+
+// normalisasiModePendamping memetakan mode dari klien ke pendamping tunggal
+// Soul Arbiter. Klien lama (Android lama) masih mengirim "arbiter" atau
+// "soulguard" — keduanya diterima dan diperlakukan sama, bukan error.
+// Mode yang benar-benar tidak dikenal tetap ditolak.
+func normalisasiModePendamping(mode string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "", "soul-arbiter", "soul_arbiter", "soularbiter",
+		"arbiter", "the-arbiter", "soulguard", "soul-guard", "soul_guard":
+		return "soul-arbiter", true
+	default:
+		return "", false
+	}
+}
+
+// Chat — mengobrol dengan Soul Arbiter, pendamping tunggal Arutha.
 //
 // Seluruh panggilan AI terjadi di server; klien tidak pernah memegang kunci API
 // (PRD §4.8). Jawaban dikembalikan apa adanya beserta asal penyedianya.
@@ -51,16 +73,11 @@ func (h *Handler) Chat(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "pesan terlalu panjang (maksimal 4000 huruf)")
 	}
 
-	mode := strings.ToLower(strings.TrimSpace(in.Mode))
-	system := ai.PromptArbiter
-	switch mode {
-	case "", "arbiter":
-		mode, system = "arbiter", ai.PromptArbiter
-	case "soulguard", "soul-guard", "soul_guard":
-		mode, system = "soulguard", ai.PromptSoulGuard
-	default:
-		return fiber.NewError(fiber.StatusBadRequest, "mode tidak dikenal (pakai arbiter atau soulguard)")
+	mode, dikenal := normalisasiModePendamping(in.Mode)
+	if !dikenal {
+		return fiber.NewError(fiber.StatusBadRequest, "mode tidak dikenal")
 	}
+	system := ai.PromptSoulArbiter
 
 	msgs := sanitizeHistory(in.History)
 	msgs = append(msgs, ai.Message{Role: ai.RoleUser, Content: in.Message})
@@ -91,7 +108,7 @@ func (h *Handler) Chat(c *fiber.Ctx) error {
 	// Simpan riwayat percakapan (kegagalan pencatatan tidak menggagalkan jawaban).
 	_, _ = h.Q.CreateChatLog(c.Context(), dbgen.CreateChatLogParams{
 		UserID:   uid,
-		Mode:     mode,
+		Mode:     modePendampingTersimpan,
 		Message:  in.Message,
 		Response: pgtype.Text{String: resp.Text, Valid: true},
 	})

@@ -19,13 +19,13 @@
   /* Aksen AKSI — violet. Dipakai untuk semua tombol utama, tautan, keadaan
      terpilih, dan cincin fokus. Sebelumnya peran ini dipegang emas; emas
      dipindah karena tombol emas di atas kanvas gelap terbaca kotor. */
-  --color-arcana: #8b5cf6;
-  --color-arcana2: #6d3ff0;
+  --color-arcana: #7e63d8; /* violet redup, selaras landing */
+  --color-arcana2: #6448c4;
 
   /* Warna MEREK — emas. Hanya untuk lambang "A" (bilah atas, beranda, layar
      masuk, footer) dan medali peringkat 1. Tidak lagi dipakai di tombol. */
-  --color-aurum: #f2c85b;
-  --color-aurum2: #d9a12c;
+  --color-aurum: #d9b96a; /* emas kusam */
+  --color-aurum2: #c6a463;
 
   /* Palet BERANDA — hanya dipakai halaman depan (`app/page.tsx`).
      Kanvas dan permukaannya digeser ke indigo supaya halaman depan terasa
@@ -40,29 +40,25 @@
   --color-gading: #f4f1e9; /* judul tampil */
   --color-aurum-lembut: #c6a463; /* label kecil (eyebrow) */
 
-  /* Lima dimensi — satu busur, bukan lima warna acak. Terang dan chroma dibuat
-     sama persis (L 75% · C 0,14) dan hue melangkah rata 39°, jadi tidak ada satu
-     dimensi yang lebih "berat" dari yang lain. Palet lama menyebar 24 poin pada
-     terang, sehingga kelimanya saling berebut perhatian.
-     Ujung busur sengaja berhenti di H150°, bukan lebih kuning: wilayah
-     kuning-hijau butuh chroma lebih tinggi supaya terbaca bersih, kalau tidak
-     ia justru tampak keruh. */
-  --color-jiwa: #c495f4; /* H 306° */
-  --color-raga: #86aaff; /* H 267° */
-  --color-harta: #22bef3; /* H 228° */
-  --color-ilmu: #00c9c0; /* H 189° */
-  --color-karma: #65c67d; /* H 150° */
+  /* Lima dimensi — pastel kusam, satu bahasa dengan landing: chroma rendah
+     supaya kelimanya tidak saling tabrakan dan tidak terasa neon, terang
+     dijaga tetap terbaca sebagai label kecil di atas permukaan gelap. */
+  --color-jiwa: #bfa3d0; /* lavender kusam */
+  --color-raga: #93a8cc; /* biru kusam */
+  --color-harta: #82b4c4; /* sian kusam */
+  --color-ilmu: #7fb8ad; /* teal kusam */
+  --color-karma: #8fb996; /* hijau kusam */
 
   /* Bahaya/galat. Sebelumnya memakai warna dimensi RAGA (merah muda), jadi
      pesan galat kebetulan berwarna benar. Begitu RAGA pindah ke busur sejuk,
      galat akan tampil biru — makanya makna "salah" dipisahkan dari warna
      dimensi. */
-  --color-bahaya: #fb7185;
+  --color-bahaya: #d98a94; /* merah muda kusam: tetap peringatan, tidak menyala */
 
   /* Rentetan hari (streak): oranye api. Sengaja BUKAN salah satu warna dimensi
      maupun emas Arutha, supaya lencana rentetan tidak pernah tertukar dengan
      dimensi atau level. */
-  --color-streak: #fb923c;
+  --color-streak: #d99a68; /* oranye kusam */
 
   /* Poppins untuk seluruh antarmuka; daftar setelahnya hanya cadangan bila
      berkas font gagal dimuat. */
@@ -111,7 +107,7 @@
 /* ── Utilitas komponen ─────────────────────────────────────── */
 @layer components {
   .panel {
-    background: color-mix(in oklab, var(--color-surface) 88%, transparent);
+    background: color-mix(in oklab, var(--color-indigo-tua) 45%, var(--color-surface));
     border: 1px solid var(--color-line);
     border-radius: var(--radius-xl2);
     /* Tanpa `backdrop-filter`: di halaman dalam (dashboard dan lainnya) latarnya
@@ -123,7 +119,7 @@
      garis; di sini pemisahnya cukup dari warna permukaan yang sedikit lebih
      terang daripada latar, jadi matanya beristirahat pada isi kartunya. */
   .panel-soft {
-    background: color-mix(in oklab, var(--color-surface) 84%, transparent);
+    background: color-mix(in oklab, var(--color-indigo-tua) 35%, var(--color-surface));
     border: 1px solid color-mix(in oklab, var(--color-line) 42%, transparent);
     border-radius: var(--radius-xl2);
   }

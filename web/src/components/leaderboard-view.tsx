@@ -101,7 +101,7 @@ function Baris({
       // dengan isinya. Barismu sendiri tetap ditandai warna, bukan garis.
       className={cn(
         "flex items-center gap-3 px-3 py-2.5",
-        entry.saya ? "bg-arcana/10" : juara ? "bg-arcana/[.07]" : "",
+        entry.saya ? "bg-aurum-lembut/10" : juara ? "bg-aurum-lembut/[.06]" : "",
       )}
     >
       <span
@@ -122,7 +122,7 @@ function Baris({
         <p className="flex items-center gap-2 text-sm font-semibold text-white">
           <span className="truncate">{entry.nama || entry.username}</span>
           {entry.saya ? (
-            <span className="shrink-0 rounded-md bg-arcana/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-arcana">
+            <span className="shrink-0 rounded-md bg-aurum-lembut/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-aurum-lembut">
               KAMU
             </span>
           ) : null}
@@ -221,8 +221,8 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
                 onClick={() => setKategori(item.value)}
                 title={item.hint}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                  active ? "bg-arcana text-white" : "text-mist hover:text-white",
+                  "inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  active ? "bg-arcana/25 text-white" : "text-mist hover:text-white",
                 )}
               >
                 {/* Titik warna selalu tampil, termasuk saat tabnya belum
@@ -252,8 +252,8 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
                 onClick={() => setMode(m.value)}
                 title={m.hint}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                  active ? "bg-arcana text-white" : "text-mist hover:text-white",
+                  "min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  active ? "bg-arcana/25 text-white" : "text-mist hover:text-white",
                 )}
               >
                 {m.label}
@@ -276,7 +276,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-arcana">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-aurum-lembut">
               <Trophy className="h-5 w-5" />
             </span>
             <div>

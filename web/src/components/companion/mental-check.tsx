@@ -17,13 +17,13 @@ export function MentalCheck() {
   return (
     <div className="panel space-y-4 p-4 sm:p-5" data-tour="pendamping-cek">
       <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-jiwa/20 text-jiwa">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-aurum-lembut/30 bg-aurum-lembut/10 text-aurum-lembut">
           <HeartHandshake className="h-4.5 w-4.5" />
         </span>
         <div>
           <h2 className="text-sm font-semibold text-white">Cek kondisi emosi</h2>
           <p className="mt-0.5 text-xs text-mist">
-            Ceritakan perasaanmu hari ini. Soul Guard akan menanggapinya dengan tenang.
+            Ceritakan perasaanmu hari ini. Soul Arbiter akan menanggapinya dengan tenang.
           </p>
         </div>
       </div>
@@ -38,9 +38,9 @@ export function MentalCheck() {
               aria-pressed={dipilih}
               onClick={() => setMood(m)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                "inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
                 dipilih
-                  ? "border-jiwa/60 bg-jiwa/15 text-white"
+                  ? "border-aurum-lembut/60 bg-aurum-lembut/10 text-white"
                   : "border-line bg-surface2/50 text-mist hover:text-white",
               )}
             >
@@ -56,7 +56,7 @@ export function MentalCheck() {
         rows={3}
         maxLength={1000}
         placeholder="Opsional: apa yang membuatmu merasa begitu? (mis. banyak tugas menumpuk)"
-        className="w-full resize-none rounded-xl border border-line bg-surface2/60 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-mist focus:border-jiwa/60"
+        className="w-full resize-none rounded-xl border border-line bg-surface2/60 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-mist focus:border-aurum-lembut/60"
       />
 
       <div className="flex items-center justify-between gap-3">
@@ -81,13 +81,14 @@ export function MentalCheck() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="space-y-3 rounded-2xl border border-jiwa/30 bg-jiwa/5 p-4"
+            className="space-y-3 rounded-2xl border border-aurum-lembut/25 bg-aurum-lembut/5 p-4"
           >
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-aurum-lembut uppercase">Soul Arbiter</p>
             <p className="text-sm leading-relaxed text-white">{check.data.reflection}</p>
             <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface2/50 p-3">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-arcana" />
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-aurum-lembut" />
               <div>
-                <p className="text-xs font-semibold text-arcana">Satu langkah kecil</p>
+                <p className="text-xs font-semibold text-aurum-lembut">Satu langkah kecil</p>
                 <p className="mt-0.5 text-sm leading-relaxed text-mist">{check.data.suggestion}</p>
               </div>
             </div>

@@ -126,12 +126,12 @@ export function OnboardingFlow({
         return "Langkah 1 dari 2 · Tentang dirimu";
       case "tanya":
         return menyusun
-          ? "The Arbiter sedang menyusun soal lanjutan"
+          ? "Soul Arbiter sedang menyusun soal lanjutan"
           : `Langkah 2 dari 2 · Pertanyaan ${index + 1} dari ${total}`;
       case "tawaran":
         return "Langkah 2 dari 2 · 10 pertanyaan selesai";
       case "analisis":
-        return "The Arbiter sedang menganalisis";
+        return "Soul Arbiter sedang menganalisis";
       default:
         return "Perkenalan selesai";
     }
@@ -336,7 +336,7 @@ export function OnboardingFlow({
               >
                 <h1 className="text-2xl font-bold text-white">Kenalan dulu, yuk</h1>
                 <p className="mt-2 text-sm text-mist">
-                  Nama dipakai The Arbiter untuk menyapamu. Dari tanggal lahir, Arutha membaca
+                  Nama dipakai Soul Arbiter untuk menyapamu. Dari tanggal lahir, Arutha membaca
                   rasi bintangmu dan menyesuaikan pertanyaan serta buff XP-mu.
                 </p>
 
@@ -401,7 +401,7 @@ export function OnboardingFlow({
                       Menyusun 5 soal lanjutan…
                     </p>
                     <p className="mx-auto mt-1 max-w-sm text-sm text-mist">
-                      The Arbiter membaca jawabanmu dulu, supaya soal lanjutannya menyambung
+                      Soul Arbiter membaca jawabanmu dulu, supaya soal lanjutannya menyambung
                       dengan ceritamu — bukan pertanyaan umum.
                     </p>
                   </motion.div>
@@ -672,7 +672,7 @@ export function OnboardingFlow({
 
                 <div className="panel p-6">
                   <p className="text-xs uppercase tracking-wider text-mist">
-                    Pesan The Arbiter
+                    Pesan Soul Arbiter
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-white">{hasil.summary}</p>
                   {hasil.fallback ? (

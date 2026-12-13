@@ -24,7 +24,7 @@ SELECT
     || E'Perkenalanmu sudah selesai dan lima dimensi karaktermu sudah terbaca. Ini titik awal perjalananmu.\n\n'
     || E'Tiga hal yang bisa kamu mulai sekarang:\n'
     || E'1. Buka Dashboard — misi harianmu sudah menunggu. Selesaikan dengan catatan yang jujur; Arutha menilai proses, bukan sekadar centang.\n'
-    || E'2. Sapa The Arbiter di Pendamping — dia bisa menyusun misi baru yang lebih sesuai keadaanmu hari ini.\n'
+    || E'2. Sapa Soul Arbiter di Pendamping — dia bisa menyusun misi baru yang lebih sesuai keadaanmu hari ini.\n'
     || E'3. Lihat Papan Peringkat — bandingkan posisimu dengan peserta lain, lalu pilih satu dimensi yang mau kamu naikkan minggu ini.\n\n'
     || E'Satu hal yang perlu kamu tahu: bukti misi dibaca sungguhan. Catatan asal-asalan akan ditolak, dan itu bukan hukuman — itu cara Arutha menjaga agar angkamu berarti.\n\n'
     || E'Selamat bertumbuh.\n— Arutha',

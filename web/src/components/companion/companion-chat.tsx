@@ -2,24 +2,16 @@
 
 import { motion } from "framer-motion";
 import { AlertCircle, Loader2, RotateCcw, Send } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useChat } from "@/hooks/use-ai";
 import { ApiError, api } from "@/lib/api-client";
-import type { ChatLog, ChatTurn, CompanionMode } from "@/lib/types";
-import { COMPANION_MODES } from "@/lib/types";
+import type { ChatLog, ChatTurn } from "@/lib/types";
+import { NAMA_PENDAMPING } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface Bubble extends ChatTurn {
   id: number;
-  /**
-   * Mode yang menjawab giliran ini.
-   *
-   * Disimpan per giliran, bukan dibaca dari mode yang sedang aktif: pengguna
-   * boleh berganti pendamping kapan saja, dan riwayat lama tetap harus
-   * menyebut nama yang benar-benar menjawabnya.
-   */
-  mode?: CompanionMode;
 }
 
 /** Percobaan yang gagal, disimpan supaya bisa dikirim ulang tanpa mengetik lagi. */
@@ -29,30 +21,14 @@ interface Gagal {
   kiriman: string;
 }
 
-/** Nama tampilan tiap mode, dipakai sebagai label kecil di atas balasan. */
-const LABEL = Object.fromEntries(COMPANION_MODES.map((m) => [m.value, m.label])) as Record<
-  CompanionMode,
-  string
->;
-
-/** Contoh pertanyaan supaya pengguna baru langsung bisa mencoba. */
-const SARAN: Record<CompanionMode, string[]> = {
-  arbiter: [
-    "Aku nunda tugas besar terus. Bantu pecah jadi langkah kecil.",
-    "Buatkan rencana belajar 7 hari yang realistis.",
-    "Tuliskan halaman profil sederhana pakai HTML dan CSS.",
-  ],
-  soulguard: [
-    "Hari ini berat dan aku nggak tahu kenapa.",
-    "Besok ada presentasi, aku cemas.",
-    "Kepalaku penuh, susah tidur.",
-  ],
-};
-
-/** Mode dari server berupa teks bebas; kembalikan undefined bila tidak dikenal. */
-function modeDari(m?: string | null): CompanionMode | undefined {
-  return m === "arbiter" || m === "soulguard" ? m : undefined;
-}
+/** Contoh pertanyaan supaya pengguna baru langsung bisa mencoba: campuran
+ *  strategi dan perasaan, karena pendampingnya satu orang yang sama. */
+const SARAN: string[] = [
+  "Aku nunda tugas besar terus. Bantu pecah jadi langkah kecil.",
+  "Hari ini berat dan aku nggak tahu kenapa.",
+  "Buatkan rencana belajar 7 hari yang realistis.",
+  "Besok ada presentasi, aku cemas.",
+];
 
 function logKeGiliran(logs: ChatLog[]): Bubble[] {
   const out: Bubble[] = [];
@@ -61,12 +37,9 @@ function logKeGiliran(logs: ChatLog[]): Bubble[] {
   for (const log of [...logs].reverse()) {
     out.push({ id: ++id, role: "user", content: log.message });
     if (log.response) {
-      out.push({
-        id: ++id,
-        role: "assistant",
-        content: log.response,
-        mode: modeDari(log.mode),
-      });
+      // Riwayat lama bisa bermode arbiter/soulguard; semuanya kini
+      // ditampilkan sebagai Soul Arbiter, tokoh yang sama.
+      out.push({ id: ++id, role: "assistant", content: log.response });
     }
   }
   return out;
@@ -146,7 +119,7 @@ function SedangMenyusun({ label }: { label: string }) {
         {[0, 1, 2].map((i) => (
           <motion.span
             key={i}
-            className="h-1 w-1 rounded-full bg-arcana"
+            className="h-1 w-1 rounded-full bg-aurum-lembut"
             animate={{ opacity: [0.25, 1, 0.25] }}
             transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.16 }}
           />
@@ -158,7 +131,6 @@ function SedangMenyusun({ label }: { label: string }) {
 }
 
 export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
-  const [mode, setMode] = useState<CompanionMode>("arbiter");
   const [pesan, setPesan] = useState("");
   const [bubbles, setBubbles] = useState<Bubble[]>(() => logKeGiliran(initial));
   const [gagal, setGagal] = useState<Gagal | null>(null);
@@ -180,7 +152,6 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
     setBubbles(logKeGiliran(riwayat));
   }, [riwayat]);
 
-  const aktif = useMemo(() => COMPANION_MODES.find((m) => m.value === mode)!, [mode]);
 
   // Gulirkan HANYA ruang percakapan, bukan seluruh halaman. Memakai
   // `scrollIntoView` di ponsel ikut menggeser halaman, sehingga bilah atas dan
@@ -216,12 +187,12 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
     setGagal(null);
 
     chat.mutate(
-      { mode, message: kiriman, history: riwayatKirim },
+      { mode: "soul-arbiter", message: kiriman, history: riwayatKirim },
       {
         onSuccess: (data) => {
           setBubbles((prev) => [
             ...prev,
-            { id: Date.now() + 1, role: "assistant", content: data.reply, mode },
+            { id: Date.now() + 1, role: "assistant", content: data.reply },
           ]);
         },
         onError: (e) => setGagal({ pesan: pesanGagal(e), riwayat: riwayatKirim, kiriman }),
@@ -243,31 +214,17 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
       className="panel flex h-[calc(100dvh-11.5625rem)] min-h-0 flex-col overflow-hidden lg:h-[44rem]"
       data-tour="pendamping-chat"
     >
-      {/* Pemilih mode: satu baris, label saja. Keterangannya hanya dicetak di
-          layar lebar — di ponsel ruangnya lebih berguna untuk percakapan. */}
-      <div className="shrink-0 border-b border-line px-3 py-2.5" data-tour="pendamping-mode">
-        <div className="flex gap-1 rounded-[10px] border border-line bg-void2/40 p-1" role="tablist">
-          {COMPANION_MODES.map((m) => {
-            const dipilih = m.value === mode;
-            return (
-              <button
-                key={m.value}
-                type="button"
-                role="tab"
-                aria-selected={dipilih}
-                data-tour={`pendamping-${m.value}`}
-                onClick={() => setMode(m.value)}
-                className={cn(
-                  "h-8 flex-1 rounded-lg px-3 text-[13px] font-medium transition",
-                  dipilih ? "bg-arcana text-white" : "text-mist hover:bg-white/5 hover:text-white",
-                )}
-              >
-                {m.label}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 hidden text-[11px] leading-snug text-mist sm:block">{aktif.tagline}</p>
+      {/* Kepala pendamping tunggal: tidak ada lagi pemilih dua tokoh.
+          Soul Arbiter membaca konteks pesan untuk memilih nada tegas atau
+          tenang, jadi pengguna tidak perlu memilih dulu sebelum bercerita. */}
+      <div className="shrink-0 border-b border-line px-4 py-3" data-tour="pendamping-mode">
+        <p className="flex items-center gap-2 text-sm font-semibold text-white">
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-aurum-lembut" />
+          {NAMA_PENDAMPING}
+        </p>
+        <p className="mt-0.5 text-[11px] leading-snug text-mist">
+          Satu pendamping untuk strategi dan perasaan. Tulis apa saja.
+        </p>
       </div>
 
       {/* Ruang percakapan: satu-satunya bagian yang bergeser. */}
@@ -278,15 +235,15 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
         {kosong ? (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-mist">
-              {aktif.label} siap menemani. Tulis apa saja, termasuk hal di luar Arutha.
+              {NAMA_PENDAMPING} siap menemani. Mau menyusun rencana atau sekadar bercerita, tulis saja.
             </p>
             <ul className="divide-y divide-line border-y border-line">
-              {SARAN[mode].map((s) => (
+              {SARAN.map((s) => (
                 <li key={s}>
                   <button
                     type="button"
                     onClick={() => kirim(s)}
-                    className="w-full py-2.5 text-left text-[13px] text-mist transition hover:text-white"
+                    className="flex min-h-11 w-full items-center py-2.5 text-left text-[13px] text-mist transition hover:text-white"
                   >
                     {s}
                   </button>
@@ -309,13 +266,13 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
               className={cn(i > 0 && "border-t border-line pt-4", pengguna && "flex justify-end")}
             >
               {pengguna ? (
-                <div className="max-w-[82%] whitespace-pre-wrap rounded-[10px] bg-arcana px-3.5 py-2.5 text-[15px] leading-relaxed text-white">
+                <div className="max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-arcana/25 bg-arcana/15 px-3.5 py-2.5 text-[15px] leading-relaxed text-white">
                   {b.content}
                 </div>
               ) : (
                 <div className="w-full">
-                  <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-mist uppercase">
-                    {b.mode ? LABEL[b.mode] : aktif.label}
+                  <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-aurum-lembut uppercase">
+                    {NAMA_PENDAMPING}
                   </p>
                   <div className="space-y-2 text-[15px] leading-[1.7] text-white/95">
                     <Isi teks={b.content} />
@@ -335,7 +292,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
                 <button
                   type="button"
                   onClick={() => kirim("", gagal)}
-                  className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12.5px] font-medium text-mist transition hover:border-arcana/60 hover:text-white"
+                  className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-[12.5px] font-medium text-mist transition hover:border-arcana/60 hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   Coba lagi
@@ -345,7 +302,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
           </div>
         ) : null}
 
-        {chat.isPending ? <SedangMenyusun label={aktif.label} /> : null}
+        {chat.isPending ? <SedangMenyusun label={NAMA_PENDAMPING} /> : null}
       </div>
 
       {/* Kotak pesan. Jarak bawahnya mengikuti safe-area perangkat supaya tidak
@@ -366,7 +323,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
             }}
             rows={1}
             maxLength={4000}
-            placeholder="Tulis apa saja..."
+            placeholder="Tulis untuk Soul Arbiter..."
             className="max-h-[132px] min-h-[44px] flex-1 resize-none rounded-[10px] border border-line bg-void2/60 px-3.5 py-3 text-[15px] leading-snug text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
           />
           <button
@@ -374,7 +331,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
             onClick={() => kirim(pesan)}
             disabled={!pesan.trim() || chat.isPending}
             aria-label="Kirim pesan"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] bg-arcana text-white transition hover:bg-arcana2 disabled:opacity-40"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-arcana/40 bg-arcana/20 text-white transition hover:bg-arcana/30 disabled:opacity-40"
           >
             {chat.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

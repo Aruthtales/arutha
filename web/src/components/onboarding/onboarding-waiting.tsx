@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 
 /**
- * Layar tunggu saat The Arbiter membaca jawaban perkenalan.
+ * Layar tunggu saat Soul Arbiter membaca jawaban perkenalan.
  *
  * Menunggu analisis AI bisa memakan 5–20 detik. Supaya pengguna tidak menyangka
  * aplikasinya menggantung atau sinyalnya bermasalah, layar ini mengerjakan dua
@@ -53,8 +53,8 @@ const SLIDE = [
   },
   {
     ikon: "🗣️",
-    judul: "The Arbiter selalu siap",
-    isi: "Ada yang mengganjal? Tanya The Arbiter kapan saja. Ia mengingat seluruh perjalananmu dan menjawab sesuai kondisimu.",
+    judul: "Soul Arbiter selalu siap",
+    isi: "Ada yang mengganjal? Tanya Soul Arbiter kapan saja. Ia mengingat seluruh perjalananmu dan menjawab sesuai kondisimu.",
   },
   {
     ikon: "📓",
@@ -145,7 +145,7 @@ export function LayarMenungguAI({
         </motion.span>
 
         <h1 className="mt-5 text-xl font-bold text-white sm:text-2xl">
-          The Arbiter sedang membaca jawabanmu…
+          Soul Arbiter sedang membaca jawabanmu…
         </h1>
         <p className="mx-auto mt-2 max-w-sm text-sm text-mist">
           Ia menimbang sifat, dimensi hidup, dan rasi bintangmu untuk menentukan arketipe dan

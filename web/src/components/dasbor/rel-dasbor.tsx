@@ -96,7 +96,7 @@ export function RelDasbor({
                   </span>
                 </div>
 
-                <div className="relative h-2 overflow-hidden rounded-[4px] bg-void2">
+                <div className="relative h-2 overflow-hidden rounded-full bg-white/5">
                   {/* Jejak skala tiap 25%: membantu membaca panjang bar tanpa angka. */}
                   {[25, 50, 75].map((posisi) => (
                     <span
@@ -107,7 +107,7 @@ export function RelDasbor({
                     />
                   ))}
                   <span
-                    className="absolute inset-y-0 left-0 rounded-[4px] opacity-85"
+                    className="absolute inset-y-0 left-0 rounded-full opacity-90"
                     style={{ width: `${Math.max(0, Math.min(100, nilai))}%`, background: DIMENSION_HEX[dimensi] }}
                   />
                 </div>

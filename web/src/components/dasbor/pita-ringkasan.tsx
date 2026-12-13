@@ -96,7 +96,7 @@ export function PitaRingkasan({
   const sisa = Math.max(0, needed - into);
 
   return (
-    <section className="anim-rise overflow-hidden rounded-2xl border border-line bg-surface/45">
+    <section className="anim-rise overflow-hidden rounded-2xl border border-line bg-indigo-tua/50 backdrop-blur-sm">
       <div className="grid grid-cols-1 items-center min-[880px]:grid-cols-[auto_minmax(280px,1fr)_auto]">
         {/* Zona 1 — cincin level. */}
         <div className={ZONA_DASAR}>
@@ -138,7 +138,7 @@ export function PitaRingkasan({
                 <defs>
                   <linearGradient id="pitaLvl" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="var(--color-arcana2)" />
-                    <stop offset="100%" stopColor="var(--color-arcana)" />
+                    <stop offset="100%" stopColor="var(--color-aurum-lembut)" />
                   </linearGradient>
                 </defs>
               </svg>
@@ -203,7 +203,7 @@ export function PitaRingkasan({
                 progresnya 0 — tanpa penanda, jalur kosong terlihat seperti rusak. */}
             <span
               aria-hidden
-              className="absolute top-[7px] h-3.5 w-[5px] -translate-x-1/2 rounded-full bg-white ring-2 ring-arcana"
+              className="absolute top-[7px] h-3.5 w-[5px] -translate-x-1/2 rounded-full bg-white ring-2 ring-aurum-lembut"
               style={{ left: `${Math.max(0, Math.min(100, percent))}%` }}
             />
 

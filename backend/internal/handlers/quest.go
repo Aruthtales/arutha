@@ -175,6 +175,37 @@ func (h *Handler) buatMisiHarian(ctx context.Context, id pgtype.UUID, sekarang t
 	return h.Q.CreateQuestsBulk(ctx, dbgen.CreateQuestsBulkParams{UserID: id, Misi: payload})
 }
 
+// maksMisiTerlewatTerkirim adalah batas misi terlewat (expired) yang
+// dikirim ke klien dalam satu daftar. Misi aktif, yang menunggu klaim, dan
+// yang sudah diklaim selalu dikirim semua: angka DIKLAIM di dashboard
+// dihitung dari daftar ini, jadi memotongnya akan membuat angka itu bohong.
+// Yang dibatasi hanya expired, karena itulah yang ter-generate otomatis
+// 8 per hari dan menumpuk tanpa tindakan pengguna.
+const maksMisiTerlewatTerkirim = 30
+
+// saringMisiUntukKlien membatasi misi terlewat lama yang dikembalikan ke klien.
+//
+// Daftar internal tetap diambil utuh lebih dulu karena sapuan kedaluwarsa,
+// penalti, dan penyusunan misi harian hari ini bergantung padanya; yang
+// dibatasi hanya yang DIKIRIM. Tanpa batas ini daftar tumbuh selamanya dan
+// angka tab di klien ikut menggelembung oleh misi yang sudah berlalu.
+// Urutan masukan terbaru-dulu (ORDER BY created_at DESC), jadi riwayat yang
+// dipertahankan adalah yang paling baru.
+func saringMisiUntukKlien(quests []dbgen.AruthaQuestLog) []dbgen.AruthaQuestLog {
+	hasil := make([]dbgen.AruthaQuestLog, 0, len(quests))
+	terlewat := 0
+	for _, q := range quests {
+		if q.Status == statusKedaluwarsa {
+			terlewat++
+			if terlewat > maksMisiTerlewatTerkirim {
+				continue
+			}
+		}
+		hasil = append(hasil, q)
+	}
+	return hasil
+}
+
 // questDTO adalah satu misi untuk daftar di layar, lengkap dengan ringkasan
 // laporan hariannya (misi mingguan/bulanan dikerjakan bertahap).
 type questDTO struct {
@@ -306,8 +337,11 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 	}
 	hariIni := content.TanggalHariIni().Format("2006-01-02")
 
-	hasil := make([]questDTO, 0, len(quests))
-	for _, q := range quests {
+	// Pemrosesan internal di atas memakai daftar utuh; yang dikirim ke klien
+	// riwayatnya dibatasi supaya daftar tidak tumbuh tanpa akhir.
+	terkirim := saringMisiUntukKlien(quests)
+	hasil := make([]questDTO, 0, len(terkirim))
+	for _, q := range terkirim {
 		kunci := q.ID.String()
 		hasil = append(hasil, questDTO{
 			AruthaQuestLog:  q,
@@ -336,7 +370,7 @@ type completeRequest struct {
 	ProofImageURL string `json:"proof_image_url"`
 }
 
-// verdictBukti adalah hasil pemeriksaan bukti oleh The Arbiter.
+// verdictBukti adalah hasil pemeriksaan bukti oleh Soul Arbiter.
 type verdictBukti struct {
 	Approved bool   `json:"approved"`
 	Feedback string `json:"feedback"`
@@ -347,7 +381,7 @@ type verdictBukti struct {
 
 // CompleteQuest — tandai misi selesai setelah bukti pengerjaan dikirim.
 //
-// Catatan bukti bersifat WAJIB, dan The Arbiter membacanya lebih dulu:
+// Catatan bukti bersifat WAJIB, dan Soul Arbiter membacanya lebih dulu:
 //
 //   - catatan masuk akal dan berhubungan dengan misi → misi selesai, XP penuh;
 //   - catatan ngasal, karangan huruf, atau tidak berhubungan dengan misi →
@@ -425,7 +459,7 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 
 	verdict := h.periksaBukti(c, quest, proof, gambar)
 	if !verdict.Approved {
-		// Pesannya diambil dari penilaian The Arbiter supaya pengguna tahu
+		// Pesannya diambil dari penilaian Soul Arbiter supaya pengguna tahu
 		// bagian mana yang belum meyakinkan dan misi tetap berjalan.
 		pesan := verdict.Feedback
 		if pesan == "" {
@@ -465,13 +499,13 @@ func tolakBukti(c *fiber.Ctx, pesan string) error {
 	})
 }
 
-// periksaBukti meminta The Arbiter menilai bukti penyelesaian misi.
+// periksaBukti meminta Soul Arbiter menilai bukti penyelesaian misi.
 //
 // Penilaian berlapis:
 //
 //  1. Penjaga pasti (periksaBuktiWajar) sudah menolak catatan tempelan dan
 //     tulisan asal-asalan sebelum sampai ke sini — tanpa AI sama sekali.
-//  2. The Arbiter membaca catatannya. Bila pengguna melampirkan foto, fotonya
+//  2. Soul Arbiter membaca catatannya. Bila pengguna melampirkan foto, fotonya
 //     IKUT DIKIRIM ke penyedia yang bisa melihat gambar, sehingga model dapat
 //     menolak foto yang tidak ada hubungannya dengan misi.
 //  3. Bila seluruh penyedia AI gagal dihubungi, bukti dianggap sah supaya

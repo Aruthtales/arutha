@@ -26,16 +26,23 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
   const [filter, setFilter] = useState<Filter>("all");
 
+  // Angka tab hanya misi yang masih relevan: aktif + selesai menunggu
+  // klaim. Misi terlewat (expired) dan yang sudah diklaim adalah riwayat —
+  // dulu ikut terhitung, sehingga tab Daily membengkak oleh akumulasi hari
+  // yang sudah berlalu (80 padahal misi harian hanya 8 per hari).
   const counts = useMemo(() => {
-    const list = quests ?? [];
     const base: Record<Filter, number> = {
-      all: list.length,
+      all: 0,
       daily: 0,
       weekly: 0,
       monthly: 0,
       special: 0,
     };
-    for (const quest of list) base[quest.type] += 1;
+    for (const quest of quests ?? []) {
+      if (quest.status !== "active" && quest.status !== "completed") continue;
+      base.all += 1;
+      base[quest.type] += 1;
+    }
     return base;
   }, [quests]);
 
@@ -73,9 +80,9 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
                 aria-selected={active}
                 onClick={() => setFilter(item.value)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition sm:px-3 sm:text-sm",
+                  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition sm:px-3.5 sm:text-sm",
                   active
-                    ? "border-arcana/60 bg-arcana/15 text-white"
+                    ? "border-aurum-lembut/50 bg-aurum-lembut/10 text-white"
                     : "border-line bg-surface2/50 text-mist hover:text-white",
                 )}
               >
@@ -83,7 +90,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
                 <span
                   className={cn(
                     "rounded-md px-1.5 py-0.5 text-[11px] font-bold",
-                    active ? "bg-arcana/20 text-arcana" : "bg-white/5 text-mist",
+                    active ? "bg-aurum-lembut/15 text-aurum-lembut" : "bg-white/5 text-mist",
                   )}
                 >
                   {counts[item.value]}
@@ -97,7 +104,7 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
       </div>
 
       {pendingClaim > 0 ? (
-        <p className="flex items-center gap-2 rounded-xl border border-arcana/30 bg-arcana/5 px-3.5 py-2 text-[13px] text-arcana">
+        <p className="flex items-center gap-2 rounded-xl border border-aurum-lembut/30 bg-aurum-lembut/5 px-3.5 py-2.5 text-[13px] text-aurum-lembut">
           <Gift className="h-4 w-4 shrink-0" />
           Ada {pendingClaim} misi selesai yang belum diklaim hadiahnya.
         </p>

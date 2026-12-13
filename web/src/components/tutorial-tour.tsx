@@ -71,7 +71,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: "misi",
       judul: "Kerjakan satu misi dulu",
-      teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu tekan “Kerjakan & kirim bukti” dan ceritakan apa yang kamu lakukan. The Arbiter menilai buktimu lalu memberi XP.",
+      teks: "Pilih satu misi yang paling mudah, kerjakan di dunia nyata, lalu tekan “Kerjakan & kirim bukti” dan ceritakan apa yang kamu lakukan. Soul Arbiter menilai buktimu lalu memberi XP.",
     },
     {
       target: "bakat-ajakan",
@@ -96,7 +96,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: null,
       judul: "Selesai! Mulai dari satu misi kecil",
-      teks: "Tidak perlu buru-buru — satu misi sehari sudah cukup membuat kemajuan. Kalau bingung, buka Pendamping dan tanya The Arbiter.",
+      teks: "Tidak perlu buru-buru — satu misi sehari sudah cukup membuat kemajuan. Kalau bingung, buka Pendamping dan tanya Soul Arbiter.",
     },
   ],
 
@@ -114,7 +114,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: "misi-daftar",
       judul: "Kerjakan, lalu kirim bukti",
-      teks: "Buka satu kartu, kerjakan misinya di dunia nyata, lalu tulis catatan apa yang kamu lakukan — catatan ini wajib. Foto bukti opsional, tetapi sangat membantu. The Arbiter memeriksa dan memberi XP.",
+      teks: "Buka satu kartu, kerjakan misinya di dunia nyata, lalu tulis catatan apa yang kamu lakukan — catatan ini wajib. Foto bukti opsional, tetapi sangat membantu. Soul Arbiter memeriksa dan memberi XP.",
     },
     {
       target: null,
@@ -149,18 +149,8 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
   pendamping: [
     {
       target: "pendamping-mode",
-      judul: "Dua pendamping",
-      teks: "Ada dua teman bicara di halaman ini dan kamu bisa berganti kapan saja. Dua langkah berikutnya menjelaskan singkat masing-masing.",
-    },
-    {
-      target: "pendamping-arbiter",
-      judul: "The Arbiter",
-      teks: "Penasihat tegas. Cocok saat kamu butuh strategi dan langkah nyata — dia menantang dengan lugas, tapi tidak menghakimi.",
-    },
-    {
-      target: "pendamping-soulguard",
-      judul: "Soul Guard",
-      teks: "Pendamping tenang. Cocok saat kamu lelah atau cemas — dia menemani dan merapikan perasaanmu pelan-pelan.",
+      judul: "Soul Arbiter",
+      teks: "Satu pendamping untuk dua kebutuhan: tegas saat kamu butuh strategi dan langkah nyata, tenang saat kamu lelah atau cemas. Kamu tidak perlu memilih mode dulu, ceritakan saja keadaanmu.",
     },
     {
       target: "pendamping-chat",
@@ -170,7 +160,7 @@ const LANGKAH: Record<HalamanTutorial, Langkah[]> = {
     {
       target: "pendamping-cek",
       judul: "Cek suasana hati",
-      teks: "Kadang kita sendiri tidak sadar sedang lelah. Isi cek singkat di sini secara berkala supaya Pendamping bisa menyesuaikan sarannya.",
+      teks: "Kadang kita sendiri tidak sadar sedang lelah. Isi cek singkat di sini secara berkala supaya Soul Arbiter bisa menyesuaikan tanggapannya.",
     },
     {
       target: null,
