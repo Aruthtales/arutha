@@ -140,7 +140,7 @@ Setiap pengguna baru melewati alur **tentang dirimu → 10 pertanyaan → analis
 
 - **Tentang dirimu** — **nama panggilan & tanggal lahir dalam satu panel**. Tanggal lahir → rasi bintang dihitung **di server** (12 rasi dipetakan ke 5 dimensi, bonus XP 10%). Kalau keduanya sudah diisi saat mendaftar (atau masuk lewat Google), langkah ini **dilewati** dan pengguna langsung masuk ke pertanyaan.
 - **10 pertanyaan** (8 sifat + 1 dimensi hidup + 1 tujuan 90 hari) → dinilai AI menjadi **arketipe** (16 tipe) + skor lima dimensi. Setiap pertanyaan punya **tiga pilihan siap-pakai (1, 2, 3) plus satu kolom jawaban sendiri**; pertanyaan terakhir boleh dilewati.
-- **Layar tunggu analisis** menampilkan **tahap pemrosesan AI yang bercentang**, penghitung detik, dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, The Arbiter) supaya waktu tunggu tidak terasa seperti aplikasi menggantung. Seluruh analisis dibungkus **pagar waktu 90 detik** — lewat dari itu perhitungan bawaan yang dipakai.
+- **Layar tunggu analisis** menampilkan **tahap pemrosesan AI yang bercentang**, penghitung detik, dan **slide FAQ** bergantian (bakat, streak, buff rasi bintang, raih peringkat 1, Soul Arbiter) supaya waktu tunggu tidak terasa seperti aplikasi menggantung. Seluruh analisis dibungkus **pagar waktu 90 detik** — lewat dari itu perhitungan bawaan yang dipakai.
 - **Statistik awal paling tinggi 50** untuk tiap dimensi (aturan permainan); sisanya diraih lewat misi.
 - Jawaban disimpan di tabel **`onboarding_answer`**; hasilnya tampil kembali di panel **Identitas** pada `/profile`.
 - Bila seluruh penyedia AI sedang sibuk, Arutha memakai **perhitungan bawaannya sendiri** agar pengguna tetap mendapat hasil.
@@ -157,7 +157,7 @@ Setiap halaman utama menawarkan **Ikuti tutorial** atau **Lewati saja** saat per
 | **Misi** | 4 | empat jenis misi → tombol buat misi AI → mengerjakan & mengirim bukti → misi yang terlewat |
 | **Peringkat** | 4 | enam kategori → mode 10 Besar / 1–100 → kotak posisimu → penutup |
 | **Kodex** | 4 | pencarian & kisi kodeks → membuka satu entri → membaca tabnya → penutup |
-| **Pendamping** | 6 | dua pendamping → **The Arbiter** → **Soul Guard** → ruang obrolan → cek suasana hati → penutup |
+| **Pendamping** | 4 | **Soul Arbiter** → ruang obrolan → cek suasana hati → penutup |
 | **Karakter** | 4 | kartu karakterku → angka pendukung → lima dimensi → penutup |
 
 - Bila diikuti, layar **diredupkan** dan hanya satu bagian yang **bercahaya**; penjelasannya berupa **balon percakapan gaya komik** di dekat bagian itu.
@@ -177,7 +177,7 @@ Bukti diperiksa **tiga lapis**, dari yang paling murah:
 
 1. **Aturan di Go (tanpa AI).** `periksaBuktiWajar` menolak catatan yang kurang dari **5 kata**, huruf acak, kata yang diulang-ulang, salinan judul/deskripsi misi, dan deretan angka. Penolakan ini **tidak memanggil model sama sekali**, jadi tidak bisa "dibujuk".
 2. **Catatan kembar.** `CekBuktiSerupa` menolak catatan identik yang sudah pernah dipakai di misi lain (satu `EXISTS`).
-3. **The Arbiter (AI).** Menilai catatan **dan benar-benar melihat fotonya** bila ada gambar. Hanya penyedia yang menyatakan bisa gambar yang dipakai (`GenerateVision`), fotonya dikecilkan lebih dulu (sisi maks 1024, keluaran JPEG), dan pagar waktunya **40 detik** — terpisah dari pagar balapan biasa (25 detik).
+3. **Soul Arbiter (AI).** Menilai catatan **dan benar-benar melihat fotonya** bila ada gambar. Hanya penyedia yang menyatakan bisa gambar yang dipakai (`GenerateVision`), fotonya dikecilkan lebih dulu (sisi maks 1024, keluaran JPEG), dan pagar waktunya **40 detik** — terpisah dari pagar balapan biasa (25 detik).
 
 Hasil penilaiannya:
 
@@ -344,8 +344,8 @@ ada di server — aplikasi tidak pernah memegangnya.
 - [x] **Fase 3 — Mesin AI multi-penyedia**: paket `internal/ai` dengan **race 2 penyedia**
       (Gemini + OpenRouter, masing-masing 4 kunci dirotasi) → **fallback Grok lewat 9router**,
       *circuit breaker*, cache dua lapis (memori + tabel `ai_cache`), dan jawaban cadangan
-      bawaan. Fitur: **obrolan The Arbiter / Soul Guard**, **cek kondisi emosi**, **pembuatan
-      misi oleh AI**, serta **penilaian bukti misi oleh The Arbiter** (lihat bagian *Bukti
+      bawaan. Fitur: **obrolan Soul Arbiter**, **cek kondisi emosi**, **pembuatan
+      misi oleh AI**, serta **penilaian bukti misi oleh Soul Arbiter** (lihat bagian *Bukti
       misi* di bawah). Sudah terhubung sampai antarmuka web di halaman
       **`/companion`**. Lolos `gofmt`, `go vet`, `go test`, dan uji end-to-end (HTTP + peramban).
 - [x] **Fase 3+ — Masuk dengan Google & Perkenalan**: tombol **Google Identity Services**
@@ -370,7 +370,7 @@ ada di server — aplikasi tidak pernah memegangnya.
       bercahaya, tombol lain tidak bisa diklik, penjelasan berupa **balon percakapan gaya
       komik**). Terbukti end-to-end lewat peramban.
 - [x] **Bukti misi wajib + gambar opsional + ganti nama berjatah**: misi **tidak bisa
-      ditandai selesai tanpa catatan bukti** (minimal 15 huruf) — **The Arbiter menilai
+      ditandai selesai tanpa catatan bukti** (minimal 15 huruf) — **Soul Arbiter menilai
       catatannya**, dan catatan asal-asalan (huruf acak, kata diulang, hanya menyalin judul
       misi) membuat misi **ditolak (422) dan tetap berjalan**, sehingga sistem tidak bisa
       dibohongi dengan satu klik. Gambar bukti **opsional** (maks 5 MB, tipe diperiksa dari
@@ -414,7 +414,7 @@ ada di server — aplikasi tidak pernah memegangnya.
       22 gambar kartu tarot disimpan **di dalam repo** (`web/public/tarot/`).
 - [x] **Penjaga bukti tiga lapis**: (1) aturan Go murni tanpa AI (minimal 5 kata, menolak huruf
       acak, kata diulang, salinan judul misi, deretan angka) → ditolak **tanpa memanggil model**;
-      (2) catatan kembar yang sudah dipakai di misi lain ditolak satu `EXISTS`; (3) The Arbiter
+      (2) catatan kembar yang sudah dipakai di misi lain ditolak satu `EXISTS`; (3) Soul Arbiter
       menilai catatan **dan benar-benar melihat fotonya** (`GenerateVision`, foto dikecilkan dulu,
       pagar 40 detik). **Foto yang tidak bisa diperiksa DITOLAK** — terukur **422 dalam 20,7 detik**
       untuk "foto kucing pada misi olahraga".
@@ -721,8 +721,8 @@ ada di server — aplikasi tidak pernah memegangnya.
 | `/login`, `/register` | Masuk & daftar akun — **satu kartu yang sama**, berpindah di antara keduanya dengan **transisi di tempat** (tanpa muat ulang, isian yang sudah diketik tidak hilang). Termasuk **Masuk dengan Google** (web saja). Formulir daftar meminta **nama panggilan + email + tanggal lahir + kata sandi** |
 | `/onboarding` | Perkenalan: tentang dirimu (nama + tanggal lahir) → 10 pertanyaan → **tawaran lanjutan** → analisis AI → rasi bintang & arketipe. Setelah 10 pertanyaan muncul panel pilihan: **lanjut ke 5 soal lanjutan** (dibuat AI dari jawabanmu) atau **cukup, langsung lihat hasilnya** — dan soal lanjutan masih bisa dihentikan kapan saja. Langkah "tentang dirimu" dilewati bila datanya sudah terisi |
 | `/dashboard` | Ringkasan padat: satu panel level/XP/statistik misi, **rentetan hari menempel pada hari & tanggal** di kepala halaman (bersama tombol **Klaim hari ini**), misi untukmu dalam **tiga kelompok** (perlu dikerjakan · menunggu hadiah · riwayat) — bagian *perlu dikerjakan* tampil sebagai **cincin yang bisa diputar** — kartu depan penuh, kartu sisi turun, mengecil, meredup, dan miring ke belakang; diputar lewat tarikan jari, tombol panah, titik penanda, atau tombol arah papan ketik. Tiap kartu misi berbingkai garis rambut dengan **hadiah XP di pojok kanan atas**, judul, keterangan, dan **satu tombol aksi selebar kartu** di dasarnya; kartu yang sedang ditengok sedikit membesar, dan begitu misi dipilih kartunya menandai dirimu lebih dulu sebelum panel bukti terbuka. Di dasar bagian misi duduk **bacaan tarot harian**: kipas kartu tertutup yang **mengocok dirinya sendiri begitu masuk layar** (tombol **Kocok kartu** tetap ada untuk mengocoknya lagi), lalu dibuka sendiri pengguna satu per satu — tiap ketukan membalik satu kartu dan menyingkap satu baris bacaan (masa lalu, kini, masa depan). Yang **belum** dipakai hari itu kipasnya tertutup dan hanya pengguna yang membukanya; yang **sudah** dipakai langsung tampil terbuka beserta ketiga bacaannya dan **tetap terbuka walau halaman dimuat ulang**. Gambarnya **22 kartu Major Arcana Rider-Waite-Smith** yang sudah domain publik. Undiannya per pengguna per hari: tiap orang berbeda, hasilnya terkunci sepanjang hari, dan besok bisa dibuka lagi. Rel kanan berisi panel lima dimensi |
-| `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). **Misi harian disusun server setiap hari — 8 misi, lebih banyak untuk dimensi yang paling rendah** (yang terendah 3, kedua 2, sisanya 1), dari kolam 30 misi tanpa AI; daftarnya tetap sama sepanjang hari dan berganti besok. Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai The Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
-| `/companion` | Pendamping AI: obrolan The Arbiter / Soul Guard, cek kondisi emosi |
+| `/quests` | Semua misi dengan saringan **Daily/Weekly/Monthly/Spesial** yang bisa digeser di ponsel + tombol "Buat misi dengan AI" di baris judul (**jatahnya satu kali sehari** — begitu terpakai, tombolnya mati dan berlabel *Jatah AI habis*). **Misi harian disusun server setiap hari — 8 misi, lebih banyak untuk dimensi yang paling rendah** (yang terendah 3, kedua 2, sisanya 1), dari kolam 30 misi tanpa AI; daftarnya tetap sama sepanjang hari dan berganti besok. Misi harian yang terlewat memunculkan **paling banyak satu misi tambahan ringan** (XP 15, ±5 menit). Menyelesaikan misi **wajib mengirim catatan bukti** (gambar opsional) dan dinilai Soul Arbiter; misi **weekly/monthly** memakai **laporan harian** bertahap — tombolnya berganti sendiri: **"Laporan hari ini"** lebih dulu, lalu **"Kerjakan & kirim bukti"** |
+| `/companion` | Pendamping AI: obrolan Soul Arbiter, cek kondisi emosi |
 | `/profile` | Karakter: **tiga kolom kartu** — *Identitas* (rasi bintang & arketipe), *Profil* (foto, bio, level), *Bakat*, *Ringkasan angka*, *Lima Dimensi* (radar + bilah), *Riwayat perubahan* berkelompok per hari, dan *Perkembangan* (grafik arah yang **garisnya tergambar** saat masuk layar) |
 | `/leaderboard` | Papan peringkat: kategori (Level + lima dimensi) sebagai **satu kontrol bersegmen**, ringkasan posisi sendiri, dan daftar peserta dalam **satu panel berpemisah garis rambut** (bukan tiap baris berbingkai) dengan barismu ditandai **KAMU**, serta dua mode — **10 Besar + posisimu** (bawaan) atau **1–100** |
 | `/mail` | Kotak surat: surat sistem & pengumuman admin, lencana belum dibaca di menu |
