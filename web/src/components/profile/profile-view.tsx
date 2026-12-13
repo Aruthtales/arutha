@@ -15,7 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useSumberFoto } from "@/hooks/use-foto";
 import { useMe } from "@/hooks/use-me";
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { api } from "@/lib/api-client";
@@ -76,28 +77,10 @@ function labelHari(iso: string) {
 }
 
 function FotoKarakter({ url, nama, inisial }: { url?: string; nama: string; inisial: string }) {
-  const [foto, setFoto] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!url?.startsWith("/uploads/")) return;
-    let aktif = true;
-    let blob: string | null = null;
-    void api.ambilGambar(url).then((hasil) => {
-      if (aktif) {
-        blob = hasil;
-        setFoto(hasil);
-      } else URL.revokeObjectURL(hasil);
-    }).catch(() => {});
-    return () => {
-      aktif = false;
-      if (blob) URL.revokeObjectURL(blob);
-    };
-  }, [url]);
-
-  const sumber = foto ?? (url && !url.startsWith("/uploads/") ? url : null);
-  return sumber ? (
+  const { sumber, gagal, tandaiGagal } = useSumberFoto(url);
+  return sumber && !gagal ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={sumber} alt={`Foto profil ${nama}`} className="h-full w-full object-cover" onError={() => setFoto(null)} />
+    <img src={sumber} alt={`Foto profil ${nama}`} className="h-full w-full object-cover" onError={tandaiGagal} />
   ) : (
     <>{inisial}</>
   );

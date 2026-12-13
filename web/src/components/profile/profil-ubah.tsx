@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ImageUp, Trash2, X } from "lucide-react";
+import { ImageUp, Loader2, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
+import { useSumberFoto } from "@/hooks/use-foto";
 import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
 import type { Me } from "@/lib/types";
@@ -15,30 +16,20 @@ import { Button } from "../ui/button";
 const BATAS_BIO = 200;
 
 function FotoProfil({ src, nama }: { src: string | null; nama: string }) {
-  const [alamat, setAlamat] = useState<string | null>(null);
-  const [gagal, setGagal] = useState(false);
-
-  useEffect(() => {
-    if (!src?.startsWith("/uploads/")) return;
-    let hidup = true;
-    let blob: string | null = null;
-    void api.ambilGambar(src).then((url) => {
-      if (hidup) {
-        blob = url;
-        setAlamat(url);
-      } else URL.revokeObjectURL(url);
-    }).catch(() => setGagal(true));
-    return () => {
-      hidup = false;
-      if (blob) URL.revokeObjectURL(blob);
-    };
-  }, [src]);
-
-  const sumber = alamat ?? (src && !src.startsWith("/uploads/") ? src : null);
+  // Pratinjau berkas yang baru dipilih berbentuk `blob:` dan harus tampil
+  // seketika, menggantikan foto tersimpan. `useSumberFoto` mengikat hasil
+  // pengambilan foto lama pada src-nya, jadi foto lama tidak bisa menutupi
+  // pratinjau baru seperti bug sebelumnya.
+  const { sumber, gagal, tandaiGagal } = useSumberFoto(src);
   if (!sumber || gagal) return <span className="text-2xl font-black text-void">{nama.charAt(0).toUpperCase()}</span>;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={sumber} alt="Pratinjau foto profil" className="h-full w-full object-cover" />
+    <img
+      src={sumber}
+      alt="Pratinjau foto profil"
+      className="h-full w-full object-cover"
+      onError={tandaiGagal}
+    />
   );
 }
 
@@ -92,6 +83,10 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
   const [bio, setBio] = useState(me.data.bio ?? "");
   const [avatarUrl, setAvatarUrl] = useState(me.data.avatar_url ?? "");
   const [pratinjau, setPratinjau] = useState<string | null>(null);
+  // Perubahan foto yang belum disimpan, supaya panel bisa mengatakannya
+  // terang-terangan. Tanpa ini pengguna baru mengira fotonya belum masuk
+  // karena belum ada yang berubah di luar panel.
+  const [statusFoto, setStatusFoto] = useState<"awal" | "terpilih" | "dihapus">("awal");
   const [mengunggah, setMengunggah] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
 
@@ -125,12 +120,17 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
     event.target.value = "";
     if (!berkas) return;
 
+    // Pratinjau tampil begitu berkas dipilih, sebelum unggahan selesai,
+    // supaya pengguna langsung melihat foto barunya masuk.
     setPratinjau(URL.createObjectURL(berkas));
     setMengunggah(true);
     try {
       const { url } = await api.unggahGambar(berkas, "profil");
       setAvatarUrl(url);
+      setStatusFoto("terpilih");
     } catch (error) {
+      // Pratinjau yang gagal dibuang; yang tampil kembali foto sebelumnya
+      // (tersimpan, atau foto baru yang sudah terunggah sebelum ini).
       setPratinjau(null);
       push({
         kind: "error",
@@ -200,8 +200,17 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
 
         {/* Foto — persegi, bukan bulat, mengikuti gaya halaman Karakter. */}
         <div className="mt-4 flex items-center gap-4">
-          <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-aurum text-2xl font-black text-void">
+          <span className="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-aurum text-2xl font-black text-void">
             <FotoProfil src={sumberFoto} nama={nama} />
+            {mengunggah ? (
+              <span
+                className="absolute inset-0 grid place-items-center bg-void/60 text-white"
+                role="status"
+                aria-label="Mengunggah foto baru"
+              >
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
+              </span>
+            ) : null}
           </span>
 
           <div className="min-w-0 space-y-2">
@@ -229,15 +238,22 @@ function PanelUbahProfil({ onTutup }: { onTutup: () => void }) {
                 onClick={() => {
                   setPratinjau(null);
                   setAvatarUrl("");
+                  setStatusFoto("dihapus");
                 }}
-                className="flex items-center gap-1.5 text-xs text-mist transition hover:text-bahaya disabled:opacity-50"
+                className="flex min-h-9 items-center gap-1.5 text-xs text-mist transition hover:text-bahaya disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 Hapus foto
               </button>
             ) : null}
-            <p className="text-[11px] leading-relaxed text-mist">
-              Otomatis diubah ke WebP supaya ringan.
+            <p className="text-[11px] leading-relaxed text-mist" aria-live="polite">
+              {mengunggah
+                ? "Mengunggah foto baru…"
+                : statusFoto === "terpilih"
+                  ? "Foto baru sudah dipilih. Tekan Simpan untuk memasangnya."
+                  : statusFoto === "dihapus"
+                    ? "Foto akan dihapus. Tekan Simpan untuk menerapkannya."
+                    : "Otomatis diubah ke WebP supaya ringan."}
             </p>
           </div>
         </div>
