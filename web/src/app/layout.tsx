@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
-import { NavProgress } from "@/components/nav-progress";
 import "./globals.css";
 
 /**
@@ -74,7 +73,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${poppins.variable} ${cormorant.variable} ${jakarta.variable}`}
     >
       <body className="min-h-dvh antialiased">
-        <NavProgress />
         {children}
       </body>
     </html>

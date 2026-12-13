@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [terbuka]);
 
   const brand = (
-    <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3">
+    <Link href="/dashboard" prefetch={true} className="flex items-center gap-2.5 sm:gap-3">
       <LogoArutha className="h-8" prioritas />
       <span className="leading-tight">
         <span className="block text-sm font-bold tracking-wide text-white">ARUTHA</span>
@@ -178,6 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium transition duration-150 active:scale-95",
@@ -290,6 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch={true}
                       aria-current={active ? "page" : undefined}
                       data-tour={`nav-${item.href.replace("/", "")}`}
                       className={cn(

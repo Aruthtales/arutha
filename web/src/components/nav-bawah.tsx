@@ -49,6 +49,11 @@ export function NavBawah() {
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
+                // Prefetch penuh (termasuk data): tanpa ini rute dinamis
+                // tidak di-prefetch sama sekali dan tiap ketukan menunggu
+                // render server + backend. Umur cache-nya dibatasi 30 detik
+                // lewat staleTimes di next.config.
+                prefetch={true}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   // `h-14` = 56 px: di atas ambang 44 px, jadi tetap nyaman

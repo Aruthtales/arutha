@@ -2,7 +2,6 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { NavProgress } from "./nav-progress";
 import { useToast } from "./toast-store";
 
 /**
@@ -43,7 +42,6 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      <NavProgress />
       {children}
       <ToasterMalas />
     </QueryClientProvider>

@@ -52,6 +52,19 @@ const nextConfig: NextConfig = {
         images: { unoptimized: true },
       }
     : {
+        // Cache rute di peramban dibatasi 30 detik, sejalan staleTime React
+        // Query. Tanpa ini halaman dinamis tidak disimpan sama sekali
+        // (dynamic: 0) sehingga tiap ketukan tab menunggu render server +
+        // backend, sedangkan prefetch penuh (prefetch={true} di tab utama)
+        // justru disimpan 5 menit (static) dan datanya bisa basi. 30 detik
+        // membuat bolak-balik tab terasa seketika tanpa menyajikan data lama;
+        // mutasi tetap menyegarkan lewat invalidasi React Query.
+        experimental: {
+          staleTimes: {
+            dynamic: 30,
+            static: 30,
+          },
+        },
         async rewrites() {
           return [
             {
