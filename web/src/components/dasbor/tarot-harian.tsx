@@ -53,6 +53,13 @@ const BENTANG = 130;
 const JUMLAH_BUKA = 3;
 
 /**
+ * Nama tiga posisi bacaan, untuk slot yang belum terisi. Setelah bacaan
+ * dibuka, nama yang ditampilkan adalah yang dikirim server (`posisi`) —
+ * daftar ini hanya cadangan supaya slot kosongnya tetap berlabel.
+ */
+const LABEL_POSISI = ["Masa lalu", "Kini", "Masa depan"];
+
+/**
  * Titik putar kipas, sebagai persentase tinggi kartu. Nilai ini menentukan
  * lengkungnya: makin besar, makin datar.
  *
@@ -90,6 +97,7 @@ function KartuKipas({
   nomor,
   sudut,
   terpilih,
+  redup,
   isi,
   menunggu,
   bolehPilih,
@@ -100,6 +108,8 @@ function KartuKipas({
   nomor: number;
   sudut: number;
   terpilih: boolean;
+  /** Kartu lain sudah ada yang dibuka: kartu ini meredup supaya yang terbuka menonjol. */
+  redup: boolean;
   isi?: { name: string; image: string } | null;
   menunggu: boolean;
   bolehPilih: boolean;
@@ -130,9 +140,15 @@ function KartuKipas({
       // sudah dibuka naik ke paling depan supaya gambarnya tidak tertutup.
       style={{
         zIndex: terpilih ? 100 : 40 - Math.round(Math.abs(nomor - 1 - tengah)),
-        transform: `translateX(-50%) translateY(${acak ? -12 : 0}px) rotate(${sudut + acak * 9}deg)`,
+        // Kartu terpilih terangkat sedikit dari kipasnya sebelum berbalik,
+        // jadi ketukan terasa dijawab di tempat yang sama — kipasnya sendiri
+        // tidak berpindah sama sekali.
+        transform: `translateX(-50%) translateY(${terpilih ? -14 : acak ? -12 : 0}px) rotate(${sudut + acak * 9}deg)`,
         transformOrigin: PUSAT_PUTAR,
-        transition: kurangGerak ? "none" : "transform 420ms cubic-bezier(.3,.8,.4,1)",
+        opacity: redup ? 0.45 : 1,
+        transition: kurangGerak
+          ? "none"
+          : "transform 480ms cubic-bezier(.3,.8,.4,1), opacity 480ms ease",
       }}
       className={cn(
         "group absolute top-0 left-1/2 h-[45.3%] w-[13.3%]",
@@ -291,7 +307,9 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
         dipercaya — cuma permainan untuk bersenang-senang, bukan ramalan dan bukan nasihat hidup.
       </p>
 
-      <p className="mt-3 text-[11.5px] leading-relaxed text-mist">
+      {/* Tinggi dua baris dipesan sejak awal: teks sebelum dan sesudah dibuka
+          beda panjang, dan tanpa pesanan ini panggung di bawahnya ikut loncat. */}
+      <p className="mt-3 min-h-[2.9em] text-[11.5px] leading-relaxed text-mist">
         {lengkap ? (
           <>
             Bacaannya tetap sama sampai besok. Tiga kartu ini mewakili{" "}
@@ -310,90 +328,89 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
       </p>
 
       {/* Tombol kocok — pengguna sendiri yang menentukan kapan kartunya diacak,
-          sama seperti tombol SHUFFLE pada referensi. */}
-      {!lengkap ? (
-        <div className="mt-3.5 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={kocok}
-            disabled={sedangKocok}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full border border-aurum-lembut/30 px-3.5 py-1.5",
-              "text-[11.5px] font-medium text-aurum-lembut transition-colors",
-              "hover:border-aurum-lembut/60 disabled:opacity-60",
-            )}
-          >
-            <Shuffle className="h-3.5 w-3.5" aria-hidden />
-            {sedangKocok ? "Mengocok…" : "Kocok kartu"}
-          </button>
-          <span className="text-[10.5px] text-mist">
-            Kartunya sudah dikocok sendiri saat kipas ini muncul — tombol ini cuma buat mengocoknya
-            lagi.
-          </span>
-        </div>
-      ) : null}
-
-      {/* Kipas + bacaan. Begitu ada bacaan, keduanya berbagi satu baris di
-          layar lebar: kipas di kiri, tiga baris di kanan. Sebelumnya tiga baris
-          itu duduk di bawah kipas, sehingga separuh kanan bagian ini kosong —
-          kipas 680 px di kolom 726 px, dan rel Lima Dimensi di sebelahnya sudah
-          habis jauh di atas. Kalau bacaannya belum ada (kipas masih tertutup),
-          grid-nya tidak dipasang sama sekali: kipas sendirian di tengah, jadi
-          tidak ada kolom kosong yang menunggu.
-
-          Semua ukuran di dalam kipas memakai persen, jadi lebarnya boleh
-          berubah tanpa menyetel ulang lengkungnya. */}
-      <div
-        className={cn(
-          "mt-5",
-          pilihan.length > 0 && "lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-10",
-        )}
-      >
-      <div
-        ref={kipas}
-        className={cn(
-          "relative mx-auto aspect-[2/1] w-full",
-          pilihan.length > 0 ? "max-w-[680px] lg:max-w-none" : "max-w-[680px]",
-        )}
-      >
-        {Array.from({ length: JUMLAH_KIPAS }, (_, i) => {
-          const sudut = (i - (JUMLAH_KIPAS - 1) / 2) * (BENTANG / (JUMLAH_KIPAS - 1));
-          const posisi = pilihan.indexOf(i);
-          const isi = posisi >= 0 ? bacaan[posisi]?.kartu : null;
-          return (
-            <KartuKipas
-              key={i}
-              nomor={i + 1}
-              sudut={sudut}
-              terpilih={posisi >= 0}
-              isi={isi}
-              menunggu={buka.isPending && posisi === jumlahKetuk - 1}
-              bolehPilih={!lengkap}
-              sedangKocok={sedangKocok}
-              kurangGerak={kurangGerak}
-              onPilih={() => bukaKartu(i)}
-            />
-          );
-        })}
+          sama seperti tombol SHUFFLE pada referensi. Barisnya SELALU ada dengan
+          tinggi yang sama, juga setelah bacaan lengkap: dulu baris ini hilang
+          begitu kartu ketiga dibuka dan seluruh panggung loncat ke atas. */}
+      <div className="mt-3.5 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={kocok}
+          disabled={sedangKocok || lengkap}
+          className={cn(
+            "inline-flex min-h-11 min-w-[7.5rem] items-center justify-center gap-2 rounded-full border border-aurum-lembut/30 px-3.5 py-1.5",
+            "text-[11.5px] font-medium text-aurum-lembut transition-colors",
+            "hover:border-aurum-lembut/60 disabled:opacity-60",
+          )}
+        >
+          <Shuffle className="h-3.5 w-3.5" aria-hidden />
+          {lengkap ? "Sudah dibuka" : sedangKocok ? "Mengocok…" : "Kocok kartu"}
+        </button>
+        <span className="text-[10.5px] text-mist">
+          Kartunya sudah dikocok sendiri saat kipas ini muncul — tombol ini cuma buat mengocoknya
+          lagi.
+        </span>
       </div>
 
-      {buka.isError ? (
-        <p className="mt-4 text-[11px] text-bahaya">
-          Kartunya gagal diundi. Periksa koneksi lalu buka kartu ketiga sekali lagi.
-        </p>
-      ) : null}
+      {/* Satu panggung yang stabil dari awal sampai selesai.
 
-      {/* Tiga baris bacaan — muncul satu per satu mengikuti kartu yang dibuka,
-          dan di layar lebar berdiri di kanan kipas. Dipisah garis rambut, bukan
-          kotak, jadi tidak ada panel di dalam panel. */}
-      {pilihan.length > 0 ? (
-        <ul className="mt-5 border-t border-line lg:mt-0">
-          {pilihan.map((_, posisi) => {
+          Dulu, begitu kartu pertama dipilih, wadah ini berubah jadi grid dua
+          kolom: kipas yang tadinya sendirian di tengah dilempar ke kolom kiri
+          dan daftar bacaan muncul di kanan — seketika, tanpa transisi, jadi
+          halamannya loncat dan kipasnya terasa jadi setengah. Sekarang kipas
+          selalu di tengah dengan lebar yang sama, dan tiga slot bacaan di
+          bawahnya sudah dipesan tempatnya sejak sebelum kartu disentuh. Yang
+          berubah hanya isi slotnya, bukan bentuk halamannya.
+
+          Semua ukuran di dalam kipas memakai persen, jadi lebarnya boleh
+          berubah mengikuti layar tanpa menyetel ulang lengkungnya. */}
+      <div className="mt-5">
+        <div ref={kipas} className="relative mx-auto aspect-[2/1] w-full max-w-[680px]">
+          {Array.from({ length: JUMLAH_KIPAS }, (_, i) => {
+            const sudut = (i - (JUMLAH_KIPAS - 1) / 2) * (BENTANG / (JUMLAH_KIPAS - 1));
+            const posisi = pilihan.indexOf(i);
+            const isi = posisi >= 0 ? bacaan[posisi]?.kartu : null;
+            return (
+              <KartuKipas
+                key={i}
+                nomor={i + 1}
+                sudut={sudut}
+                terpilih={posisi >= 0}
+                redup={pilihan.length > 0 && posisi < 0}
+                isi={isi}
+                menunggu={buka.isPending && posisi === jumlahKetuk - 1}
+                bolehPilih={!lengkap}
+                sedangKocok={sedangKocok}
+                kurangGerak={kurangGerak}
+                onPilih={() => bukaKartu(i)}
+              />
+            );
+          })}
+        </div>
+
+        {buka.isError ? (
+          <p className="mt-4 text-center text-[11px] text-bahaya">
+            Kartunya gagal diundi. Periksa koneksi lalu buka kartu ketiga sekali lagi.
+          </p>
+        ) : null}
+
+        {/* Tiga slot bacaan — tempatnya dipesan sejak awal, jadi membuka kartu
+            tidak pernah mengubah tinggi atau lebar bagian ini. Slot kosong
+            tampil tenang dengan garis putus; begitu kartunya terbuka, isinya
+            masuk dengan fade halus. Di layar lebar ketiganya berjajar, di
+            ponsel menumpuk ke bawah dengan urutan yang sama. */}
+        <ul className="mx-auto mt-5 grid w-full max-w-[680px] gap-3 sm:grid-cols-3">
+          {LABEL_POSISI.map((label, posisi) => {
             const b = bacaan[posisi];
+            const dipilih = posisi < pilihan.length;
             return (
               <li
-                key={posisi}
-                className="flex items-start gap-3.5 border-b border-line py-3.5 last:border-b-0"
+                key={label}
+                className={cn(
+                  "flex items-start gap-3.5 rounded-xl border p-3.5 transition-colors duration-500",
+                  b
+                    ? "border-line bg-surface/60"
+                    : "border-dashed border-line/70 bg-transparent",
+                )}
               >
                 {b ? (
                   <Image
@@ -401,28 +418,40 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
                     alt={b.kartu.name}
                     width={40}
                     height={56}
-                    className="h-14 w-10 shrink-0 rounded-[5px] border border-line object-cover"
+                    className="anim-fade h-14 w-10 shrink-0 rounded-[5px] border border-line object-cover"
                   />
                 ) : (
-                  <span className="h-14 w-10 shrink-0 animate-pulse rounded-[5px] border border-line bg-surface2" />
+                  <span
+                    className={cn(
+                      "grid h-14 w-10 shrink-0 place-items-center rounded-[5px] border border-dashed border-line/70 text-[11px] text-aurum-lembut/50",
+                      dipilih && "animate-pulse",
+                    )}
+                    aria-hidden
+                  >
+                    ✦
+                  </span>
                 )}
 
                 <div className="min-w-0 flex-1">
                   <span className="block text-[10px] font-semibold tracking-[.12em] text-mist uppercase">
-                    {b?.posisi ?? "Mengundi…"}
+                    {b?.posisi ?? label}
                   </span>
-                  <strong className="mt-1 block text-[12.5px] font-medium text-white">
-                    {b?.kartu.name ?? "\u00a0"}
+                  <strong
+                    className={cn(
+                      "mt-1 block text-[12.5px] font-medium",
+                      b ? "anim-fade text-white" : "text-mist/70",
+                    )}
+                  >
+                    {b ? b.kartu.name : dipilih ? "Mengundi…" : "Belum dibuka"}
                   </strong>
-                  <span className="mt-1 line-clamp-2 block text-[10.5px] leading-relaxed text-mist">
-                    {b?.kartu.meaning ?? "\u00a0"}
+                  <span className="mt-1 line-clamp-2 block min-h-[2.6em] text-[10.5px] leading-relaxed text-mist">
+                    {b ? b.kartu.meaning : "Ketuk satu kartu di kipas untuk membukanya."}
                   </span>
                 </div>
               </li>
             );
           })}
         </ul>
-      ) : null}
       </div>
     </div>
   );

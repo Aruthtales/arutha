@@ -3,7 +3,9 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -20,8 +22,19 @@ type Config struct {
 	// GoogleClientID adalah OAuth Client ID dari Google Cloud Console.
 	// Nilainya publik (memang tampil di browser) — bukan rahasia.
 	GoogleClientID string
-	// UploadDir adalah folder penyimpanan gambar bukti misi.
+	// UploadDir adalah folder penyimpanan gambar bukti misi pada mode lokal.
+	// Mode lokal hanya cadangan: di container folder ini ephemeral.
 	UploadDir string
+	// SupabaseURL adalah alamat proyek Supabase untuk Storage, mis.
+	// https://<ref>.supabase.co. Boleh dikosongkan bila DATABASE_URL memakai
+	// pooler Supabase — alamatnya diturunkan dari project ref di username.
+	SupabaseURL string
+	// SupabaseServiceRoleKey adalah kunci service role Supabase. RAHASIA:
+	// hanya hidup di server, tidak pernah dikirim ke klien. Bila terisi
+	// (dan SupabaseURL diketahui), gambar disimpan di Supabase Storage.
+	SupabaseServiceRoleKey string
+	// SupabaseStorageBucket adalah bucket privat tujuan unggahan.
+	SupabaseStorageBucket string
 	// FirebaseServiceAccountFile adalah path key Admin SDK di luar repo.
 	// Jika tidak diisi, pengiriman push notification FCM dilewati.
 	FirebaseServiceAccountFile string
@@ -79,16 +92,24 @@ func (a AIConfig) Aktif() bool { return len(a.ProviderRingkas()) > 0 }
 
 // Load membaca environment dan mengisi nilai default yang aman untuk dev.
 func Load() Config {
+	databaseURL := getenv("DATABASE_URL", "postgres://arutha:arutha@localhost:5432/arutha?sslmode=disable")
+	supabaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("SUPABASE_URL")), "/")
+	if supabaseURL == "" {
+		supabaseURL = TurunkanSupabaseURL(databaseURL)
+	}
 	return Config{
 		Port:                       getenv("PORT", "8080"),
 		Env:                        getenv("APP_ENV", "development"),
-		DatabaseURL:                getenv("DATABASE_URL", "postgres://arutha:arutha@localhost:5432/arutha?sslmode=disable"),
+		DatabaseURL:                databaseURL,
 		JWTSecret:                  getenv("JWT_SECRET", "dev-secret-change-me"),
 		AccessTTL:                  getdur("JWT_ACCESS_TTL", 15*time.Minute),
 		RefreshTTL:                 getdur("JWT_REFRESH_TTL", 720*time.Hour),
 		CORSOrigins:                splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
 		GoogleClientID:             getenv("GOOGLE_CLIENT_ID", ""),
 		UploadDir:                  getenv("UPLOAD_DIR", "./uploads"),
+		SupabaseURL:                supabaseURL,
+		SupabaseServiceRoleKey:     strings.TrimSpace(os.Getenv("SUPABASE_SERVICE_ROLE_KEY")),
+		SupabaseStorageBucket:      getenv("SUPABASE_STORAGE_BUCKET", "arutha-uploads"),
 		FirebaseServiceAccountFile: getenv("FIREBASE_SERVICE_ACCOUNT_FILE", ""),
 		SMTPHost:                   getenv("SMTP_HOST", ""),
 		SMTPPort:                   getenv("SMTP_PORT", "587"),
@@ -110,6 +131,36 @@ func Load() Config {
 			RaceWidth:        2,
 		},
 	}
+}
+
+// polaRefSupabase membatasi project ref pada bentuk yang dikeluarkan
+// Supabase (huruf kecil dan angka), supaya penurunan alamat tidak bisa
+// diarahkan ke host lain lewat DATABASE_URL yang aneh.
+var polaRefSupabase = regexp.MustCompile(`^[a-z0-9]{8,64}$`)
+
+// TurunkanSupabaseURL menurunkan alamat Supabase dari DATABASE_URL.
+//
+// Pooler Supabase memakai username berbentuk postgres.<project-ref>, jadi
+// alamat Storage-nya https://<project-ref>.supabase.co. Bentuk langsung
+// db.<project-ref>.supabase.co juga dikenali. Selain itu dikembalikan kosong
+// dan pemanggil harus mengisi SUPABASE_URL sendiri. Nilai DATABASE_URL tidak
+// pernah dicatat ke log di sini.
+func TurunkanSupabaseURL(databaseURL string) string {
+	u, err := url.Parse(databaseURL)
+	if err != nil {
+		return ""
+	}
+	if u.User != nil && strings.HasSuffix(u.Hostname(), ".pooler.supabase.com") {
+		if ref, ok := strings.CutPrefix(u.User.Username(), "postgres."); ok && polaRefSupabase.MatchString(ref) {
+			return "https://" + ref + ".supabase.co"
+		}
+	}
+	if ref, ok := strings.CutPrefix(u.Hostname(), "db."); ok {
+		if ref, ok = strings.CutSuffix(ref, ".supabase.co"); ok && polaRefSupabase.MatchString(ref) {
+			return "https://" + ref + ".supabase.co"
+		}
+	}
+	return ""
 }
 
 // Validate memeriksa pengaturan yang berbahaya di lingkungan produksi.

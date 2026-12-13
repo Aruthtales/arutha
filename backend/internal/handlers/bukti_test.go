@@ -1,6 +1,9 @@
 package handlers
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func TestPeriksaBuktiWajarMenolak(t *testing.T) {
 	judul := "Lakukan olahraga ringan selama dua puluh menit setiap hari"
@@ -51,8 +54,9 @@ func TestBacaGambarBuktiMenolakNamaLuarPola(t *testing.T) {
 		"bukan-uuid.jpg",
 		"9f1c0a3e-1111-2222-3333-444455556666.svg",
 	}
+	h := &Handler{}
 	for _, url := range kasus {
-		if _, err := bacaGambarBukti("/tmp", url); err == nil {
+		if _, err := h.bacaGambarBukti(context.Background(), url); err == nil {
 			t.Errorf("nama %q seharusnya ditolak", url)
 		}
 	}

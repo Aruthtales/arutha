@@ -525,9 +525,9 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 		Fallback:    `{"approved":true,"image_match":true,"feedback":"Bukti diterima. Kerja bagus!"}`,
 	}
 
-	// Foto bukti dibaca dari folder unggahan lalu ikut dikirim ke model penglihat.
+	// Foto bukti dibaca dari penyimpanan unggahan lalu ikut dikirim ke model penglihat.
 	if gambar != "" {
-		if part, err := bacaGambarBukti(h.Cfg.UploadDir, gambar); err == nil {
+		if part, err := h.bacaGambarBukti(c.Context(), gambar); err == nil {
 			req.Images = []ai.ImagePart{part}
 		} else {
 			log.Printf("bukti: foto %s tidak bisa dibaca (%v) — dinilai dari catatan saja", gambar, err)

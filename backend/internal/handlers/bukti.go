@@ -1,9 +1,9 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
-	"os"
-	"path/filepath"
+	"io"
 	"strings"
 	"unicode"
 
@@ -109,35 +109,32 @@ func hanyaSalinanMisi(kata []string, title, description string) bool {
 	return baru == 0 || baru*3 < len(kata)
 }
 
-// bacaGambarBukti membaca foto bukti dari folder unggahan supaya bisa dikirim
-// ke Soul Arbiter untuk benar-benar dilihat.
+// bacaGambarBukti membaca foto bukti dari penyimpanan unggahan (Supabase
+// Storage bila aktif, folder lokal bila belum) supaya bisa dikirim ke Soul
+// Arbiter untuk benar-benar dilihat.
 //
 // Nama berkas diperiksa dengan pola ketat (hanya UUID + ekstensi gambar yang
 // diizinkan), jadi permintaan tidak bisa dipakai membaca berkas lain di server.
-func bacaGambarBukti(dir, url string) (ai.ImagePart, error) {
+func (h *Handler) bacaGambarBukti(ctx context.Context, url string) (ai.ImagePart, error) {
 	nama := strings.TrimPrefix(url, "/uploads/")
 	if !polaNamaGambar.MatchString(nama) {
 		return ai.ImagePart{}, fmt.Errorf("nama gambar tidak sesuai pola")
 	}
 
-	var mime string
-	switch strings.ToLower(filepath.Ext(nama)) {
-	case ".jpg":
-		mime = "image/jpeg"
-	case ".png":
-		mime = "image/png"
-	case ".webp":
-		mime = "image/webp"
-	default:
-		return ai.ImagePart{}, fmt.Errorf("jenis gambar tidak dikenal")
+	gambar, err := h.ambilGambar(ctx, nama)
+	if err != nil {
+		return ai.ImagePart{}, err
 	}
+	defer gambar.Isi.Close()
 
-	isi, err := os.ReadFile(filepath.Join(dir, nama))
+	// Dibaca paling banyak satu byte di atas batas, supaya gambar yang
+	// entah bagaimana lebih besar dari batas unggahan tidak memenuhi memori.
+	isi, err := io.ReadAll(io.LimitReader(gambar.Isi, maksUkuranGambar+1))
 	if err != nil {
 		return ai.ImagePart{}, err
 	}
 	if len(isi) == 0 || len(isi) > maksUkuranGambar {
 		return ai.ImagePart{}, fmt.Errorf("ukuran gambar tidak wajar")
 	}
-	return ai.ImagePart{MIME: mime, Data: isi}, nil
+	return ai.ImagePart{MIME: gambar.Tipe, Data: isi}, nil
 }

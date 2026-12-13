@@ -218,6 +218,11 @@ func (h *Handler) UpdateProfil(c *fiber.Ctx) error {
 		arg.Bio = pgtype.Text{String: bio, Valid: true}
 	}
 
+	// Foto lama dicatat dulu supaya bisa dihapus dari penyimpanan setelah
+	// penggantiannya berhasil disimpan. Kegagalan membaca/menghapusnya tidak
+	// boleh menggagalkan penggantian profil — berkas yatim lebih ringan
+	// daripada profil yang tidak bisa diubah.
+	fotoLama := ""
 	if req.AvatarUrl != nil {
 		alamat := strings.TrimSpace(*req.AvatarUrl)
 		if alamat != "" {
@@ -227,11 +232,22 @@ func (h *Handler) UpdateProfil(c *fiber.Ctx) error {
 			}
 		}
 		arg.AvatarUrl = pgtype.Text{String: alamat, Valid: true}
+		if sebelum, err := h.Q.GetUserByID(c.Context(), id); err == nil {
+			fotoLama = sebelum.AvatarUrl.String
+		}
 	}
 
 	user, err := h.Q.UpdateProfilKarakter(c.Context(), arg)
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan profil")
+	}
+
+	if fotoLama != "" && fotoLama != user.AvatarUrl.String {
+		if nama, ok := strings.CutPrefix(fotoLama, "/uploads/"); ok && polaNamaGambar.MatchString(nama) {
+			if err := h.hapusGambar(c.Context(), nama); err != nil {
+				log.Printf("profil: foto lama %s gagal dihapus: %v", nama, err)
+			}
+		}
 	}
 	return c.JSON(fiber.Map{
 		"bio":        user.Bio.String,

@@ -4,9 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -70,21 +69,14 @@ func (h *Handler) UnggahGambar(c *fiber.Ctx) error {
 	}
 
 	nama := uuid.NewString() + ekstensi
-	if err := os.MkdirAll(h.Cfg.UploadDir, 0o755); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "folder unggahan tidak siap")
-	}
-	jalur := filepath.Join(h.Cfg.UploadDir, nama)
 
-	tujuan, err := os.Create(jalur)
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan gambar")
-	}
-	defer tujuan.Close()
-
-	// Tulis ulang 512 huruf pertama yang sudah dibaca untuk mendeteksi tipe,
-	// lalu lanjutkan sisa berkasnya.
-	if _, err := io.Copy(tujuan, io.MultiReader(bytes.NewReader(kepala[:n]), sumber)); err != nil {
-		_ = os.Remove(jalur)
+	// 512 huruf pertama yang sudah dibaca untuk mendeteksi tipe ikut dikirim
+	// lagi di depan, lalu sisa berkasnya menyusul. Tujuan simpan ditentukan
+	// penyimpanan.go: Supabase Storage bila kuncinya terisi, folder lokal
+	// yang bisa ditulis bila belum.
+	isi := io.MultiReader(bytes.NewReader(kepala[:n]), sumber)
+	if err := h.simpanGambar(c.Context(), nama, tipe, isi, berkas.Size); err != nil {
+		log.Printf("unggahan: gagal menyimpan %s: %v", nama, err)
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan gambar")
 	}
 
@@ -111,11 +103,17 @@ func (h *Handler) AmbilGambar(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "nama berkas tidak valid")
 	}
 
-	jalur := filepath.Join(h.Cfg.UploadDir, nama)
-	if _, err := os.Stat(jalur); err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "gambar tidak ditemukan")
+	gambar, err := h.ambilGambar(c.Context(), nama)
+	if err != nil {
+		if errors.Is(err, errGambarTidakAda) {
+			return fiber.NewError(fiber.StatusNotFound, "gambar tidak ditemukan")
+		}
+		log.Printf("unggahan: gagal mengambil %s: %v", nama, err)
+		return fiber.NewError(fiber.StatusInternalServerError, "gambar tidak bisa diambil")
 	}
 
 	c.Set(fiber.HeaderCacheControl, "private, max-age=3600")
-	return c.SendFile(jalur, false)
+	c.Set(fiber.HeaderContentType, gambar.Tipe)
+	c.Set("X-Content-Type-Options", "nosniff")
+	return c.SendStream(gambar.Isi, int(gambar.Ukuran))
 }
