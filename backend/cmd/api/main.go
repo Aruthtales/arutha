@@ -44,6 +44,17 @@ func main() {
 	}
 	defer pool.Close()
 
+	// Terapkan migrasi tertunda sebelum menerima permintaan. Deploy kode
+	// baru tanpa migrasi membuat skema produksi tertinggal dan permintaan
+	// biasa (login!) gagal — jadi ini bukan langkah manual lagi. Gagal
+	// migrasi = berhenti dengan pesan jelas, bukan melayani skema rusak.
+	migrasiCtx, batalMigrasi := context.WithTimeout(ctx, 2*time.Minute)
+	if err := database.TerapkanMigrasi(migrasiCtx, pool); err != nil {
+		batalMigrasi()
+		log.Fatalf("migrasi basis data gagal: %v", err)
+	}
+	batalMigrasi()
+
 	queries := dbgen.New(pool)
 	aiPool := ai.NewFromConfig(cfg.AI, ai.NewDBStore(queries), slog.Default())
 	h := handlers.New(queries, cfg, aiPool)

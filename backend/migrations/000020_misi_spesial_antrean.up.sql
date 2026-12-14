@@ -17,10 +17,27 @@
 --     (status menunggu/disetujui/ditolak yang ditampilkan ke pengguna),
 --     supaya daftar itu tidak memindai seluruh tabel pengajuan.
 --
--- Catatan: bila data lama ternyata sudah punya dua pengajuan 'approved'
--- untuk (misi, pengguna) yang sama, pembuatan indeks unik ini akan gagal —
--- itu disengaja, karena datanya berarti hadiahnya pernah cair dua kali dan
--- harus dibersihkan manual lebih dulu, bukan ditelan diam-diam.
+-- Catatan: duplikat 'approved' lama ditutup otomatis di bawah (bukan
+-- dihapus) supaya migrasi tidak menggagalkan start server; jejaknya tetap
+-- ada di admin_note untuk diaudit.
+
+-- Pengaman data lama: bila dulu ada pengajuan 'approved' ganda untuk
+-- (misi, pengguna) yang sama, indeks unik di bawah akan gagal dibuat dan
+-- seluruh migrasi ikut gagal. Pertahankan persetujuan pertama; duplikat
+-- berikutnya ditandai 'rejected' dengan catatan, barisnya tidak dihapus
+-- supaya jejak keputusannya tetap bisa diaudit admin.
+UPDATE arutha_global_quest_submissions s
+SET status = 'rejected',
+    admin_note = COALESCE(s.admin_note || ' ', '') ||
+        '[otomatis] duplikat persetujuan lama ditutup saat migrasi 000020'
+WHERE s.status = 'approved'
+  AND EXISTS (
+      SELECT 1 FROM arutha_global_quest_submissions lain
+      WHERE lain.quest_id = s.quest_id
+        AND lain.user_id = s.user_id
+        AND lain.status = 'approved'
+        AND (lain.created_at, lain.id) < (s.created_at, s.id)
+  );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gqs_satu_disetujui
     ON arutha_global_quest_submissions (quest_id, user_id)

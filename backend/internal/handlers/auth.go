@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -62,7 +63,7 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 			return fiber.NewError(fiber.StatusConflict, "email sudah terdaftar")
 		}
 		log.Printf("register: gagal membuat pengguna: %v", err)
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat akun, coba lagi")
+		return fiber.NewError(fiber.StatusInternalServerError, "pendaftaran sedang bermasalah di server kami, coba lagi sebentar lagi")
 	}
 
 	// Buat profil karakter default (5 dimensi = 50).
@@ -85,6 +86,12 @@ func (h *Handler) Login(c *fiber.Ctx) error {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 
 	user, err := h.Q.GetUserByEmail(c.Context(), email)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		// Galat basis data BUKAN kata sandi salah — menyamakannya membuat
+		// pengguna mengira akunnya hilang padahal server yang bermasalah.
+		log.Printf("login: gagal membaca pengguna: %v", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "layanan masuk sedang bermasalah, coba lagi sebentar lagi")
+	}
 	// Akun yang hanya punya jalur Google tidak memiliki kata sandi sama sekali,
 	// jadi masuk dengan kata sandi harus ditolak untuk akun seperti itu.
 	if err != nil || !user.PasswordHash.Valid || !auth.CheckPassword(user.PasswordHash.String, req.Password) {
@@ -120,12 +127,26 @@ func (h *Handler) GoogleLogin(c *fiber.Ctx) error {
 	nama := pgtype.Text{String: strings.TrimSpace(claims.Name), Valid: strings.TrimSpace(claims.Name) != ""}
 
 	// 1) Sudah pernah masuk dengan Google.
-	if user, err := h.Q.GetUserByGoogleID(c.Context(), pgtype.Text{String: claims.Sub, Valid: true}); err == nil {
+	// Galat selain "tidak ditemukan" (mis. skema tertinggal, pooler menolak)
+	// TIDAK boleh dianggap pengguna baru: dulu itu membuat pengguna lama
+	// jatuh ke pembuatan akun dan gagal dengan pesan menyesatkan
+	// "gagal membuat akun" padahal akunnya ada.
+	user, err := h.Q.GetUserByGoogleID(c.Context(), pgtype.Text{String: claims.Sub, Valid: true})
+	if err == nil {
 		return h.issueTokens(c, fiber.StatusOK, user)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		log.Printf("google login: gagal membaca pengguna: %v", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "layanan masuk sedang bermasalah, coba lagi sebentar lagi")
 	}
 
 	// 2) Email sudah terdaftar lewat jalur biasa → sambungkan.
-	if existing, err := h.Q.GetUserByEmail(c.Context(), email); err == nil {
+	existing, err := h.Q.GetUserByEmail(c.Context(), email)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		log.Printf("google login: gagal membaca email: %v", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "layanan masuk sedang bermasalah, coba lagi sebentar lagi")
+	}
+	if err == nil {
 		user, err := h.Q.LinkGoogleAccount(c.Context(), dbgen.LinkGoogleAccountParams{
 			ID:        existing.ID,
 			GoogleID:  pgtype.Text{String: claims.Sub, Valid: true},
@@ -139,7 +160,7 @@ func (h *Handler) GoogleLogin(c *fiber.Ctx) error {
 	}
 
 	// 3) Pengguna benar-benar baru.
-	user, err := h.Q.CreateGoogleUser(c.Context(), dbgen.CreateGoogleUserParams{
+	user, err = h.Q.CreateGoogleUser(c.Context(), dbgen.CreateGoogleUserParams{
 		Username:  usernameDariEmail(email),
 		Email:     email,
 		GoogleID:  pgtype.Text{String: claims.Sub, Valid: true},
@@ -151,7 +172,8 @@ func (h *Handler) GoogleLogin(c *fiber.Ctx) error {
 		if ulang, err2 := h.Q.GetUserByGoogleID(c.Context(), pgtype.Text{String: claims.Sub, Valid: true}); err2 == nil {
 			return h.issueTokens(c, fiber.StatusOK, ulang)
 		}
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat akun")
+		log.Printf("google login: gagal membuat pengguna baru: %v", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "pendaftaran sedang bermasalah di server kami, coba lagi sebentar lagi")
 	}
 	if _, err := h.Q.CreateCharacterProfile(c.Context(), user.ID); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat profil karakter")

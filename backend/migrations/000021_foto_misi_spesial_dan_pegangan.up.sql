@@ -27,11 +27,11 @@
 --     mengunci orang yang belum tentu baru saja berganti pegangan.
 
 ALTER TABLE arutha_global_quests
-    ADD COLUMN kewajiban_foto TEXT NOT NULL DEFAULT 'opsional'
+    ADD COLUMN IF NOT EXISTS kewajiban_foto TEXT NOT NULL DEFAULT 'opsional'
         CHECK (kewajiban_foto IN ('wajib', 'opsional', 'tidak_perlu'));
 
 ALTER TABLE arutha_global_quest_submissions
-    ADD COLUMN proof_image_url TEXT;
+    ADD COLUMN IF NOT EXISTS proof_image_url TEXT;
 
 ALTER TABLE arutha_user
-    ADD COLUMN username_changed_at TIMESTAMPTZ;
+    ADD COLUMN IF NOT EXISTS username_changed_at TIMESTAMPTZ;
