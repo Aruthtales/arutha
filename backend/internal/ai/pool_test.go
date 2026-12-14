@@ -322,3 +322,49 @@ func TestPoolPagarWaktuMenyeluruh(t *testing.T) {
 		t.Errorf("permintaan berlarut %v, seharusnya berhenti di sekitar 1,2 detik", lewat)
 	}
 }
+
+// visionFakeProvider adalah penyedia tiruan yang bisa "melihat" gambar.
+type visionFakeProvider struct{ fakeProvider }
+
+func (v *visionFakeProvider) BisaGambar() bool { return true }
+
+// TestPoolBatasWaktuPermintaan memastikan pagar waktu khusus satu permintaan
+// (penilaian bukti misi) memotong permintaan jauh sebelum pagar bawaan pool,
+// baik di jalur teks maupun jalur penglihatan yang bawaannya 40 detik.
+func TestPoolBatasWaktuPermintaan(t *testing.T) {
+	menggantung := &visionFakeProvider{fakeProvider{name: "menggantung", delay: 30 * time.Second, text: "tak akan sampai"}}
+	p := NewPool([]Provider{menggantung}, NewCache(time.Minute, nil), 1, 25*time.Second, 35*time.Second, nil)
+
+	mulai := time.Now()
+	resp, err := p.Generate(context.Background(), Request{
+		Messages:   []Message{{Role: RoleUser, Content: "nilai bukti ini"}},
+		Fallback:   "cadangan",
+		BatasWaktu: 100 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatalf("Generate mengembalikan galat: %v", err)
+	}
+	if !resp.Fallback || resp.Text != "cadangan" {
+		t.Fatalf("ingin jawaban cadangan sesudah batas waktu, dapat %+v", resp)
+	}
+	if lewat := time.Since(mulai); lewat > 2*time.Second {
+		t.Fatalf("jalur teks berlarut %v, seharusnya berhenti di batas 100ms", lewat)
+	}
+
+	mulai = time.Now()
+	resp, err = p.GenerateVision(context.Background(), Request{
+		Messages:   []Message{{Role: RoleUser, Content: "nilai foto bukti ini"}},
+		Images:     []ImagePart{{MIME: "image/jpeg", Data: []byte("bukan jpeg sungguhan")}},
+		Fallback:   "cadangan",
+		BatasWaktu: 100 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatalf("GenerateVision mengembalikan galat: %v", err)
+	}
+	if !resp.Fallback {
+		t.Fatalf("ingin jawaban cadangan sesudah batas waktu foto, dapat %+v", resp)
+	}
+	if lewat := time.Since(mulai); lewat > 2*time.Second {
+		t.Fatalf("jalur penglihatan berlarut %v, seharusnya berhenti di batas 100ms", lewat)
+	}
+}

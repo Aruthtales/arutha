@@ -11,6 +11,9 @@ const config: CapacitorConfig = {
   appId: "id.arutha.app",
   appName: "Arutha",
   webDir: "out",
+  // Latar WebView indigo Arutha, bukan putih: tidak ada kedipan terang
+  // antara splash native, layar pembuka, dan halaman pertama.
+  backgroundColor: "#14122a",
   android: {
     // API produksi sudah HTTPS, jadi mixed content tidak diperlukan dan
     // dimatikan: WebView https tidak boleh memuat sumber http. Bila suatu

@@ -103,7 +103,7 @@ func (h *Handler) LaporQuest(c *fiber.Ctx) error {
 		return tolakBukti(c, "Catatan ini sudah pernah kamu pakai di laporan lain. Ceritakan pengerjaan hari ini dengan kalimatmu sendiri.")
 	}
 
-	verdict := h.periksaBukti(c, quest, proof, gambar)
+	verdict := h.periksaBukti(c.Context(), quest, proof, gambar)
 	if !verdict.Approved {
 		pesan := verdict.Feedback
 		if pesan == "" {

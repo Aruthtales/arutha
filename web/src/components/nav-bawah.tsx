@@ -4,7 +4,7 @@ import { BookOpen, LayoutDashboard, Sparkles, Swords, UserRound } from "lucide-r
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayarKecil } from "@/lib/use-layar-kecil";
-import { NATIVE } from "@/lib/platform";
+import { NATIVE, PREFETCH_NAV, normalisasiPathname } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,7 +29,7 @@ const TAB = [
 ];
 
 export function NavBawah() {
-  const pathname = usePathname();
+  const pathname = normalisasiPathname(usePathname());
   const layarKecil = useLayarKecil();
   if (pathname === "/companion") return null;
   if (!NATIVE && !layarKecil) return null;
@@ -50,11 +50,13 @@ export function NavBawah() {
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
-                // Prefetch penuh (termasuk data): tanpa ini rute dinamis
-                // tidak di-prefetch sama sekali dan tiap ketukan menunggu
-                // render server + backend. Umur cache-nya dibatasi 30 detik
-                // lewat staleTimes di next.config.
-                prefetch={true}
+                // Di web prefetch penuh (termasuk data): tanpa ini rute
+                // dinamis tidak di-prefetch sama sekali dan tiap ketukan
+                // menunggu render server + backend; umur cache-nya dibatasi
+                // 30 detik lewat staleTimes di next.config. Di Android
+                // prefetch penuh justru mematikan navigasi — alasannya di
+                // `PREFETCH_NAV` (lib/platform.ts).
+                prefetch={PREFETCH_NAV}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   // `h-14` = 56 px: di atas ambang 44 px, jadi tetap nyaman

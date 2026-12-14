@@ -8,9 +8,10 @@ import { Button } from "../ui/button";
 /**
  * Layar tunggu saat Soul Arbiter membaca jawaban perkenalan.
  *
- * Menunggu analisis AI bisa memakan 5–20 detik. Supaya pengguna tidak menyangka
- * aplikasinya menggantung atau sinyalnya bermasalah, layar ini mengerjakan dua
- * hal sekaligus:
+ * Analisis AI waktunya tidak menentu, jadi layar ini sengaja TIDAK
+ * menampilkan hitungan detik berjalan maupun janji berapa lama prosesnya —
+ * angka yang terus naik hanya membuat menunggu terasa lebih lama. Sebagai
+ * gantinya layar ini mengerjakan dua hal sekaligus:
  *
  * 1. **Tahap pemrosesan** — daftar tahap yang memang dilalui mesin AI di server
  *    (membaca jawaban → menimbang sifat → dimensi → rasi bintang → arketipe).
@@ -75,7 +76,6 @@ export function LayarMenungguAI({
 }) {
   const [tahap, setTahap] = useState(0);
   const [slide, setSlide] = useState(0);
-  const [detik, setDetik] = useState(0);
 
   // Maju satu tahap tiap beberapa detik, berhenti di tahap terakhir.
   useEffect(() => {
@@ -92,13 +92,6 @@ export function LayarMenungguAI({
     const timer = window.setInterval(() => {
       setSlide((kini) => (kini + 1) % SLIDE.length);
     }, JEDA_SLIDE);
-    return () => window.clearInterval(timer);
-  }, [galat]);
-
-  // Penghitung detik: menegaskan bahwa prosesnya benar-benar berjalan.
-  useEffect(() => {
-    if (galat) return;
-    const timer = window.setInterval(() => setDetik((d) => d + 1), 1000);
     return () => window.clearInterval(timer);
   }, [galat]);
 
@@ -203,9 +196,8 @@ export function LayarMenungguAI({
           })}
         </ol>
 
-        <p className="mt-5 text-xs text-mist">
-          Sudah berjalan {detik} detik. Proses ini biasanya memakan 5–20 detik dan dikerjakan
-          sepenuhnya di server Arutha — bukan masalah sinyal di perangkatmu.
+        <p className="mt-5 text-xs text-mist" aria-live="polite">
+          Sedang menganalisis, tunggu sebentar ya…
         </p>
       </div>
 

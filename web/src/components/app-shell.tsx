@@ -20,7 +20,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { usePantauAdmin } from "@/hooks/use-pantau-admin";
 import { useLayarKecil } from "@/lib/use-layar-kecil";
-import { NATIVE } from "@/lib/platform";
+import { NATIVE, PREFETCH_NAV, normalisasiPathname } from "@/lib/platform";
 import { namaTampil } from "@/lib/identity";
 import { cn, formatNumber, levelProgress } from "@/lib/utils";
 import { WordmarkArutha } from "./wordmark-arutha";
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   // Kabar saat admin mengubah XP atau mengirim surat — tanpa penyegaran.
   usePantauAdmin();
-  const pathname = usePathname();
+  const pathname = normalisasiPathname(usePathname());
   const [laciUntuk, setLaciUntuk] = useState<string | null>(null);
   const tombolTutup = useRef<HTMLButtonElement | null>(null);
   // Di ponsel (web) menu turun ke bilah bawah, sama seperti di aplikasi
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const brand = (
-    <Link href="/dashboard" prefetch={true} className="flex items-center gap-2.5 sm:gap-3">
+    <Link href="/dashboard" prefetch={PREFETCH_NAV} className="flex items-center gap-2.5 sm:gap-3">
       <span className="leading-tight">
         <WordmarkArutha className="text-[16px]" />
         {/* Di ponsel subjudul ini disembunyikan supaya bilah atas tidak sesak. */}
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={true}
+                  prefetch={PREFETCH_NAV}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "inline-flex h-10 shrink-0 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition duration-150 active:scale-95 xl:px-3.5",
@@ -297,7 +297,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      prefetch={true}
+                      prefetch={PREFETCH_NAV}
                       aria-current={active ? "page" : undefined}
                       data-tour={`nav-${item.href.replace("/", "")}`}
                       className={cn(

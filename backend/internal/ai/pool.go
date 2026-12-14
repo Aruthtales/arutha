@@ -125,8 +125,14 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 	// Tanpa ini, tahap cadangan berurutan bisa menembus beberapa penyedia yang
 	// masing-masing menggantung sampai batas waktunya sendiri. Pengguna sedang
 	// menunggu balasan di layar: lebih baik menerima jawaban cadangan setelah
-	// setengah menit daripada balasan asli setelah dua menit.
-	ctx, cancel := context.WithTimeout(ctx, p.total)
+	// setengah menit daripada balasan asli setelah dua menit. Permintaan yang
+	// membawa BatasWaktu sendiri (mis. penilaian bukti misi) memakai yang
+	// lebih pendek dari keduanya.
+	batas := p.total
+	if req.BatasWaktu > 0 && req.BatasWaktu < batas {
+		batas = req.BatasWaktu
+	}
+	ctx, cancel := context.WithTimeout(ctx, batas)
 	defer cancel()
 
 	// Tahap 0 — cache: jawaban yang sama tidak perlu dihitung dua kali.
@@ -147,6 +153,12 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 	for putaran := 0; putaran < 2; putaran++ {
 		if putaran > 0 {
 			if time.Since(mulai) > 15*time.Second {
+				break
+			}
+			// Sisa pagar waktu terlalu sempit untuk putaran kedua yang
+			// berguna (penilaian bukti berbatas pendek): langsung menyerah
+			// ke jawaban cadangan daripada membakar sisa waktu untuk tidur.
+			if tenggat, ok := ctx.Deadline(); ok && time.Until(tenggat) < 3*time.Second {
 				break
 			}
 			select {
@@ -240,8 +252,14 @@ func (p *Pool) GenerateVision(ctx context.Context, req Request) (Response, error
 	// Seluruh pemeriksaan dibatasi waktunya supaya pengguna tidak menunggu
 	// terlalu lama bila penyedia penglihat sedang bermasalah. Pemeriksaan foto
 	// memang lebih lambat daripada obrolan biasa — model harus benar-benar
-	// melihat gambarnya — jadi pagarnya lebih longgar daripada pagar teks.
-	ctx, cancel := context.WithTimeout(ctx, waktuMaksPenglihatan)
+	// melihat gambarnya — jadi pagar bawaannya lebih longgar daripada pagar
+	// teks. Permintaan yang membawa BatasWaktu sendiri memakai yang lebih
+	// pendek (penilaian bukti misi memasang pagar jauh di bawah ini).
+	batas := waktuMaksPenglihatan
+	if req.BatasWaktu > 0 && req.BatasWaktu < batas {
+		batas = req.BatasWaktu
+	}
+	ctx, cancel := context.WithTimeout(ctx, batas)
 	defer cancel()
 
 	// Para penyedia penglihat ditembak serentak: yang tercepat menang, jadi

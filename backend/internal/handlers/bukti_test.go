@@ -61,3 +61,117 @@ func TestBacaGambarBuktiMenolakNamaLuarPola(t *testing.T) {
 		}
 	}
 }
+
+// Kasus temuan uji manual: misi "Dua puluh push-up" dengan catatan yang
+// menyebut tindakan dan rasa sesudahnya adalah bukti jujur yang harus lolos
+// — dan cukup kuat untuk tidak menunggu AI sama sekali.
+func TestAnalisisBuktiScreenshotKuatTanpaAI(t *testing.T) {
+	h := analisisBukti(
+		"setelah saya melakukan push up badan saya terasa sakit di bagian dada dan juga tangan",
+		"Dua puluh push-up",
+		"Dua puluh push-up hari ini. Boleh dicicil lima-lima, yang penting selesai.",
+	)
+	if !h.lolos {
+		t.Fatalf("bukti screenshot seharusnya lolos, ditolak: %s", h.pesan)
+	}
+	if !h.kuat {
+		t.Fatalf("bukti screenshot seharusnya kuat (tanpa AI): %+v", h)
+	}
+	if !h.kaitanMisi || h.jumlahRincian < 2 {
+		t.Fatalf("kaitan/rincian tidak sesuai: %+v", h)
+	}
+}
+
+func TestAnalisisBuktiMenolakKlaimGenerikDanTempelan(t *testing.T) {
+	judul := "Dua puluh push-up"
+	deskripsi := "Dua puluh push-up hari ini. Boleh dicicil lima-lima, yang penting selesai."
+
+	kasus := []struct {
+		nama  string
+		bukti string
+	}{
+		{"klaim generik", "saya sudah menyelesaikan misi ini dengan sangat baik dan menyenangkan sekali"},
+		{"klaim generik berwaktu", "tadi pagi saya sudah menyelesaikan misi ini dengan sangat baik sekali"},
+		{"pujian kosong", "misinya sangat seru dan menyenangkan sekali pokoknya mantap banget deh"},
+		{"olahraga generik", "saya melakukan olahraga tadi pagi dengan baik dan sangat menyenangkan"},
+		{"salinan judul berbantalan", "dua puluh push up sudah selesai tadi pagi ya"},
+		{"frasa diulang", "push up push up push up push up selesai"},
+		{"kata isi diulang", "olahraga olahraga olahraga olahraga tadi pagi selesai"},
+		{"huruf diulang", "saya sudah push up selesaiiiiii tadi pagi"},
+		{"tanpa rincian", "saya benar benar sudah mengerjakan semuanya sampai tuntas pokoknya"},
+	}
+
+	for _, k := range kasus {
+		if h := analisisBukti(k.bukti, judul, deskripsi); h.lolos {
+			t.Errorf("kasus %q seharusnya DITOLAK, tetapi lolos: %q", k.nama, k.bukti)
+		}
+	}
+}
+
+// Bukti jujur dari semua dimensi harus lolos; yang nyambung dan rinci juga
+// kuat sehingga tidak menunggu AI.
+func TestAnalisisBuktiJujurSemuaDimensiKuat(t *testing.T) {
+	kasus := []struct {
+		nama      string
+		judul     string
+		deskripsi string
+		bukti     string
+	}{
+		{"raga", "Jalan cepat 20 menit", "Jalan cepat keliling kompleks untuk menjaga kebugaran.",
+			"tadi pagi saya jalan cepat 20 menit keliling kompleks sampai keringatan"},
+		{"jiwa", "Duduk diam sepuluh menit", "Duduk diam dan fokus pada napas.",
+			"tadi malam saya duduk diam di kamar selama sepuluh menit, hati terasa lebih tenang"},
+		{"harta", "Catat pengeluaran hari ini", "Catat semua pengeluaranmu hari ini.",
+			"saya mencatat pengeluaran jajan sebesar dua puluh ribu di catatan ponsel tadi sore"},
+		{"ilmu", "Baca buku sepuluh halaman", "Baca buku apa pun sepuluh halaman.",
+			"tadi malam saya membaca buku sejarah sampai sepuluh halaman dan mulai paham isinya"},
+		{"karma", "Bantu satu orang hari ini", "Bantu satu orang dengan hal kecil.",
+			"tadi sore saya membantu ibu membawa belanjaan dari warung sampai depan rumah"},
+	}
+
+	for _, k := range kasus {
+		h := analisisBukti(k.bukti, k.judul, k.deskripsi)
+		if !h.lolos {
+			t.Errorf("dimensi %s: bukti jujur ditolak (%s): %q", k.nama, h.pesan, k.bukti)
+		}
+		if !h.kuat {
+			t.Errorf("dimensi %s: bukti jujur seharusnya kuat: %+v", k.nama, h)
+		}
+	}
+}
+
+// Bukti yang lolos aturan lokal tetapi belum cukup kuat diteruskan ke AI:
+// sinonim yang tidak tertangkap kata misi, rincian yang tipis, dan cerita
+// rinci yang mungkin tidak berhubungan dengan misi.
+func TestAnalisisBuktiLolosTetapiBelumKuat(t *testing.T) {
+	judul := "Dua puluh push-up"
+	deskripsi := "Dua puluh push-up hari ini. Boleh dicicil lima-lima, yang penting selesai."
+
+	kasus := []struct {
+		nama  string
+		bukti string
+	}{
+		{"sinonim", "tadi pagi saya latihan dada memakai berat badan sendiri sampai tangan gemetar"},
+		{"rincian tipis", "saya sudah menyelesaikan push up tadi pagi dengan baik"},
+		{"mungkin tidak berhubungan", "tadi pagi saya memasak nasi goreng di dapur sampai kenyang sekali"},
+	}
+
+	for _, k := range kasus {
+		h := analisisBukti(k.bukti, judul, deskripsi)
+		if !h.lolos {
+			t.Errorf("kasus %q seharusnya lolos ke AI, ditolak lokal (%s)", k.nama, h.pesan)
+		}
+		if h.kuat {
+			t.Errorf("kasus %q seharusnya belum kuat (perlu AI): %+v", k.nama, h)
+		}
+	}
+}
+
+// BenchmarkAnalisisBukti mengukur jalur lokal yang kini menangani bukti teks
+// kuat: harus jauh di bawah satu milidetik, bukan puluhan detik menunggu AI.
+func BenchmarkAnalisisBukti(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		analisisBukti(buktiScreenshot, "Dua puluh push-up",
+			"Dua puluh push-up hari ini. Boleh dicicil lima-lima, yang penting selesai.")
+	}
+}

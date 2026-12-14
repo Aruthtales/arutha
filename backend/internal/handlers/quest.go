@@ -392,7 +392,7 @@ type verdictBukti struct {
 	Approved bool   `json:"approved"`
 	Feedback string `json:"feedback"`
 	Provider string `json:"provider"`
-	// Sumber menandai siapa yang menilai: "ai" atau "bawaan" (AI tidak terjangkau).
+	// Sumber menandai siapa yang menilai: "ai" atau "aturan" (aturan lokal).
 	Sumber string `json:"sumber"`
 }
 
@@ -408,9 +408,11 @@ type verdictBukti struct {
 //     diselesaikan, karena foto yang tak terbaca tidak boleh lolos begitu saja
 //     (foto memang opsional, jadi pengguna bisa mengirim ulang tanpa foto);
 //   - misi mingguan/bulanan wajib punya laporan harian yang cukup lebih dulu;
-//   - mesin AI sedang tidak bisa dihubungi pada jalur tanpa foto → misi tetap
-//     selesai dengan XP penuh, karena gangguan layanan kami tidak boleh
-//     menghambat pengguna.
+//   - bukti teks yang kuat (nyambung + rinci) langsung selesai tanpa menunggu
+//     AI; bukti meragukan dinilai AI dengan pagar waktu pendek;
+//   - mesin AI sedang tidak bisa dihubungi → bukti teks yang nyambung dan
+//     rinci tetap selesai, bukti meragukan diminta mencoba lagi sebentar
+//     lagi. Tidak ada jalur yang menggantung puluhan detik.
 func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -474,7 +476,7 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 		return tolakBukti(c, "Catatan ini sudah pernah kamu pakai untuk misi lain. Ceritakan pengerjaan misi ini dengan kalimatmu sendiri.")
 	}
 
-	verdict := h.periksaBukti(c, quest, proof, gambar)
+	verdict := h.periksaBukti(c.Context(), quest, proof, gambar)
 	if !verdict.Approved {
 		// Pesannya diambil dari penilaian Soul Arbiter supaya pengguna tahu
 		// bagian mana yang belum meyakinkan dan misi tetap berjalan.
@@ -591,82 +593,179 @@ func tolakBukti(c *fiber.Ctx, pesan string) error {
 	})
 }
 
-// periksaBukti meminta Soul Arbiter menilai bukti penyelesaian misi.
-//
-// Penilaian berlapis:
-//
-//  1. Penjaga pasti (periksaBuktiWajar) sudah menolak catatan tempelan dan
-//     tulisan asal-asalan sebelum sampai ke sini — tanpa AI sama sekali.
-//  2. Soul Arbiter membaca catatannya. Bila pengguna melampirkan foto, fotonya
-//     IKUT DIKIRIM ke penyedia yang bisa melihat gambar, sehingga model dapat
-//     menolak foto yang tidak ada hubungannya dengan misi.
-//  3. Bila seluruh penyedia AI gagal dihubungi, bukti dianggap sah supaya
-//     pengguna tidak tertahan oleh masalah di sisi kami.
-func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, gambar string) verdictBukti {
-	out := verdictBukti{Approved: true, Provider: "bawaan", Sumber: "bawaan"}
+// Pagar waktu penilaian bukti oleh AI. Jauh lebih pendek dari pagar obrolan
+// (AI_TOTAL_TIMEOUT, bawaan 35 detik) dan pagar penglihatan lama (40 detik):
+// pengguna sedang menahan tombol "Selesaikan misi", jadi penilaian yang
+// menggantung puluhan detik terasa seperti aplikasi macet. Bukti teks yang
+// kuat tidak menunggu AI sama sekali (lihat analisisBukti); yang sampai ke
+// sini hanya bukti meragukan dan bukti berfoto, dan keduanya diputus dalam
+// hitungan detik — diterima, ditolak, atau diminta mencoba lagi.
+var (
+	batasNilaiBuktiTeks = 8 * time.Second
+	batasNilaiBuktiFoto = 12 * time.Second
+)
 
+// periksaBukti menilai bukti penyelesaian misi secara berlapis, dari yang
+// termurah dan terpasti ke yang paling mahal:
+//
+//  1. Penjaga pasti (analisisBukti) sudah menolak catatan tempelan, tulisan
+//     asal-asalan, dan klaim generik sebelum sampai ke sini — tanpa AI.
+//  2. Bukti teks yang KUAT (nyambung dengan misi + minimal dua jenis rincian
+//     konkret) langsung diterima tanpa AI. Model bahasa hanya akan membaca
+//     teks yang sama, jadi menunggu jawabannya tidak menambah kepastian —
+//     dulu jalur inilah yang membuat penyelesaian misi menggantung 30+
+//     detik, karena semua bukti, termasuk yang tanpa foto, dikirim ke jalur
+//     penglihatan berbatas 40 detik yang hanya memakai penyedia penglihat.
+//  3. Bukti teks yang meragukan dinilai AI lewat jalur teks biasa (semua
+//     penyedia ikut balapan, bukan hanya yang bisa melihat gambar) dengan
+//     pagar waktu pendek. Bukti berfoto dinilai penyedia penglihat, karena
+//     fotonya harus benar-benar dilihat.
+//  4. Bila AI tidak terjangkau atau jawabannya tidak terbaca: bukti berfoto
+//     ditolak sementara (foto tak terperiksa tidak boleh lolos), bukti teks
+//     yang nyambung dengan misi dan rinciannya cukup diterima berdasar
+//     aturan lokal, sisanya diminta mencoba lagi sebentar lagi. Tidak ada
+//     jalur yang menggantung, dan tidak ada jawaban rusak yang otomatis
+//     meloloskan bukti.
+func (h *Handler) periksaBukti(ctx context.Context, quest dbgen.AruthaQuestLog, proof, gambar string) verdictBukti {
+	mulai := time.Now()
+	analisis := analisisBukti(proof, quest.Title, quest.Description.String)
+	adaFoto := gambar != ""
+
+	// Catatan log hanya memuat sumber, penyedia, dan lama penilaian — tidak
+	// pernah isi catatan bukti pengguna.
+	selesai := func(v verdictBukti) verdictBukti {
+		log.Printf("bukti dinilai: sumber=%s penyedia=%s foto=%v disetujui=%v lama=%s",
+			v.Sumber, v.Provider, adaFoto, v.Approved, time.Since(mulai).Round(time.Millisecond))
+		return v
+	}
+
+	if !analisis.lolos {
+		return selesai(verdictBukti{Approved: false, Feedback: analisis.pesan, Provider: "aturan", Sumber: "aturan"})
+	}
+
+	// Jalur cepat: bukti teks kuat tidak menunggu AI.
+	if !adaFoto && analisis.kuat {
+		return selesai(verdictBukti{
+			Approved: true,
+			Feedback: "Bukti diterima. Kerja bagus, lanjutkan ritmenya.",
+			Provider: "aturan",
+			Sumber:   "aturan",
+		})
+	}
+
+	batas := batasNilaiBuktiTeks
+	if adaFoto {
+		batas = batasNilaiBuktiFoto
+	}
 	req := ai.Request{
 		System: ai.PromptVerify,
 		Messages: []ai.Message{{
 			Role:    ai.RoleUser,
-			Content: ai.VerifyPrompt(quest.Type, quest.Title, quest.Description.String, proof, gambar != ""),
+			Content: ai.VerifyPrompt(quest.Type, quest.Title, quest.Description.String, proof, adaFoto),
 		}},
-		MaxTokens:   400,
+		// Jawabannya hanya JSON pendek dengan feedback maksimal 200 huruf;
+		// batas token yang longgar hanya memberi model ruang bertele-tele.
+		MaxTokens:   160,
 		Temperature: 0.2,
 		JSON:        true,
 		Fallback:    `{"approved":true,"image_match":true,"feedback":"Bukti diterima. Kerja bagus!"}`,
+		BatasWaktu:  batas,
 	}
 
-	// Foto bukti dibaca dari penyimpanan unggahan lalu ikut dikirim ke model penglihat.
-	if gambar != "" {
-		if part, err := h.bacaGambarBukti(c.Context(), gambar); err == nil {
-			req.Images = []ai.ImagePart{part}
+	if adaFoto {
+		part, err := h.bacaGambarBukti(ctx, gambar)
+		if err != nil {
+			// Foto dilampirkan tetapi tidak terbaca: bukti TIDAK dinilai dari
+			// catatan saja, karena foto yang tak terperiksa adalah celah
+			// "kirim foto apa saja". Foto memang opsional, jadi pengguna bisa
+			// mengirim ulang tanpa foto.
+			log.Printf("bukti: foto tidak bisa dibaca (%v) — bukti diminta dikirim ulang", err)
+			return selesai(verdictBukti{
+				Approved: false,
+				Feedback: "Fotonya belum bisa aku baca, jadi bukti ini belum bisa aku terima. Unggah ulang fotonya, atau kirim ulang tanpa foto.",
+				Provider: "aturan",
+				Sumber:   "aturan",
+			})
+		}
+		req.Images = []ai.ImagePart{part}
+	}
+
+	var resp ai.Response
+	if h.AI != nil {
+		if adaFoto {
+			resp, _ = h.AI.GenerateVision(ctx, req)
 		} else {
-			log.Printf("bukti: foto %s tidak bisa dibaca (%v) — dinilai dari catatan saja", gambar, err)
+			// Tanpa foto, semua penyedia boleh ikut balapan — membatasi ke
+			// penyedia penglihat hanya membuang penyedia tercepat.
+			resp, _ = h.AI.Generate(ctx, req)
+		}
+	} else {
+		resp = ai.Response{Fallback: true, Provider: "bawaan"}
+	}
+
+	// Jawaban AI harus terbaca sebagai JSON dengan kolom approved yang jelas.
+	// Jawaban rusak/kosong diperlakukan sama seperti AI tidak terjangkau,
+	// bukan otomatis meloloskan bukti.
+	parsed := struct {
+		Approved   *bool  `json:"approved"`
+		ImageMatch *bool  `json:"image_match"`
+		Feedback   string `json:"feedback"`
+	}{}
+	terbaca := false
+	if !resp.Fallback {
+		if raw := extractJSON(resp.Text); raw != "" {
+			if err := json.Unmarshal([]byte(raw), &parsed); err == nil && parsed.Approved != nil {
+				terbaca = true
+			}
 		}
 	}
 
-	resp, _ := h.AI.GenerateVision(c.Context(), req)
-	if resp.Fallback && len(req.Images) > 0 {
-		// Foto tidak bisa diperiksa mata model. Bukti berfoto TIDAK boleh lolos
-		// tanpa diperiksa — di situlah celah "kirim foto yang tidak ada
-		// hubungannya dengan misi" pernah terjadi. Foto memang opsional, jadi
-		// pengguna diminta mengirim ulang tanpa foto atau mencoba lagi nanti.
-		out.Sumber = "aturan"
-		out.Provider = "aturan"
-		out.Approved = false
-		out.Feedback = "Fotonya belum bisa aku periksa sekarang, jadi bukti ini belum bisa aku terima. Coba kirim ulang tanpa foto, atau balik lagi beberapa saat lagi."
-		return out
+	if !terbaca {
+		if adaFoto {
+			// Foto tidak bisa diperiksa mata model. Bukti berfoto TIDAK boleh
+			// lolos tanpa diperiksa — di situlah celah "kirim foto yang tidak
+			// ada hubungannya dengan misi" pernah terjadi.
+			return selesai(verdictBukti{
+				Approved: false,
+				Feedback: "Fotonya belum bisa aku periksa sekarang, jadi bukti ini belum bisa aku terima. Coba kirim ulang tanpa foto, atau balik lagi beberapa saat lagi.",
+				Provider: "aturan",
+				Sumber:   "aturan",
+			})
+		}
+		if analisis.kaitanMisi && analisis.jumlahRincian >= 2 {
+			// Gangguan layanan kami tidak boleh menghambat bukti yang secara
+			// lokal sudah nyambung dan rinci — tetapi pesannya jujur menyebut
+			// penilai otomatisnya tidak terjangkau.
+			return selesai(verdictBukti{
+				Approved: true,
+				Feedback: "Bukti tersimpan. Penilai otomatisnya lagi nggak bisa dipanggil, jadi buktimu aku terima dulu.",
+				Provider: "aturan",
+				Sumber:   "aturan",
+			})
+		}
+		// Bukti meragukan yang belum bisa dipastikan: misi tetap berjalan dan
+		// pengguna diminta mencoba lagi, bukan dituduh berbohong dan bukan
+		// pula diloloskan begitu saja.
+		return selesai(verdictBukti{
+			Approved: false,
+			Feedback: "Penilai buktinya lagi nggak bisa dipanggil, jadi catatanmu belum bisa kupastikan nyambung sama misinya. Coba lagi sebentar lagi, ya.",
+			Provider: "aturan",
+			Sumber:   "aturan",
+		})
 	}
 
-	out.Provider = resp.Provider
-	if resp.Fallback {
-		// AI tidak tersedia → jangan menghalangi pengguna menyelesaikan misi.
-		out.Sumber = "bawaan"
-		out.Approved = true
-		out.Feedback = "Bukti tersimpan. Penilai otomatisnya lagi nggak bisa dipanggil, jadi buktimu aku terima dulu."
-		return out
-	}
-	out.Sumber = "ai"
-
-	parsed := struct {
-		Approved   bool   `json:"approved"`
-		ImageMatch bool   `json:"image_match"`
-		Feedback   string `json:"feedback"`
-	}{Approved: true, ImageMatch: true}
-	if raw := extractJSON(resp.Text); raw != "" {
-		_ = json.Unmarshal([]byte(raw), &parsed)
-	}
+	out := verdictBukti{Provider: resp.Provider, Sumber: "ai"}
 
 	// Foto yang jelas tidak berhubungan dengan misi membuat bukti ditolak,
-	// walau catatannya terdengar meyakinkan.
-	if len(req.Images) > 0 && !parsed.ImageMatch {
+	// walau catatannya terdengar meyakinkan. Kolom image_match yang hilang
+	// pada bukti berfoto berarti foto belum terverifikasi, jadi ditolak juga.
+	if adaFoto && (parsed.ImageMatch == nil || !*parsed.ImageMatch) {
 		out.Approved = false
 		out.Feedback = "Fotonya kayaknya belum nyambung sama misi ini. Kirim foto yang benar-benar nunjukin kamu lagi ngerjain misinya."
-		return out
+		return selesai(out)
 	}
 
-	out.Approved = parsed.Approved
+	out.Approved = *parsed.Approved
 	out.Feedback = truncateRunes(strings.TrimSpace(parsed.Feedback), 240)
 	if out.Feedback == "" {
 		if out.Approved {
@@ -675,7 +774,7 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 			out.Feedback = "Catatanmu belum menggambarkan misinya. Ceritakan apa yang benar-benar kamu lakukan."
 		}
 	}
-	return out
+	return selesai(out)
 }
 
 // ClaimQuest — klaim hadiah XP misi yang sudah selesai.

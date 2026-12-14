@@ -5,6 +5,7 @@ import { ArrowLeft, Flame, HeartHandshake, Mail, Settings, Sparkles, X } from "l
 import Link from "next/link";
 import { useState } from "react";
 import { useMe } from "@/hooks/use-me";
+import { PREFETCH_NAV } from "@/lib/platform";
 import type { ChatLog } from "@/lib/types";
 import { NAMA_PENDAMPING } from "@/lib/types";
 import { CompanionChat } from "./companion-chat";
@@ -45,7 +46,7 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
       >
         <Link
           href="/dashboard"
-          prefetch={true}
+          prefetch={PREFETCH_NAV}
           aria-label="Kembali ke Dasbor"
           className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-mist sm:w-11 transition hover:bg-white/5 hover:text-white"
         >
@@ -85,7 +86,7 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
 
         <Link
           href="/mail"
-          prefetch={true}
+          prefetch={PREFETCH_NAV}
           aria-label={belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"}
           className="relative hidden h-11 w-11 shrink-0 place-items-center rounded-full text-mist transition hover:bg-white/5 hover:text-white min-[400px]:grid"
         >
@@ -99,7 +100,7 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
 
         <Link
           href="/settings"
-          prefetch={true}
+          prefetch={PREFETCH_NAV}
           aria-label="Pengaturan"
           className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-mist sm:w-11 transition hover:bg-white/5 hover:text-white"
         >

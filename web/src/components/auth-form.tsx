@@ -18,6 +18,7 @@ import {
 import { GoogleButton } from "./google-button";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { PemilihTanggalLahir } from "./ui/pemilih-tanggal-lahir";
 
 type Mode = "login" | "register";
 
@@ -35,7 +36,7 @@ const HALAMAN: Record<Mode, { jalur: string; judul: string }> = {
 };
 
 
-/** Batas tanggal pada pemilih tanggal lahir: hari ini. */
+/** Batas tanggal lahir untuk validasi: hari ini (panel pemilih juga membatasinya). */
 function hariIni() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -253,14 +254,12 @@ export function AuthForm({ awal }: { awal: Mode }) {
                 onChange={(e) => setNama(e.target.value)}
                 error={fieldErrors.name}
               />
-              <Input
-                type="date"
+              <PemilihTanggalLahir
                 label="Tanggal lahir"
                 className={`${KELAS_INPUT_AUTH} px-2.5`}
                 name="birth_date"
-                max={hariIni()}
                 value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
+                onChange={setBirthDate}
                 error={fieldErrors.birthDate}
               />
             </div>

@@ -21,6 +21,7 @@ import { WordmarkArutha } from "../wordmark-arutha";
 import { LayarMenungguAI } from "./onboarding-waiting";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { PemilihTanggalLahir } from "../ui/pemilih-tanggal-lahir";
 import { Memuat } from "../ui/memuat";
 
 /**
@@ -59,11 +60,6 @@ const MASUK = { opacity: 0, y: 16 };
 /** Soal lanjutan selalu ber-id `f1`–`f5`. */
 function soalLanjutan(id: string) {
   return /^f\d+$/.test(id);
-}
-
-/** Batas tanggal lahir pada pemilih tanggal: hari ini. */
-function hariIni() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 export function OnboardingFlow({
@@ -355,13 +351,7 @@ export function OnboardingFlow({
                       }
                     }}
                   />
-                  <Input
-                    type="date"
-                    label="Tanggal lahir"
-                    value={lahir}
-                    max={hariIni()}
-                    onChange={(e) => setLahir(e.target.value)}
-                  />
+                  <PemilihTanggalLahir label="Tanggal lahir" value={lahir} onChange={setLahir} />
                 </div>
 
                 <PesanGalat pesan={galat} />

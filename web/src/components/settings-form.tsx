@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/api-client";
 import type { Me } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { AdminBroadcast } from "@/components/admin/admin-broadcast";
+import { PembaruanAplikasi } from "@/components/pembaruan-aplikasi";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -341,6 +342,8 @@ export function SettingsForm() {
           </Button>
         )}
       </section>
+
+      <PembaruanAplikasi />
 
       {/* Keadaan mesin AI sengaja tidak ditampilkan di antarmuka: pengguna tidak
           perlu melihat daftar penyedia, kunci, dan cache. Datanya tetap bisa

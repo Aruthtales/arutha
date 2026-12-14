@@ -10,46 +10,113 @@ import (
 	"github.com/aruthtale/arutha/backend/internal/ai"
 )
 
-// minKataBukti adalah jumlah kata paling sedikit pada catatan bukti. Satu
-// kalimat nyata selalu melewatinya, sedangkan "ok", "sudah", atau "beres"
-// tidak pernah bisa.
-const minKataBukti = 5
+// minKataBukti adalah jumlah kata paling sedikit pada catatan bukti. Enam kata
+// cukup untuk satu kalimat nyata yang ringkas ("push up 20 kali, dada pegal"),
+// sedangkan "ok", "sudah", atau "beres" tidak pernah bisa. Panjang saja bukan
+// penjaga utama — rincian konkret di bawah yang menentukan.
+const minKataBukti = 6
 
-// periksaBuktiWajar memeriksa catatan bukti TANPA AI — penjaga yang tidak bisa
+// hasilAnalisisBukti adalah penilaian catatan bukti TANPA AI.
+//
+//   - lolos: catatan melewati seluruh aturan pasti (tidak asal-asalan, tidak
+//     menyalin misi, memuat rincian konkret). Yang tidak lolos ditolak
+//     seketika dengan pesan yang menyebut apa yang kurang.
+//   - kuat: catatan lolos DAN jelas nyambung dengan misi (menyebut kata isi
+//     misi) DAN memuat minimal dua jenis rincian konkret. Bukti teks sekuat
+//     ini tidak perlu menunggu AI: model bahasa pun hanya membaca teks yang
+//     sama, jadi penilaiannya tidak menambah bukti apa pun — hanya menambah
+//     waktu tunggu. Bukti berfoto tidak pernah masuk jalur ini, karena foto
+//     harus benar-benar dilihat model penglihat.
+//   - kaitanMisi dan jumlahRincian dipakai memutuskan nasib bukti yang
+//     penilai AI-nya tidak terjangkau (lihat periksaBukti).
+type hasilAnalisisBukti struct {
+	lolos         bool
+	pesan         string
+	kuat          bool
+	kaitanMisi    bool
+	jumlahRincian int
+}
+
+// analisisBukti memeriksa catatan bukti TANPA AI — penjaga yang tidak bisa
 // dibohongi oleh model bahasa mana pun, karena aturannya pasti dan hasilnya
 // sama setiap kali.
 //
-// Pemeriksaan ini berjalan SEBELUM Soul Arbiter dan menutup tiga celah yang
-// paling sering dipakai untuk "menyelesaikan misi tanpa mengerjakan":
+// Pemeriksaan ini berjalan SEBELUM Soul Arbiter dan menutup celah yang paling
+// sering dipakai untuk "menyelesaikan misi tanpa mengerjakan":
 //
-//  1. catatan tempelan yang isinya hanya salinan judul misi;
-//  2. tulisan asal-asalan (huruf acak, kata diulang-ulang);
-//  3. catatan terlalu pendek untuk memuat satu tindakan nyata.
-//
-// Mengembalikan (true, "") bila catatan lolos, atau (false, alasan) bila tidak.
-func periksaBuktiWajar(proof, title, description string) (bool, string) {
+//  1. catatan terlalu pendek untuk memuat satu tindakan nyata;
+//  2. tulisan asal-asalan (huruf acak, kata/frasa diulang-ulang);
+//  3. catatan tempelan yang isinya hanya salinan judul/deskripsi misi;
+//  4. klaim generik tanpa rincian konkret ("sudah selesai dengan baik") —
+//     catatan harus menyebut minimal satu rincian nyata: jumlah/durasi,
+//     waktu, tempat/orang/benda, atau hasil/rasa yang dialami.
+func analisisBukti(proof, title, description string) hasilAnalisisBukti {
 	kata := pisahKata(proof)
 	if len(kata) < minKataBukti {
-		return false, "Catatan buktimu terlalu pendek. Ceritakan apa yang benar-benar kamu lakukan — minimal satu kalimat utuh."
+		return hasilAnalisisBukti{pesan: "Catatan buktimu terlalu pendek. Ceritakan apa yang benar-benar kamu lakukan — minimal satu kalimat utuh."}
 	}
 
 	unik := map[string]struct{}{}
+	hitung := map[string]int{}
 	for _, k := range kata {
 		unik[k] = struct{}{}
+		hitung[k]++
 	}
-	if len(unik)*3 < len(kata) {
-		return false, "Catatan buktimu mengulang kata yang sama. Ceritakan tindakanmu dengan kalimatmu sendiri."
+	// Kata yang sama mendominasi catatan: pengulangan, bukan cerita.
+	if len(unik)*5 < len(kata)*2 {
+		return hasilAnalisisBukti{pesan: "Catatan buktimu mengulang kata yang sama. Ceritakan tindakanmu dengan kalimatmu sendiri."}
+	}
+	for k, n := range hitung {
+		if n >= 4 && !kataPengisi[k] {
+			return hasilAnalisisBukti{pesan: "Catatan buktimu mengulang kata yang sama. Ceritakan tindakanmu dengan kalimatmu sendiri."}
+		}
+	}
+	if adaFrasaBerulang(kata) {
+		return hasilAnalisisBukti{pesan: "Catatan buktimu mengulang frasa yang sama. Ceritakan tindakanmu dengan kalimatmu sendiri."}
 	}
 
 	if adaTulisanAcak(proof) {
-		return false, "Catatan buktimu terlihat asal-asalan. Tulis dengan kalimat biasa apa yang kamu lakukan."
+		return hasilAnalisisBukti{pesan: "Catatan buktimu terlihat asal-asalan. Tulis dengan kalimat biasa apa yang kamu lakukan."}
 	}
 
 	if hanyaSalinanMisi(kata, title, description) {
-		return false, "Catatanmu hanya menyalin misinya. Ceritakan apa yang benar-benar kamu lakukan."
+		return hasilAnalisisBukti{pesan: "Catatanmu hanya menyalin misinya. Ceritakan apa yang benar-benar kamu lakukan."}
 	}
 
-	return true, ""
+	rincian := jenisRincian(kata)
+	kaitan := adaKaitanMisi(kata, title, description)
+	isi := kataIsi(kata)
+
+	// Salinan judul yang diberi bantalan kata pengisi ("<judul> sudah selesai
+	// tadi pagi") tetap salinan: judulnya muncul utuh dan isi di luar judul
+	// itu sendiri hampir tidak ada.
+	if menyalinJudulUtuh(kata, title) && isi <= 2 && rincian < 3 {
+		return hasilAnalisisBukti{pesan: "Catatanmu hanya menyalin misinya. Ceritakan apa yang benar-benar kamu lakukan, termasuk hasil atau rasanya."}
+	}
+
+	// Klaim generik: sesudah kata pengisi dan kata pujian dibuang, hampir
+	// tidak ada isi yang tersisa, atau tidak ada satu pun rincian konkret.
+	// Kalimat seperti "saya sudah menyelesaikan misi ini dengan sangat baik"
+	// bisa ditempel ke misi apa pun, jadi tidak dihitung bukti.
+	if isi < 2 || rincian == 0 {
+		return hasilAnalisisBukti{pesan: "Catatanmu masih terlalu umum. Sebutkan rincian nyatanya: apa yang kamu lakukan, berapa lama atau berapa banyak, di mana, atau apa hasil dan rasanya."}
+	}
+
+	kuat := kaitan && rincian >= 2 && len(kata) >= 10 && isi >= 3 &&
+		len(unik)*5 >= len(kata)*3
+	return hasilAnalisisBukti{
+		lolos:         true,
+		kuat:          kuat,
+		kaitanMisi:    kaitan,
+		jumlahRincian: rincian,
+	}
+}
+
+// periksaBuktiWajar adalah bentuk ringkas analisisBukti untuk penjaga awal:
+// (true, "") bila catatan lolos, atau (false, alasan) bila tidak.
+func periksaBuktiWajar(proof, title, description string) (bool, string) {
+	h := analisisBukti(proof, title, description)
+	return h.lolos, h.pesan
 }
 
 // pisahKata memecah teks menjadi kata (huruf/angka) berhuruf kecil.
@@ -60,18 +127,28 @@ func pisahKata(teks string) []string {
 }
 
 // adaTulisanAcak menandai catatan yang bukan kalimat sungguhan:
-// kata tanpa huruf hidup, deretan huruf mati yang terlalu panjang, atau
-// keseluruhan teks yang huruf hidupnya sedikit sekali.
+// kata tanpa huruf hidup, deretan huruf mati yang terlalu panjang, huruf yang
+// sama diulang-ulang, atau keseluruhan teks yang huruf hidupnya sedikit sekali.
 func adaTulisanAcak(teks string) bool {
 	for _, k := range pisahKata(teks) {
-		if len(k) >= 4 && !strings.ContainsAny(k, "aeiou") {
+		if len(k) >= 4 && !strings.ContainsAny(k, "aeiou0123456789") {
 			return true
 		}
 	}
 
 	lower := strings.ToLower(teks)
-	run, vokal, huruf := 0, 0, 0
+	run, runSama, vokal, huruf := 0, 0, 0, 0
+	var sebelum rune
 	for _, r := range lower {
+		if r == sebelum && unicode.IsLetter(r) {
+			runSama++
+			if runSama >= 5 {
+				return true
+			}
+		} else {
+			runSama = 1
+			sebelum = r
+		}
 		if !unicode.IsLetter(r) {
 			run = 0
 			continue
@@ -92,9 +169,44 @@ func adaTulisanAcak(teks string) bool {
 	return huruf >= 8 && vokal*4 < huruf
 }
 
+// adaFrasaBerulang menandai pengulangan yang menggelembungkan catatan tanpa
+// menambah isi: kata yang sama tiga kali beruntun, frasa dua kata yang muncul
+// tiga kali, atau frasa tiga kata yang muncul dua kali.
+func adaFrasaBerulang(kata []string) bool {
+	beruntun := 1
+	for i := 1; i < len(kata); i++ {
+		if kata[i] == kata[i-1] {
+			beruntun++
+			if beruntun >= 3 {
+				return true
+			}
+		} else {
+			beruntun = 1
+		}
+	}
+	for ukuran, batas := range map[int]int{2: 3, 3: 2} {
+		hitung := map[string]int{}
+		for i := 0; i+ukuran <= len(kata); i++ {
+			frasa := strings.Join(kata[i:i+ukuran], " ")
+			hitung[frasa]++
+			if hitung[frasa] >= batas {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // hanyaSalinanMisi menandai catatan yang tidak lebih dari salinan judul atau
 // deskripsi misi: kata-kata di luar kata misi hampir tidak ada.
 func hanyaSalinanMisi(kata []string, title, description string) bool {
+	baru := kataBaru(kata, title, description)
+	// Tidak ada kata baru sama sekali, atau kata barunya kurang dari sepertiga.
+	return baru == 0 || baru*3 < len(kata)
+}
+
+// kataBaru menghitung kata catatan yang tidak muncul di judul/deskripsi misi.
+func kataBaru(kata []string, title, description string) int {
 	acuan := map[string]struct{}{}
 	for _, k := range pisahKata(title + " " + description) {
 		acuan[k] = struct{}{}
@@ -105,8 +217,200 @@ func hanyaSalinanMisi(kata []string, title, description string) bool {
 			baru++
 		}
 	}
-	// Tidak ada kata baru sama sekali, atau kata barunya kurang dari sepertiga.
-	return baru == 0 || baru*3 < len(kata)
+	return baru
+}
+
+// menyalinJudulUtuh menandai judul misi yang muncul apa adanya di catatan.
+func menyalinJudulUtuh(kata []string, title string) bool {
+	judul := pisahKata(title)
+	if len(judul) < 3 || len(judul) > len(kata) {
+		return false
+	}
+	for i := 0; i+len(judul) <= len(kata); i++ {
+		sama := true
+		for j := range judul {
+			if kata[i+j] != judul[j] {
+				sama = false
+				break
+			}
+		}
+		if sama {
+			return true
+		}
+	}
+	return false
+}
+
+// kataPengisi adalah kata yang tidak membawa isi bukti: kata ganti, kata
+// sambung, klaim selesai, dan pujian kosong. Catatan yang isinya hanya kata
+// seperti ini adalah klaim generik, bukan cerita pengerjaan.
+var kataPengisi = buatSet(`saya aku kami kita dia mereka kamu anda sudah telah selesai beres
+berhasil melakukan mengerjakan menyelesaikan menuntaskan misi tugas ini itu tersebut dengan
+dan atau tapi tetapi karena jadi lalu kemudian setelah saat ketika hari sangat sekali banget
+amat terlalu cukup lumayan baik bagus hebat mantap keren seru menyenangkan asyik luar biasa
+sungguh benar memang juga pun saja hanya cuma masih lagi akan ingin mau bisa dapat harus perlu
+untuk dari ke di pada dalam oleh tentang seperti agar supaya yang adalah ialah merupakan
+terasa merasa rasanya pagi siang sore malam tadi kemarin semalam barusan ya dong sih kok deh
+nih tuh loh aja gimana pokoknya intinya akhirnya awalnya mulanya`)
+
+// kataIsi menghitung kata yang membawa isi: bukan kata pengisi, bukan angka
+// atau satuan semata.
+func kataIsi(kata []string) int {
+	isi := 0
+	for _, k := range kata {
+		if kataPengisi[k] || kataJumlah[k] || kataWaktu[k] || hanyaAngka(k) {
+			continue
+		}
+		isi++
+	}
+	return isi
+}
+
+func hanyaAngka(k string) bool {
+	for _, r := range k {
+		if !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return len(k) > 0
+}
+
+// Empat jenis rincian konkret. Catatan bukti yang nyata hampir selalu memuat
+// minimal satu; yang kuat memuat minimal dua. Daftarnya sengaja luas (semua
+// dimensi misi: jiwa, raga, harta, ilmu, karma) supaya bukti jujur yang
+// sederhana tidak ikut tertolak — yang disaring adalah klaim tanpa rincian
+// sama sekali, bukan gaya bahasa pengguna.
+var (
+	// kataJumlah: bilangan dan satuan hitungan.
+	kataJumlah = buatSet(`satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas
+	belas puluh ratus ribu juta setengah seperempat kali gelas halaman baris poin langkah
+	putaran set repetisi kg km meter persen rupiah lembar butir buah ekor bab ayat
+	surat juz rakaat rakaatnya menitnya jamnya detiknya kalinya gelasnya halamannya`)
+	// kataWaktu: kapan atau berapa lama.
+	kataWaktu = buatSet(`pagi siang sore malam subuh tadi kemarin semalam barusan menit jam
+	detik minggu bulan sebelum sesudah senja fajar dinihari`)
+	// kataTempatOrangBenda: di mana, bersama siapa, memakai apa, bagian tubuh mana.
+	kataTempatOrangBenda = buatSet(`rumah kamar dapur lapangan sekolah kantor masjid gereja
+	taman jalan kompleks kampung pasar warung toko perpustakaan kelas meja kursi piring buku
+	ponsel hp laptop sepeda motor tangga lantai halaman teras balkon sungai pantai gunung
+	ibu ayah bapak mama papa adik kakak teman sahabat guru tetangga anak istri suami pacar
+	dada tangan kaki perut punggung bahu lengan paha betis kepala mata mulut hidung jantung
+	napas badan tubuh otot sendi lutut siku uang dompet tabungan celengan bekal makanan nasi
+	sayur buah kopi teh susu roti telur ayam ikan daging air video lagu musik film aplikasi
+	catatan jurnal doa dzikir sholat salat ibadah alquran quran injil kasur bantal selimut
+	pakaian baju sepatu tas kunci pintu jendela cermin timbangan matras karpet sajadah`)
+	// kataHasilRasa: hasil atau rasa yang dialami sesudah mengerjakan.
+	kataHasilRasa = buatSet(`sakit pegal capek lelah keringatan berkeringat tenang lega senang
+	bahagia kenyang haus lapar paham mengerti hafal bersih rapi ngantuk segar sesak gemetar
+	bergetar panas dingin hangat nyaman rileks fokus semangat bangga syukur bersyukur terharu
+	menangis tertawa pusing mual nyeri kram tegang kaku lentur berdebar degdegan gatal perih
+	lecet memar bengkak ringan berat kuat lemah ngosngosan terengah engah`)
+)
+
+// jenisRincian menghitung berapa jenis rincian konkret yang ada di catatan
+// (0–4): jumlah, waktu, tempat/orang/benda, hasil/rasa.
+func jenisRincian(kata []string) int {
+	adaJumlah, adaWaktu, adaTempat, adaHasil := false, false, false, false
+	for _, k := range kata {
+		if hanyaAngka(k) || kataJumlah[k] {
+			adaJumlah = true
+		}
+		if kataWaktu[k] {
+			adaWaktu = true
+		}
+		if kataTempatOrangBenda[k] {
+			adaTempat = true
+		}
+		if kataHasilRasa[k] {
+			adaHasil = true
+		}
+	}
+	jumlah := 0
+	for _, ada := range []bool{adaJumlah, adaWaktu, adaTempat, adaHasil} {
+		if ada {
+			jumlah++
+		}
+	}
+	return jumlah
+}
+
+// kataUmumMisi adalah kata yang sering muncul di judul/deskripsi misi tetapi
+// tidak membuktikan kaitan apa pun bila disebut di catatan.
+var kataUmumMisi = buatSet(`hari ini itu yang dan dengan untuk selesai penting boleh harus
+kamu satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas belas puluh
+ratus ribu menit jam detik kali pagi siang sore malam sebelum sesudah setiap minimal
+maksimal jangan tidak ada bisa dapat lalu kemudian saat ketika dalam pada dari atau juga
+lebih kurang sangat sekali lagi masih sudah akan ingin mau perlu coba lakukan kerjakan`)
+
+// adaKaitanMisi menandai catatan yang menyebut kata isi misi (mis. "push up"
+// untuk misi "Dua puluh push-up", "baca" untuk "membaca"). Pencocokannya
+// longgar terhadap imbuhan sederhana; sinonim yang tidak tertangkap di sini
+// bukan ditolak — catatan itu diteruskan ke penilai AI yang memahami makna.
+func adaKaitanMisi(kata []string, title, description string) bool {
+	isiMisi := map[string]struct{}{}
+	for _, k := range pisahKata(title + " " + description) {
+		if len(k) < 3 && k != "up" {
+			continue
+		}
+		if kataUmumMisi[k] || hanyaAngka(k) {
+			continue
+		}
+		isiMisi[k] = struct{}{}
+	}
+	for _, k := range kata {
+		if kataUmumMisi[k] || kataPengisi[k] {
+			continue
+		}
+		for m := range isiMisi {
+			if kataNyambung(k, m) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// kataNyambung mencocokkan dua kata dengan toleransi imbuhan: sama persis,
+// satu mengandung yang lain ("membaca"–"baca", "berlari"–"lari"), atau akar
+// katanya sama sesudah imbuhan umum dibuang ("menulis"–"tulis" tidak
+// tertangkap di sini dan memang diserahkan ke AI).
+func kataNyambung(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if len(a) >= 4 && len(b) >= 4 && (strings.Contains(a, b) || strings.Contains(b, a)) {
+		return true
+	}
+	akarA, akarB := akarKata(a), akarKata(b)
+	return len(akarA) >= 4 && akarA == akarB
+}
+
+var awalanKata = []string{"meng", "meny", "peng", "peny", "mem", "men", "pem", "pen", "ber", "ter", "per", "me", "di", "ke", "se", "pe"}
+var akhiranKata = []string{"kannya", "kan", "nya", "lah", "kah", "an", "ku", "mu", "i"}
+
+func akarKata(k string) string {
+	for _, aw := range awalanKata {
+		if strings.HasPrefix(k, aw) && len(k)-len(aw) >= 3 {
+			k = k[len(aw):]
+			break
+		}
+	}
+	for _, ak := range akhiranKata {
+		if strings.HasSuffix(k, ak) && len(k)-len(ak) >= 3 {
+			k = k[:len(k)-len(ak)]
+			break
+		}
+	}
+	return k
+}
+
+// buatSet menyusun himpunan kata dari daftar yang dipisah spasi/baris baru.
+func buatSet(daftar string) map[string]bool {
+	set := map[string]bool{}
+	for _, k := range strings.Fields(daftar) {
+		set[k] = true
+	}
+	return set
 }
 
 // bacaGambarBukti membaca foto bukti dari penyimpanan unggahan (Supabase

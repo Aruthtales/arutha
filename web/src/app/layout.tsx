@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import type { ReactNode } from "react";
+import { LayarPembukaNative } from "@/components/layar-pembuka-native";
+import { PembukaArutha } from "@/components/pembuka-arutha";
+import { NATIVE } from "@/lib/platform";
 import "./globals.css";
 
 /**
@@ -53,6 +56,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={poppins.variable}
     >
       <body className="min-h-dvh antialiased">
+        {/* Layar pembuka hanya untuk aplikasi Android: gerbangnya konstanta
+            build, jadi di web placeholdernya tidak dirender dan pengendali
+            kecilnya langsung berhenti tanpa mengunduh apa pun. */}
+        {NATIVE ? <PembukaArutha /> : null}
+        <LayarPembukaNative />
         {children}
       </body>
     </html>

@@ -53,6 +53,11 @@ type Request struct {
 	JSON        bool        // minta jawaban JSON murni
 	CacheKey    string      // bila diisi, jawaban disimpan & dipakai ulang
 	Fallback    string      // jawaban bawaan bila seluruh penyedia gagal
+	// BatasWaktu adalah pagar waktu khusus permintaan ini, lebih pendek dari
+	// pagar bawaan pool. Dipakai penilaian bukti misi: pengguna sedang
+	// menunggu tombol selesai, jadi penilaiannya tidak boleh menggantung
+	// selama obrolan biasa. Nol berarti memakai pagar bawaan pool.
+	BatasWaktu time.Duration
 }
 
 // Response adalah jawaban dari mesin AI.

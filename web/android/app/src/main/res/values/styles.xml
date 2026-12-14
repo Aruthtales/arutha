@@ -16,10 +16,13 @@
     </style>
 
 
+    <!-- Splash native: indigo Arutha yang sama dengan kanvas web, supaya
+         perpindahan splash -> layar pembuka -> halaman pertama tidak
+         berkedip warna. Ikonnya ikon peluncur aplikasi. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#0A0B0E</item>
+        <item name="windowSplashScreenBackground">#14122a</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
-        <item name="windowSplashScreenIconBackgroundColor">#0A0B0E</item>
+        <item name="windowSplashScreenIconBackgroundColor">#14122a</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:windowBackground">@drawable/splash</item>
     </style>

@@ -420,11 +420,13 @@ html:has(.arutha-landing){scroll-behavior:smooth}
    bintang kecil di depan, ekor garis emas memudar di belakangnya. Hurufnya
    sendiri tenang, gradasi ivory-emas statis saja. */
 .arutha-landing .wordmark{
-    display:inline-flex;align-items:flex-end;gap:.03em;
+    /* Baseline, bukan tepi bawah: tepi bawah SVG A mendarat tepat di garis
+       dasar RUTHA (sama seperti WordmarkArutha di aplikasi). */
+    display:inline-flex;align-items:baseline;gap:.03em;
     font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;
     font-weight:600;letter-spacing:.07em;color:var(--ink);line-height:1;
   }
-.arutha-landing .wm-a{color:var(--ink);height:.92em;transform:translateY(-.05em);width:auto;display:block;filter:drop-shadow(0 0 4px rgba(198,164,99,.35))}
+.arutha-landing .wm-a{color:var(--ink);height:.78em;width:auto;display:block;filter:drop-shadow(0 0 4px rgba(198,164,99,.35))}
 .arutha-landing .wm-huruf,.arutha-landing .wordmark-nav>span{
     background-image:linear-gradient(100deg,var(--ink) 20%,#f3e6c8 78%,var(--gold) 115%);
     -webkit-background-clip:text;background-clip:text;color:transparent;

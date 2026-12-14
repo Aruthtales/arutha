@@ -264,10 +264,17 @@
 .anim-auth-geser { animation: arutha-auth-geser 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 /* Dipakai panel bukti misi: muncul sekali, lalu dilepas begitu ditutup. */
 .anim-fade { animation: arutha-fade 0.18s ease-out both; }
+/* Bilah emas layar pembuka Android: meluncur pelan bolak-balik, hanya
+   transform supaya tetap mulus di HP kelas bawah. */
+@keyframes arutha-bilah-pembuka {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(320%); }
+}
+.anim-bilah-pembuka { animation: arutha-bilah-pembuka 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
 .anim-sheet { animation: arutha-sheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-fade, .anim-sheet, .anim-auth-geser, .bintang-auth { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet, .anim-auth-geser, .anim-bilah-pembuka, .bintang-auth { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
