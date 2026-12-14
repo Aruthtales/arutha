@@ -36,6 +36,30 @@ const SUMBER_SKRIP = "https://accounts.google.com/gsi/client";
 
 let janjiSkrip: Promise<void> | null = null;
 
+/**
+ * Penjaga inisialisasi Google Identity Services tingkat modul.
+ *
+ * `initialize()` hanya boleh dipanggil SEKALI per sesi halaman: memanggilnya
+ * lagi tiap pindah mode daftar/masuk (teks tombol berubah) membuat Google
+ * mencatat peringatan di konsol dan berisiko mengacaukan tombol. Pindah mode
+ * cukup menggambar ulang tombolnya dengan teks baru lewat `renderButton`.
+ * Callback yang dipakai selalu yang terbaru lewat `callbackTerbaru`, jadi
+ * inisialisasi sekali tidak mengunci callback lama.
+ */
+let sudahInisialisasi = false;
+let callbackTerbaru: ((credential: string) => void) | null = null;
+
+function inisialisasiSekali() {
+  if (sudahInisialisasi || !window.google?.accounts?.id) return;
+  sudahInisialisasi = true;
+  window.google.accounts.id.initialize({
+    client_id: CLIENT_ID,
+    callback: (respon) => {
+      if (respon.credential) callbackTerbaru?.(respon.credential);
+    },
+  });
+}
+
 /** Muat skrip Google sekali saja, lalu pakai ulang untuk tombol berikutnya. */
 function muatSkripGoogle(): Promise<void> {
   if (typeof window === "undefined") return Promise.reject(new Error("bukan browser"));
@@ -75,12 +99,12 @@ export function GoogleButton({
   teks?: "continue_with" | "signin_with" | "signup_with";
 }) {
   const wadah = useRef<HTMLDivElement>(null);
-  const simpanCallback = useRef(onCredential);
   const [keadaan, setKeadaan] = useState<Keadaan>("memuat");
 
-  // Callback terbaru selalu dipakai tanpa memicu pemuatan ulang tombol.
+  // Callback terbaru selalu dipakai inisialisasi sekali di atas, tanpa
+  // memicu pemuatan ulang tombol.
   useEffect(() => {
-    simpanCallback.current = onCredential;
+    callbackTerbaru = onCredential;
   }, [onCredential]);
 
   useEffect(() => {
@@ -120,12 +144,7 @@ export function GoogleButton({
       .then(() => {
         if (dibatalkan || !window.google?.accounts?.id) return;
 
-        window.google.accounts.id.initialize({
-          client_id: CLIENT_ID,
-          callback: (respon) => {
-            if (respon.credential) simpanCallback.current(respon.credential);
-          },
-        });
+        inisialisasiSekali();
 
         el.innerHTML = ""; // hindari tombol ganda saat React memasang ulang efek
         lebarTerakhir = 0;

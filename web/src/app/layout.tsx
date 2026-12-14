@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans, Poppins } from "next/font/google";
+import { Poppins } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -9,7 +9,8 @@ import "./globals.css";
  * - **Poppins** untuk seluruh antarmuka. Bentuk hurufnya bersih dan angkanya
  *   mudah dibedakan — penting karena halaman ini penuh angka (XP, level, lima
  *   dimensi).
- * Beranda memakai Cormorant Garamond + Plus Jakarta Sans (di bawah).
+ * Beranda dan halaman auth memakai Cormorant Garamond + Plus Jakarta
+ * Sans dari `lib/fonts.ts`, dimuat hanya di halaman itu.
  * Poppins tidak di-preload: landing tidak memakainya, dan halaman dalam
  * tetap memuatnya saat benar-benar dirender teks antarmuka.
  *
@@ -23,27 +24,6 @@ const poppins = Poppins({
   variable: "--font-poppins",
   display: "swap",
   preload: false,
-});
-
-/**
- * Dua font tambahan khusus landing baru (lihat
- * `components/landing/landing.css`): Cormorant Garamond untuk judul serif,
- * Plus Jakarta Sans untuk teks landing. Variabelnya dipakai lewat
- * `--font-cormorant` / `--font-jakarta` di CSS landing.
- */
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
-  variable: "--font-jakarta",
-  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -70,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // dihitung dan seluruh halaman kembali ke font bawaan peramban.
     <html
       lang="id"
-      className={`${poppins.variable} ${cormorant.variable} ${jakarta.variable}`}
+      className={poppins.variable}
     >
       <body className="min-h-dvh antialiased">
         {children}

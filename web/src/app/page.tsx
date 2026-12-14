@@ -8,6 +8,7 @@ import {
   StepsSection,
 } from "@/components/landing/landing-sections";
 import { LogoArutha } from "@/components/logo-arutha";
+import { kelasFontLanding } from "@/lib/fonts";
 import { NativeRedirect } from "@/components/landing/native-redirect";
 import { SiteFooter } from "@/components/site-footer";
 import { fetchMe } from "@/lib/api-server";
@@ -32,7 +33,7 @@ export default async function Beranda() {
   return (
     <>
       <NativeRedirect />
-      <div className="arutha-landing">
+      <div className={`arutha-landing ${kelasFontLanding}`}>
         <LandingBackground />
         <div className="wrap">
           <nav className="glass" aria-label="Utama">

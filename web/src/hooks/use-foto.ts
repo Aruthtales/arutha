@@ -14,52 +14,89 @@ import { api } from "@/lib/api-client";
  *   `api.ambilGambar` lalu ditampilkan dari object URL.
  * - kosong — tidak ada foto, pemanggil menampilkan inisial.
  *
- * Hasil pengambilan disimpan bersama `src` yang memintanya, dan hanya dipakai
- * bila `src` itu masih yang sekarang. Tanpa penanda itu, foto lama tetap
- * tampil menutupi `src` baru: persis bug pratinjau foto profil, di mana foto
- * yang baru dipilih tidak terlihat sampai panel disimpan dan dibuka lagi.
- * Status gagal ikut terikat pada `src`-nya, jadi kegagalan foto lama tidak
- * ikut menyembunyikan foto baru.
+ * Pengambilan `/uploads/...` memakai cache bersama per sesi berkunci `src`:
+ * hasil sukses, hasil gagal (negatif), dan permintaan yang sedang berjalan
+ * semuanya dipakai bersama antar komponen dan antar halaman. Tanpa itu,
+ * avatar lama yang berkasnya sudah hilang permanen (404) diminta ulang oleh
+ * setiap komponen di setiap perpindahan halaman — konsol penuh 404 yang
+ * sama dan jaringan terbuang untuk jawaban yang sudah diketahui.
+ *
+ * Object URL hasil sukses ditahan cache selama sesi (itulah gunanya cache:
+ * pindah halaman tidak mengambil ulang), dan dilepas hanya bila entri
+ * ditandai gagal. Jumlahnya terbatas pada avatar berbeda yang benar-benar
+ * tampil dalam satu sesi.
  */
+
+type EntriFoto = {
+  alamat: string | null;
+  gagal: boolean;
+  pendengar: Set<() => void>;
+};
+
+const cacheFoto = new Map<string, EntriFoto>();
+
+function beriTahu(entri: EntriFoto) {
+  for (const dengar of entri.pendengar) dengar();
+}
+
+/** Ambil entri cache untuk `src`, mulai pengambilannya bila belum ada. */
+function entriUntuk(src: string): EntriFoto {
+  const ada = cacheFoto.get(src);
+  if (ada) return ada;
+
+  const entri: EntriFoto = { alamat: null, gagal: false, pendengar: new Set() };
+  cacheFoto.set(src, entri);
+  void api
+    .ambilGambar(src)
+    .then((url) => {
+      entri.alamat = url;
+      beriTahu(entri);
+    })
+    .catch(() => {
+      // Kegagalan ikut di-cache (negatif): berkas yang tidak ada tidak akan
+      // ada lagi dalam sesi ini, jadi jangan diminta berulang-ulang.
+      entri.gagal = true;
+      beriTahu(entri);
+    });
+  return entri;
+}
+
 export function useSumberFoto(src: string | null | undefined) {
-  const [hasil, setHasil] = useState<{
-    untuk: string;
-    alamat: string | null;
-    gagal: boolean;
-  } | null>(null);
+  const [, paksaRender] = useState(0);
+  // Kegagalan <img> untuk src non-upload (blob/http) dicatat lokal per src,
+  // supaya kegagalan foto lama tidak menyembunyikan foto baru.
+  const [gagalLokal, setGagalLokal] = useState<string | null>(null);
+
+  const unggahan = src?.startsWith("/uploads/") ? src : null;
 
   useEffect(() => {
-    if (!src?.startsWith("/uploads/")) return;
-    let aktif = true;
-    let blob: string | null = null;
-    void api
-      .ambilGambar(src)
-      .then((url) => {
-        if (aktif) {
-          blob = url;
-          setHasil({ untuk: src, alamat: url, gagal: false });
-        } else URL.revokeObjectURL(url);
-      })
-      .catch(() => {
-        if (aktif) setHasil({ untuk: src, alamat: null, gagal: true });
-      });
+    if (!unggahan) return;
+    const entri = entriUntuk(unggahan);
+    const dengar = () => paksaRender((n) => n + 1);
+    entri.pendengar.add(dengar);
+    // Hasil mungkin sudah tiba sebelum pendengar terpasang.
+    dengar();
     return () => {
-      aktif = false;
-      if (blob) URL.revokeObjectURL(blob);
+      entri.pendengar.delete(dengar);
     };
-  }, [src]);
+  }, [unggahan]);
 
-  const cocok = hasil && hasil.untuk === src ? hasil : null;
-  const sumber = !src
-    ? null
-    : src.startsWith("/uploads/")
-      ? (cocok?.alamat ?? null)
-      : src;
-  const gagal = cocok?.gagal ?? false;
+  const entri = unggahan ? cacheFoto.get(unggahan) : undefined;
+  const sumber = !src ? null : unggahan ? (entri?.alamat ?? null) : src;
+  const gagal = unggahan ? (entri?.gagal ?? false) : gagalLokal === src && src !== null;
 
   /** Tandai `<img>` gagal memuat, untuk `src` yang sedang tampil saja. */
   const tandaiGagal = useCallback(() => {
-    if (src) setHasil({ untuk: src, alamat: null, gagal: true });
+    if (!src) return;
+    if (src.startsWith("/uploads/")) {
+      const entri = entriUntuk(src);
+      if (entri.alamat) URL.revokeObjectURL(entri.alamat);
+      entri.alamat = null;
+      entri.gagal = true;
+      beriTahu(entri);
+    } else {
+      setGagalLokal(src);
+    }
   }, [src]);
 
   return { sumber, gagal, tandaiGagal };

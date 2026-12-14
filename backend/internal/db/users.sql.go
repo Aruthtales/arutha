@@ -327,6 +327,24 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AruthaUser, 
 	return i, err
 }
 
+const kosongkanAvatarYatim = `-- name: KosongkanAvatarYatim :execrows
+UPDATE arutha_user
+SET avatar_url = '', updated_at = now()
+WHERE avatar_url = $1
+`
+
+// Mengosongkan avatar_url yang persis menunjuk berkas unggahan yang sudah
+// terbukti tidak ada lagi di penyimpanan (avatar yatim dari sebelum Supabase
+// Storage). Hanya kolom avatar yang disentuh dan hanya baris yang alamatnya
+// sama persis, jadi referensi bukti misi tidak pernah ikut terhapus.
+func (q *Queries) KosongkanAvatarYatim(ctx context.Context, avatarUrl string) (int64, error) {
+	result, err := q.db.Exec(ctx, kosongkanAvatarYatim, avatarUrl)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const linkGoogleAccount = `-- name: LinkGoogleAccount :one
 UPDATE arutha_user
 SET google_id  = $2,

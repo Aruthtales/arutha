@@ -108,6 +108,18 @@ func (h *Handler) AmbilGambar(c *fiber.Ctx) error {
 	gambar, err := h.ambilGambar(c.Context(), nama)
 	if err != nil {
 		if errors.Is(err, errGambarTidakAda) {
+			// Berkasnya terbukti tidak ada. Bila ada avatar yang masih
+			// menunjuk ke sini (yatim dari sebelum Supabase Storage),
+			// kosongkan referensinya sekalian supaya klien berhenti
+			// memintanya berulang-ulang. Hanya kolom avatar_url yang
+			// alamatnya sama persis yang disentuh — referensi bukti misi
+			// tidak pernah ikut terhapus. Kegagalan pembersihan tidak
+			// mengubah jawaban 404-nya.
+			if dibersihkan, errBersih := h.Q.KosongkanAvatarYatim(c.Context(), "/uploads/"+nama); errBersih != nil {
+				log.Printf("unggahan: gagal membersihkan avatar yatim %s: %v", nama, errBersih)
+			} else if dibersihkan > 0 {
+				log.Printf("unggahan: %d avatar yatim %s dikosongkan", dibersihkan, nama)
+			}
 			return fiber.NewError(fiber.StatusNotFound, "gambar tidak ditemukan")
 		}
 		log.Printf("unggahan: gagal mengambil %s: %v", nama, err)

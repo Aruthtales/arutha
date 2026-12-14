@@ -136,3 +136,12 @@ UPDATE arutha_user
 SET password_hash = $2, updated_at = now()
 WHERE id = $1
 RETURNING *;
+
+-- name: KosongkanAvatarYatim :execrows
+-- Mengosongkan avatar_url yang persis menunjuk berkas unggahan yang sudah
+-- terbukti tidak ada lagi di penyimpanan (avatar yatim dari sebelum Supabase
+-- Storage). Hanya kolom avatar yang disentuh dan hanya baris yang alamatnya
+-- sama persis, jadi referensi bukti misi tidak pernah ikut terhapus.
+UPDATE arutha_user
+SET avatar_url = '', updated_at = now()
+WHERE avatar_url = $1;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import { LogoArutha } from "./logo-arutha";
+import { kelasFontLanding } from "@/lib/fonts";
 
 /**
  * Kerangka halaman auth (masuk, daftar, lupa & atur ulang kata sandi).
@@ -492,7 +493,7 @@ function PanelMerek() {
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="latar-auth font-jakarta relative min-h-dvh overflow-x-clip text-gading [color-scheme:dark]">
+    <div className={`latar-auth font-jakarta ${kelasFontLanding} relative min-h-dvh overflow-x-clip text-gading [color-scheme:dark]`}>
       <LangitBintang />
       <AmbientSisi />
       {/* Bulan redup, sama seperti landing. */}
