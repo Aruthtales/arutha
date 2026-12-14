@@ -128,11 +128,26 @@ function LangitBintang() {
     };
 
     gambar();
+    let lebarTerakhir = window.innerWidth;
+    let tinggiTerakhir = window.innerHeight;
 
+    /* Resize ditarik-tarik tidak menggambar ulang langit tiap piksel:
+       tunggu berhenti sebentar, dan lewati perubahan yang sangat kecil —
+       kanvasnya sendiri sudah dilebihkan 48px di tiap sisi. */
     let timerResize = 0;
     const onResize = () => {
       window.clearTimeout(timerResize);
-      timerResize = window.setTimeout(gambar, 160);
+      timerResize = window.setTimeout(() => {
+        if (
+          Math.abs(window.innerWidth - lebarTerakhir) < 24 &&
+          Math.abs(window.innerHeight - tinggiTerakhir) < 24
+        ) {
+          return;
+        }
+        lebarTerakhir = window.innerWidth;
+        tinggiTerakhir = window.innerHeight;
+        gambar();
+      }, 180);
     };
     /* Geseran bintang berhenti saat tab tersembunyi. */
     const onVisibilitas = () => {
@@ -161,7 +176,7 @@ function TarotKecil() {
   return (
     <div
       aria-hidden="true"
-      className="relative hidden h-[168px] w-[98px] shrink-0 -rotate-[5deg] rounded-[10px] border border-[rgba(198,164,99,.55)] shadow-[0_14px_30px_rgba(0,0,0,.45)] xl:block"
+      className="relative h-[168px] w-[98px] shrink-0 -rotate-[5deg] rounded-[10px] border border-[rgba(198,164,99,.55)] shadow-[0_14px_30px_rgba(0,0,0,.45)]"
       style={{
         background:
           "radial-gradient(125% 72% at 50% 0%, rgba(169,155,201,.2), transparent 62%), linear-gradient(168deg,#1c1f3c,#12142b 58%,#0e1024)",
@@ -194,6 +209,118 @@ function TarotKecil() {
   );
 }
 
+/** Contoh misi harian di panel merek — ilustrasi suasana, bukan data pengguna. */
+const CONTOH_MISI = [
+  { dimensi: "JIWA", warna: "#a99bc9", misi: "Jurnal syukur 3 hal", xp: "+10 XP" },
+  { dimensi: "RAGA", warna: "#8fb3a2", misi: "Jalan kaki 20 menit", xp: "+15 XP" },
+  { dimensi: "ILMU", warna: "#8aa3bf", misi: "Baca buku 15 menit", xp: "+10 XP" },
+] as const;
+
+/** Baris merek ringkas untuk HP/tablet, di atas kartu formulir. */
+function BarisMerekRingkas() {
+  return (
+    <div className="anim-fade mb-2.5 flex items-center gap-2.5 lg:hidden">
+      <LogoArutha className="h-9" prioritas />
+      <span className="min-w-0">
+        <span className="block text-[17px] leading-tight font-extrabold tracking-[.02em] text-[#ede9de]">
+          ARUTHA
+        </span>
+        <span className="block text-[10px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
+          RPG Pengembangan Diri
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** Panel contoh misi harian + tarot, pengisi bawah panel merek desktop. */
+function PanelContohMisi() {
+  return (
+    <div className="mt-auto flex items-stretch gap-5 pt-8">
+      <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[.04] p-4">
+        <p className="text-[10.5px] font-bold tracking-[.2em] text-[#c6a463] uppercase">
+          Contoh misi harian
+        </p>
+        <ul className="mt-3 space-y-2.5">
+          {CONTOH_MISI.map((m) => (
+            <li key={m.misi} className="flex items-center gap-2.5 text-sm">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: m.warna }}
+              />
+              <span className="min-w-0 flex-1 truncate text-[#ede9de]">{m.misi}</span>
+              <span className="shrink-0 text-[10px] font-bold tracking-[.12em] text-[#7e8099]">
+                {m.dimensi}
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-[#c6a463]">{m.xp}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 border-t border-white/[.07] pt-2.5 text-xs leading-relaxed text-[#a9abc0]">
+          Delapan misi kecil tiap hari, disesuaikan dengan ritmemu.
+        </p>
+      </div>
+      <div className="flex items-center">
+        <TarotKecil />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Panel merek desktop: logo di atas, sambutan serif di tengah, contoh misi
+ * + tarot di bawah — memenuhi tinggi kartu formulir supaya komposisinya
+ * seimbang, tidak kosong di atas/bawah.
+ */
+function PanelMerek() {
+  return (
+    <section aria-label="Tentang Arutha" className="anim-fade hidden min-w-0 lg:flex lg:flex-col">
+      <div className="flex items-center gap-3">
+        <LogoArutha className="h-12" prioritas />
+        <span>
+          <span className="block text-[19px] leading-tight font-extrabold tracking-[.02em]">
+            ARUTHA
+          </span>
+          <span className="block text-[10.5px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
+            RPG Pengembangan Diri
+          </span>
+        </span>
+      </div>
+
+      <div className="mt-8 min-w-0">
+        <p className="text-[11px] font-bold tracking-[.22em] text-[#c6a463] uppercase">
+          Lima dimensi, satu perjalanan
+        </p>
+        <p className="font-cormorant mt-3 max-w-[15ch] text-[clamp(2.25rem,1.5rem+2.2vw,2.75rem)] leading-[1.08] font-semibold text-[#ede9de]">
+          Hidupmu, naik level di lima dimensi sekaligus.
+        </p>
+        <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-[#a9abc0]">
+          Misi harian kecil, XP yang adil, dan pendamping yang mengenal ritmemu.
+          Masuk untuk melanjutkan, atau buat karakter barumu.
+        </p>
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Lima dimensi Arutha">
+          {DIMENSI.map((d) => (
+            <li
+              key={d.label}
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.045] px-3 py-1.5 text-[11px] font-bold tracking-[.14em] text-[#ede9de]"
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: d.warna }}
+              />
+              {d.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <PanelContohMisi />
+    </section>
+  );
+}
+
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="latar-auth font-jakarta relative min-h-dvh overflow-x-clip text-[#ede9de] [color-scheme:dark]">
@@ -201,7 +328,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       {/* Bulan redup, sama seperti landing. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-20 right-[5.5%] z-0 hidden h-[76px] w-[76px] rounded-full opacity-55 sm:block"
+        className="pointer-events-none fixed top-20 right-[5.5%] z-0 hidden h-[76px] w-[76px] rounded-full opacity-55 xl:block"
         style={{
           background:
             "radial-gradient(circle at 36% 34%,#f4ecd8,#d9cba6 58%,#b7a67e)",
@@ -218,72 +345,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
         }}
       />
 
-      <main className="relative z-10 grid min-h-dvh place-items-center px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:py-12">
-        <div className="w-full min-w-0 max-w-[420px] lg:grid lg:max-w-[940px] lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-14">
-          {/* Baris merek ringkas — hanya HP/tablet, supaya formulir langsung
-              terlihat tanpa panel besar di atasnya. */}
-          <div className="mb-4 flex items-center gap-2.5 lg:hidden">
-            <LogoArutha className="h-10" prioritas />
-            <span className="min-w-0">
-              <span className="block text-[17px] leading-tight font-extrabold tracking-[.02em] text-[#ede9de]">
-                ARUTHA
-              </span>
-              <span className="block text-[10px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
-                RPG Pengembangan Diri
-              </span>
-            </span>
-          </div>
+      <main className="relative z-10 grid min-h-dvh place-items-center px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-5 lg:py-6">
+        <div className="w-full min-w-0 max-w-[420px] lg:grid lg:max-w-[980px] lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] lg:items-stretch lg:gap-[clamp(2rem,4vw,3.5rem)]">
+          <BarisMerekRingkas />
+          <PanelMerek />
 
-          {/* Panel merek desktop: sambutan serif, lima dimensi pastel, dan
-              satu kartu tarot motif. Tenang, tidak bersaing dengan formulir. */}
-          <section aria-label="Tentang Arutha" className="hidden min-w-0 lg:block">
-            <div className="flex items-center gap-3">
-              <LogoArutha className="h-12" prioritas />
-              <span>
-                <span className="block text-[19px] leading-tight font-extrabold tracking-[.02em]">
-                  ARUTHA
-                </span>
-                <span className="block text-[10.5px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
-                  RPG Pengembangan Diri
-                </span>
-              </span>
-            </div>
-
-            <div className="mt-10 flex items-start gap-8">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold tracking-[.22em] text-[#c6a463] uppercase">
-                  Lima dimensi, satu perjalanan
-                </p>
-                <p className="font-cormorant mt-3 text-[44px] leading-[1.08] font-semibold text-[#ede9de]">
-                  Hidupmu, naik level di lima dimensi sekaligus.
-                </p>
-                <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-[#a9abc0]">
-                  Misi harian kecil, XP yang adil, dan pendamping yang mengenal
-                  ritmemu. Masuk untuk melanjutkan, atau buat karakter barumu.
-                </p>
-                <ul className="mt-6 flex flex-wrap gap-2" aria-label="Lima dimensi Arutha">
-                  {DIMENSI.map((d) => (
-                    <li
-                      key={d.label}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.045] px-3 py-1.5 text-[11px] font-bold tracking-[.14em] text-[#ede9de]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: d.warna }}
-                      />
-                      {d.label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <TarotKecil />
-            </div>
-          </section>
-
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col justify-center">
             {children}
-            <p className="mt-6 text-center text-xs text-[#a9abc0]">
+            <p className="mt-1 text-center text-xs text-[#a9abc0]">
               <Link
                 href="/"
                 className="inline-flex min-h-11 items-center px-2 transition hover:text-[#ede9de]"

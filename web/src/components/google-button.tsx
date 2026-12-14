@@ -136,11 +136,19 @@ export function GoogleButton({
         if (!dibatalkan) setKeadaan("gagal");
       });
 
-    const pengamat = new ResizeObserver(() => gambarTombol());
+    /* Saat jendela ditarik-tarik, tombol cukup digambar ulang sekali setelah
+       ukurannya berhenti berubah — menggambar ulang tiap piksel membuat
+       tombol berkedip dan terasa patah-patah. */
+    let timerResize = 0;
+    const pengamat = new ResizeObserver(() => {
+      window.clearTimeout(timerResize);
+      timerResize = window.setTimeout(gambarTombol, 140);
+    });
     pengamat.observe(el);
 
     return () => {
       dibatalkan = true;
+      window.clearTimeout(timerResize);
       pengamat.disconnect();
     };
   }, [teks]);

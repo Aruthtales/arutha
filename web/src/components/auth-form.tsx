@@ -8,6 +8,14 @@ import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { api, ApiError } from "@/lib/api-client";
 import { NATIVE } from "@/lib/platform";
 import { masukGoogleNative } from "@/lib/google-native";
+import {
+  KELAS_INPUT_AUTH,
+  KELAS_KARTU_AUTH,
+  KELAS_TOMBOL_GARIS_AUTH,
+  KELAS_TOMBOL_UTAMA_AUTH,
+  KepalaAuth,
+  KotakGalatAuth,
+} from "./auth-ui";
 import { GoogleButton } from "./google-button";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -185,7 +193,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
       initial={kurangiGerak ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: kurangiGerak ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="kaca-auth w-full overflow-hidden p-5 sm:p-8"
+      className={KELAS_KARTU_AUTH}
     >
 
       {/* Bagian yang berganti saat berpindah masuk ↔ daftar. Kuncinya `mode`
@@ -210,24 +218,17 @@ export function AuthForm({ awal }: { awal: Mode }) {
           exit={kurangiGerak ? { opacity: 0 } : { opacity: 0, y: -5 }}
           transition={kurangiGerak ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         >
-        <p className="text-[11px] font-bold tracking-[.22em] text-[#c6a463] uppercase">
-          {daftar ? "Karakter baru" : "Selamat datang kembali"}
-        </p>
-        <h1 className="font-cormorant mt-2 text-[28px] leading-[1.1] sm:text-[32px] font-semibold text-[#ede9de]">
-          {daftar ? "Buat Karakter Baru" : "Masuk ke Arutha"}
-        </h1>
-        <p className="mt-2 mb-5 text-sm leading-relaxed text-[#a9abc0] sm:mb-6">
-          {daftar
-            ? "Isi datamu, lalu langsung jawab 10 pertanyaan perkenalan."
-            : "Lanjutkan perjalanan pengembangan dirimu."}
-        </p>
+        <KepalaAuth
+          eyebrow={daftar ? "Karakter baru" : "Selamat datang kembali"}
+          judul={daftar ? "Buat Karakter Baru" : "Masuk ke Arutha"}
+        />
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4" noValidate>
+        <form onSubmit={handleSubmit} className="mt-3.5 space-y-2.5 sm:mt-4 sm:space-y-3" noValidate>
           {daftar ? (
-            <>
+            <div className="grid gap-2.5 min-[360px]:grid-cols-2 sm:gap-3">
               <Input
                 label="Nama panggilan"
-                className="h-12 rounded-[13px] bg-white/[.04] text-base text-[#ede9de] placeholder:text-[#7e8099] focus:border-[#8d7fc4] focus:ring-[#6a5bb5]/35 sm:text-sm"
+                className={KELAS_INPUT_AUTH}
                 name="name"
                 autoComplete="name"
                 placeholder="mis. Rangga"
@@ -239,19 +240,19 @@ export function AuthForm({ awal }: { awal: Mode }) {
               <Input
                 type="date"
                 label="Tanggal lahir"
-                className="h-12 rounded-[13px] bg-white/[.04] text-base text-[#ede9de] placeholder:text-[#7e8099] focus:border-[#8d7fc4] focus:ring-[#6a5bb5]/35 sm:text-sm"
+                className={`${KELAS_INPUT_AUTH} px-2.5`}
                 name="birth_date"
                 max={hariIni()}
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
                 error={fieldErrors.birthDate}
               />
-            </>
+            </div>
           ) : null}
 
           <Input
             label="Email"
-            className="h-12 rounded-[13px] bg-white/[.04] text-base text-[#ede9de] placeholder:text-[#7e8099] focus:border-[#8d7fc4] focus:ring-[#6a5bb5]/35 sm:text-sm"
+            className={KELAS_INPUT_AUTH}
             name="email"
             type="email"
             autoComplete="email"
@@ -263,7 +264,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
 
           <Input
             label="Password"
-            className="h-12 rounded-[13px] bg-white/[.04] text-base text-[#ede9de] placeholder:text-[#7e8099] focus:border-[#8d7fc4] focus:ring-[#6a5bb5]/35 sm:text-sm"
+            className={KELAS_INPUT_AUTH}
             name="password"
             type="password"
             autoComplete={daftar ? "new-password" : "current-password"}
@@ -284,20 +285,13 @@ export function AuthForm({ awal }: { awal: Mode }) {
             </div>
           ) : null}
 
-          {formError ? (
-            <p
-              role="alert"
-              className="rounded-[13px] border border-bahaya/40 bg-bahaya/10 px-3.5 py-2.5 text-sm leading-relaxed text-[#eec3c9]"
-            >
-              {formError}
-            </p>
-          ) : null}
+          {formError ? <KotakGalatAuth>{formError}</KotakGalatAuth> : null}
 
           <Button
             type="submit"
             size="lg"
             loading={loading}
-            className="min-h-12 w-full rounded-[13px] bg-[#6a5bb5] text-[15px] font-bold text-[#f2efff] shadow-[0_12px_28px_rgba(70,56,150,.35),inset_0_1px_0_rgba(255,255,255,.18)] hover:bg-[#7566c2]"
+            className={KELAS_TOMBOL_UTAMA_AUTH}
           >
             {daftar ? "Daftar & mulai" : "Masuk"}
           </Button>
@@ -317,13 +311,13 @@ export function AuthForm({ awal }: { awal: Mode }) {
           size="lg"
           loading={googleLoading}
           onClick={handleGoogleNative}
-          className="mt-6 min-h-12 w-full rounded-[13px] border-white/[.16] bg-white/[.05] text-[#ede9de] hover:border-white/25 hover:bg-white/[.09]"
+          className={`mt-4 ${KELAS_TOMBOL_GARIS_AUTH}`}
         >
           Lanjutkan dengan Google
         </Button>
       ) : (
         <>
-          <div className="my-5 flex items-center gap-3">
+          <div className="my-3 flex items-center gap-3 sm:my-3.5">
             <span className="h-px flex-1 bg-white/10" aria-hidden />
             <span className="text-xs text-[#7e8099]">atau</span>
             <span className="h-px flex-1 bg-white/10" aria-hidden />
@@ -333,8 +327,8 @@ export function AuthForm({ awal }: { awal: Mode }) {
           {googleLoading ? (
             <p className="mt-2 text-center text-xs text-[#a9abc0]">Menghubungkan ke Google…</p>
           ) : (
-            <p className="mt-3 text-center text-xs leading-relaxed text-[#7e8099]">
-              Arutha hanya menerima nama dan emailmu dari Google — bukan kata sandimu.
+            <p className="mt-2 text-center text-[11px] leading-relaxed text-[#7e8099]">
+              Hanya nama dan emailmu yang diterima Arutha, bukan kata sandimu.
             </p>
           )}
         </>
@@ -342,7 +336,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
 
       {/* Garis rambut memisahkan pintu masuk dari pintu masuk yang lain.
           Tetap di luar blok animasi: yang berpindah isi formnya, bukan pintunya. */}
-      <div className="mt-5 border-t border-white/10 pt-3 text-center text-sm text-[#a9abc0]">
+      <div className="mt-3 border-t border-white/10 pt-1 text-center text-sm text-[#a9abc0]">
         {daftar ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
         <button
           type="button"
