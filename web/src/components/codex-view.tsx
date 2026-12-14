@@ -82,8 +82,8 @@ const RARITY_LABEL: Record<string, string> = {
 const RARITY_TONE: Record<string, string> = {
   common: "bg-white/10 text-mist ring-white/15",
   uncommon: "bg-ilmu/15 text-ilmu ring-ilmu/25",
-  rare: "bg-arcana/15 text-[#b7a6ec] ring-arcana/30",
-  epic: "bg-arcana/25 text-[#c9bdf2] ring-arcana/40",
+  rare: "bg-arcana/15 text-arcana-lembut ring-arcana/30",
+  epic: "bg-arcana/25 text-arcana-lembut ring-arcana/40",
   legendary: "bg-aurum/15 text-aurum ring-aurum/30",
   mythic: "bg-karma/15 text-karma ring-karma/30",
 };
@@ -166,7 +166,7 @@ function bangunEntri(data: Codex): Record<BagianId, Entri[]> {
       subjudul: julukan || undefined,
       fakta: julukan || a.group,
       tag: { label: a.group, tone: RARITY_TONE.rare },
-      ikon: <Compass className="h-5 w-5 text-[#b7a6ec]" aria-hidden />,
+      ikon: <Compass className="h-5 w-5 text-arcana-lembut" aria-hidden />,
       deskripsi: a.desc,
       arti: a.arti,
       sub: a.group.toLowerCase(),
@@ -440,7 +440,7 @@ function FilterSheet({
             </div>
             <div className="flex shrink-0 items-center justify-between border-b border-line py-2 pr-2 pl-5">
               <div className="flex items-center gap-2.5">
-                <SlidersHorizontal className="h-4 w-4 text-[#b7a6ec]" aria-hidden />
+                <SlidersHorizontal className="h-4 w-4 text-arcana-lembut" aria-hidden />
                 <h2 className="text-base font-bold text-white">Filter Codex</h2>
               </div>
               <div className="flex items-center gap-1">
@@ -480,7 +480,7 @@ function FilterSheet({
                         className={cn(
                           "min-h-11 rounded-lg px-3.5 text-xs font-semibold transition active:scale-95",
                           subFilter === s.id
-                            ? "bg-arcana text-white shadow-sm ring-1 ring-white/20"
+                            ? "bg-arcana-kuat text-white shadow-sm ring-1 ring-white/20"
                             : "bg-white/5 text-mist hover:bg-white/10 hover:text-white",
                         )}
                       >
@@ -516,7 +516,7 @@ function FilterSheet({
                     >
                       <span>{u.label}</span>
                       {urutkan === u.id ? (
-                        <Check className="h-4 w-4 text-[#b7a6ec]" aria-hidden />
+                        <Check className="h-4 w-4 text-arcana-lembut" aria-hidden />
                       ) : null}
                     </button>
                   ))}
@@ -528,7 +528,7 @@ function FilterSheet({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-11 w-full rounded-xl bg-arcana text-sm font-bold text-white shadow-lg shadow-arcana/25 transition hover:bg-arcana/90 active:scale-[0.98]"
+                className="min-h-11 w-full rounded-xl bg-arcana-kuat text-sm font-bold text-white shadow-lg shadow-arcana/25 transition hover:bg-arcana2 active:scale-[0.98]"
               >
                 Terapkan ({totalItem} entri)
               </button>
@@ -557,7 +557,7 @@ function KartuRingkas({ entri, onClick }: { entri: Entri; onClick: () => void })
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="font-mono text-[10px] font-semibold tracking-wider text-mist/60">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-redup">
             {nomorLabel(entri.nomor)}
           </span>
           {entri.tag ? (
@@ -571,7 +571,7 @@ function KartuRingkas({ entri, onClick }: { entri: Entri; onClick: () => void })
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug font-bold text-white group-hover:text-[#c9bdf2]">
+        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug font-bold text-white group-hover:text-arcana-lembut">
           {entri.judul}
         </span>
         <span className="mt-0.5 block truncate text-[11px] text-mist">{entri.fakta}</span>
@@ -598,7 +598,7 @@ function BarisAkordeon({
         aria-expanded={terbuka}
         className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition hover:bg-white/[0.03] active:scale-[0.995]"
       >
-        <span className="font-mono text-[10px] font-semibold tracking-wider text-mist/60">
+        <span className="font-mono text-[10px] font-semibold tracking-wider text-redup">
           {nomorLabel(entri.nomor)}
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{entri.judul}</span>
@@ -612,7 +612,7 @@ function BarisAkordeon({
           {entri.deskripsi ? <p>{entri.deskripsi}</p> : null}
           {entri.arti ? (
             <p className="rounded-xl border border-arcana/25 bg-arcana/10 p-3 text-xs">
-              <span className="font-bold text-[#c9bdf2]">Artinya untukmu: </span>
+              <span className="font-bold text-arcana-lembut">Artinya untukmu: </span>
               {entri.arti}
             </p>
           ) : null}
@@ -689,7 +689,7 @@ function SheetDetail({
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-xs font-semibold text-mist/60">
+                    <span className="font-mono text-xs font-semibold text-redup">
                       {nomorLabel(entri.nomor)}
                     </span>
                     <h2 className="truncate text-base font-bold text-white sm:text-lg">
@@ -697,7 +697,7 @@ function SheetDetail({
                     </h2>
                   </div>
                   {entri.subjudul ? (
-                    <p className="truncate text-xs font-medium text-[#b7a6ec]">{entri.subjudul}</p>
+                    <p className="truncate text-xs font-medium text-arcana-lembut">{entri.subjudul}</p>
                   ) : null}
                 </div>
               </div>
@@ -742,9 +742,9 @@ function SheetDetail({
 
               {entri.arti ? (
                 <div className="flex gap-2.5 rounded-2xl border border-arcana/25 bg-arcana/10 p-4 text-xs leading-relaxed text-white">
-                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#b7a6ec]" aria-hidden />
+                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-arcana-lembut" aria-hidden />
                   <div>
-                    <span className="block font-bold text-[#c9bdf2]">Artinya untukmu:</span>
+                    <span className="block font-bold text-arcana-lembut">Artinya untukmu:</span>
                     <span className="mt-1 block text-mist">{entri.arti}</span>
                   </div>
                 </div>
@@ -990,7 +990,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
             aria-label="Buka filter dan urutan"
             className="flex min-h-11 shrink-0 items-center gap-2 rounded-2xl border border-line bg-surface/90 px-3.5 text-xs font-semibold text-white transition hover:border-arcana/50 hover:bg-white/5 active:scale-95"
           >
-            <SlidersHorizontal className="h-4 w-4 text-[#b7a6ec]" aria-hidden />
+            <SlidersHorizontal className="h-4 w-4 text-arcana-lembut" aria-hidden />
             <span className="hidden sm:inline">Filter</span>
             {subFilter !== "all" || urutkan !== "default" ? (
               <span className="h-1.5 w-1.5 rounded-full bg-aurum" aria-label="Filter aktif" />
@@ -1028,14 +1028,14 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
                   )}
                 >
                   <Icon
-                    className={cn("h-4 w-4", terpilih ? "text-[#c9bdf2]" : "text-mist")}
+                    className={cn("h-4 w-4", terpilih ? "text-arcana-lembut" : "text-mist")}
                     aria-hidden
                   />
                   {b.label}
                   <span
                     className={cn(
                       "rounded-full px-1.5 py-px text-[10px] font-bold",
-                      terpilih ? "bg-arcana/40 text-white" : "bg-white/5 text-mist/80",
+                      terpilih ? "bg-arcana/40 text-white" : "bg-white/5 text-mist",
                     )}
                   >
                     {semuaEntri[b.id].length}
@@ -1117,7 +1117,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
                 ) : (
                   <Link href="/onboarding" className="mt-1 block">
                     <span className="block text-[13px] font-semibold text-white">Belum ada</span>
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#b7a6ec]">
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-arcana-lembut">
                       Selesaikan perkenalan
                       <ArrowRight className="h-3 w-3" aria-hidden />
                     </span>
@@ -1144,7 +1144,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
                 ) : (
                   <Link href="/onboarding" className="mt-1 block">
                     <span className="block text-[13px] font-semibold text-white">Belum ada</span>
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#b7a6ec]">
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-arcana-lembut">
                       Isi tanggal lahir
                       <ArrowRight className="h-3 w-3" aria-hidden />
                     </span>
@@ -1177,7 +1177,7 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
                 ) : (
                   <Link href="/bakat" className="mt-1 block">
                     <span className="block text-[13px] font-semibold text-white">Belum ada</span>
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#b7a6ec]">
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-arcana-lembut">
                       Undi mulai level 2
                       <ArrowRight className="h-3 w-3" aria-hidden />
                     </span>
@@ -1199,13 +1199,13 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
               <button
                 type="button"
                 onClick={resetFilter}
-                className="inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-[#b7a6ec] hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-arcana-lembut hover:underline"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
                 Reset filter
               </button>
             ) : (
-              <p className="text-[11px] text-mist/80">{aktif.hint}</p>
+              <p className="text-[11px] text-mist">{aktif.hint}</p>
             )}
           </div>
 
@@ -1281,13 +1281,13 @@ export function CodexView({ initial, bagian }: { initial?: Codex | null; bagian?
                             aria-label={`Nilai ${e.judul}`}
                           >
                             <span
-                              className={cn("block h-full rounded-full", warna?.bilah ?? "bg-arcana")}
+                              className={cn("block h-full rounded-full", warna?.bilah ?? "bg-arcana-kuat")}
                               style={{ width: `${Math.min(100, Math.max(0, nilai))}%` }}
                             />
                           </span>
                         ) : null}
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-mist/50" aria-hidden />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-redup" aria-hidden />
                     </button>
                   );
                 })}

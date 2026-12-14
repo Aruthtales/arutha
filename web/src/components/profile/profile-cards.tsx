@@ -15,7 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { DIMENSION_LABEL, DIMENSIONS, type Dimension, type StatHistoryEntry } from "@/lib/types";
 import { cn, formatDate, formatNumber, levelProgress } from "@/lib/utils";
-import { DIMENSION_HEX } from "./dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 import { TombolUbahProfil } from "./profil-ubah";
 import { AngkaNaik } from "../ui/angka-naik";
 import { Progress } from "../ui/progress";
@@ -335,7 +335,7 @@ export function CatatanPerkembangan({ initialHistory = [] }: { initialHistory?: 
                     <span className="flex min-w-0 items-center gap-2">
                       <span
                         className="h-2 w-2 shrink-0 rounded-[2px]"
-                        style={{ backgroundColor: DIMENSION_HEX[entri.dimension] }}
+                        style={{ backgroundColor: WARNA_DIMENSI[entri.dimension] }}
                         aria-hidden
                       />
                       <span className="truncate text-sm text-white">

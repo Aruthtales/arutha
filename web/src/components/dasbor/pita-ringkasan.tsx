@@ -96,7 +96,7 @@ export function PitaRingkasan({
   const sisa = Math.max(0, needed - into);
 
   return (
-    <section className="anim-rise overflow-hidden rounded-2xl border border-line bg-indigo-tua/50 backdrop-blur-sm">
+    <section className="anim-rise panel overflow-hidden">
       <div className="grid grid-cols-1 items-center min-[880px]:grid-cols-[auto_minmax(280px,1fr)_auto]">
         {/* Zona 1 — cincin level. */}
         <div className={ZONA_DASAR}>
@@ -186,7 +186,7 @@ export function PitaRingkasan({
               }}
             />
             <span
-              className="absolute top-[10px] left-0 h-2 rounded-[4px] bg-arcana"
+              className="absolute top-[10px] left-0 h-2 rounded-[4px] bg-arcana-kuat"
               style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
             />
 

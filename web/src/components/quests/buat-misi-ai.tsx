@@ -274,7 +274,7 @@ export function BuatMisiAI({ className, tour }: { className?: string; tour?: str
                       ? "Contoh: belajar dasar jaringan komputer sedikit-sedikit tiap hari"
                       : "Contoh: tidur lebih awal dan bangun sebelum subuh"
                   }
-                  className="mt-2 w-full resize-none rounded-xl border border-line bg-black/30 px-3 py-2.5 text-sm text-white placeholder:text-mist/60 focus:border-arcana/60 focus:outline-none"
+                  className="mt-2 w-full resize-none rounded-xl border border-line bg-void2/70 px-3 py-2.5 text-sm text-white placeholder:text-redup focus:border-arcana/60 focus:outline-none"
                 />
                 <p className="mt-1 text-right text-[10px] text-mist">{tujuan.length}/160</p>
               </div>

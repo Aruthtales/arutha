@@ -9,7 +9,7 @@ import {
   type StatHistoryEntry,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DIMENSION_HEX } from "../profile/dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 
 /**
  * Rel kanan dashboard: lima dimensi.
@@ -25,9 +25,9 @@ import { DIMENSION_HEX } from "../profile/dimension-radar";
  * pencapaian per pengguna — jadi blok itu tidak dibuat daripada diisi angka
  * karangan.
  *
- * Setiap blok memakai aturan yang sama: judul setinggi 38 px dengan garis
- * rambut di bawahnya, lalu isinya tanpa kotak tambahan. Tidak ada panel di
- * dalam panel.
+ * Bloknya duduk di panel kaca yang sama dengan blok lain di dashboard,
+ * supaya label dan bilahnya tidak melayang di atas kanvas. Judul setinggi
+ * 38 px dengan garis rambut di bawahnya, isinya tanpa kotak tambahan.
  */
 
 /** Judul blok rel — sama tinggi dengan kepala bagian di kolom utama. */
@@ -71,7 +71,7 @@ export function RelDasbor({
 
   return (
     <aside className="flex flex-col gap-5">
-      <section className="anim-rise" data-tour="dimensi">
+      <section className="anim-rise panel p-4 sm:p-5" data-tour="dimensi">
         <h2 className={JUDUL}>Lima dimensi</h2>
         <div>
           {DIMENSIONS.map((dimensi) => {
@@ -96,19 +96,19 @@ export function RelDasbor({
                   </span>
                 </div>
 
-                <div className="relative h-2 overflow-hidden rounded-full bg-white/5">
+                <div className="relative h-2 overflow-hidden rounded-full bg-white/10 ring-1 ring-line">
                   {/* Jejak skala tiap 25%: membantu membaca panjang bar tanpa angka. */}
                   {[25, 50, 75].map((posisi) => (
                     <span
                       key={posisi}
                       aria-hidden
-                      className="absolute inset-y-0 w-[3px] bg-void"
+                      className="absolute inset-y-0 w-[3px] bg-surface"
                       style={{ left: `calc(${posisi}% - 1.5px)` }}
                     />
                   ))}
                   <span
                     className="absolute inset-y-0 left-0 rounded-full opacity-90"
-                    style={{ width: `${Math.max(0, Math.min(100, nilai))}%`, background: DIMENSION_HEX[dimensi] }}
+                    style={{ width: `${Math.max(0, Math.min(100, nilai))}%`, background: WARNA_DIMENSI[dimensi] }}
                   />
                 </div>
               </div>

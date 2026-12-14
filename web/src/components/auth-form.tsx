@@ -325,7 +325,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
             <div className="-my-2 flex justify-end">
               <Link
                 href="/forgot-password"
-                className="-mr-1 inline-flex min-h-11 items-center px-1 text-xs text-[#a9abc0] transition hover:text-[#ede9de] hover:underline decoration-white/25 underline-offset-4"
+                className="-mr-1 inline-flex min-h-11 items-center px-1 text-xs text-mist transition hover:text-gading hover:underline decoration-white/25 underline-offset-4"
               >
                 Lupa kata sandi?
               </Link>
@@ -366,15 +366,15 @@ export function AuthForm({ awal }: { awal: Mode }) {
         <>
           <div className="my-3 flex items-center gap-3 sm:my-3.5">
             <span className="h-px flex-1 bg-white/10" aria-hidden />
-            <span className="text-xs text-[#7e8099]">atau</span>
+            <span className="text-xs text-redup">atau</span>
             <span className="h-px flex-1 bg-white/10" aria-hidden />
           </div>
 
           <GoogleButton onCredential={handleGoogle} teks={daftar ? "signup_with" : "continue_with"} />
           {googleLoading ? (
-            <p className="mt-2 text-center text-xs text-[#a9abc0]">Menghubungkan ke Google…</p>
+            <p className="mt-2 text-center text-xs text-mist">Menghubungkan ke Google…</p>
           ) : (
-            <p className="mt-2 text-center text-[11px] leading-relaxed text-[#7e8099]">
+            <p className="mt-2 text-center text-[11px] leading-relaxed text-redup">
               Hanya nama dan emailmu yang diterima Arutha, bukan kata sandimu.
             </p>
           )}
@@ -383,7 +383,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
 
       {/* Garis rambut memisahkan pintu masuk dari pintu masuk yang lain.
           Tetap di luar blok animasi: yang berpindah isi formnya, bukan pintunya. */}
-      <div className="mt-3 border-t border-white/10 pt-1 text-center text-sm text-[#a9abc0]">
+      <div className="mt-3 border-t border-white/10 pt-1 text-center text-sm text-mist">
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={mode}
@@ -399,7 +399,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
         <button
           type="button"
           onClick={() => pindahMode(daftar ? "login" : "register")}
-          className="inline-flex min-h-11 items-center px-1 font-semibold text-[#b7a8e8] transition hover:text-[#cfc4f2] hover:underline underline-offset-4"
+          className="inline-flex min-h-11 items-center px-1 font-semibold text-arcana-lembut transition hover:text-arcana-lembut hover:underline underline-offset-4"
         >
           {daftar ? "Masuk di sini" : "Daftar sekarang"}
         </button>

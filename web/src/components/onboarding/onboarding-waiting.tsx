@@ -156,7 +156,7 @@ export function LayarMenungguAI({
             sebelum hasil dari server benar-benar tiba. */}
         <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-surface2">
           <motion.div
-            className="h-full rounded-full bg-arcana"
+            className="h-full rounded-full bg-arcana-kuat"
             initial={{ width: "6%" }}
             animate={{ width: `${Math.min(6 + tahap * 18, 92)}%` }}
             transition={{ duration: 0.9, ease: "easeOut" }}
@@ -172,7 +172,7 @@ export function LayarMenungguAI({
                 <span
                   className={cn(
                     "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold",
-                    selesai && "border-arcana bg-arcana text-white",
+                    selesai && "border-arcana bg-arcana-kuat text-white",
                     aktif && "border-arcana bg-arcana/25 text-arcana",
                     !selesai && !aktif && "border-line bg-surface2/60 text-mist",
                   )}
@@ -203,7 +203,7 @@ export function LayarMenungguAI({
           })}
         </ol>
 
-        <p className="mt-5 text-xs text-mist/80">
+        <p className="mt-5 text-xs text-mist">
           Sudah berjalan {detik} detik. Proses ini biasanya memakan 5–20 detik dan dikerjakan
           sepenuhnya di server Arutha — bukan masalah sinyal di perangkatmu.
         </p>
@@ -221,7 +221,7 @@ export function LayarMenungguAI({
                 key={s.judul}
                 className={cn(
                   "h-1.5 rounded-full transition-all",
-                  i === slide ? "w-4 bg-arcana" : "w-1.5 bg-line",
+                  i === slide ? "w-4 bg-arcana-kuat" : "w-1.5 bg-line",
                 )}
               />
             ))}

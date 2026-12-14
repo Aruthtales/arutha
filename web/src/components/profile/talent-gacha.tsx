@@ -45,7 +45,7 @@ const NADA_LANGKA: Record<string, { lencana: string; garis: string; nama: string
   },
   epic: {
     lencana: "bg-arcana/20 text-arcana ring-arcana/45",
-    garis: "bg-arcana",
+    garis: "bg-arcana-kuat",
     nama: "text-white",
   },
   legendary: {

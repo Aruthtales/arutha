@@ -200,7 +200,7 @@ export function SettingsForm() {
             <span className="text-xs text-mist">Sisa jatah minggu ini</span>
             <span
               className={`ml-auto text-sm font-bold ${
-                jatahNamaHabis ? "text-rose-300" : "text-arcana"
+                jatahNamaHabis ? "text-bahaya" : "text-arcana"
               }`}
             >
               {sisaGantiNama} dari {kuotaNama?.maks ?? 3}

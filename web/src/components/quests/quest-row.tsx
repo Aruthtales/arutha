@@ -6,7 +6,7 @@ import { alamatGambar } from "@/lib/gambar";
 import { NATIVE } from "@/lib/platform";
 import { DIMENSION_LABEL, type Quest } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
-import { DIMENSION_HEX } from "../profile/dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 import { Button } from "../ui/button";
 
 /** Keterangan singkat status misi yang sudah tidak dikerjakan. */
@@ -48,7 +48,7 @@ export function QuestRow({
         <span
           aria-hidden
           className="h-2 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: quest.dimension ? DIMENSION_HEX[quest.dimension] : "var(--color-line)" }}
+          style={{ backgroundColor: quest.dimension ? WARNA_DIMENSI[quest.dimension] : "var(--color-line)" }}
         />
 
         <div className="min-w-[9rem] flex-1">

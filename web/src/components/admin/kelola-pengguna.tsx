@@ -440,7 +440,7 @@ function AksiBahaya({ p }: { p: PenggunaAdmin }) {
             onChange={(e) => setKonfirmasi(e.target.value)}
             placeholder={p.username}
             autoComplete="off"
-            className="h-11 w-full rounded-xl border border-line bg-void2/70 px-3 text-sm text-white placeholder:text-mist/60 transition focus:border-bahaya/60 focus:outline-none focus:ring-2 focus:ring-bahaya/25"
+            className="h-11 w-full rounded-xl border border-line bg-void2/70 px-3 text-sm text-white placeholder:text-redup transition focus:border-bahaya/60 focus:outline-none focus:ring-2 focus:ring-bahaya/25"
           />
         </label>
 

@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
       {terkirim ? (
         <div className="space-y-3">
           <KotakSuksesAuth judul="Instruksi Terkirim!">
-            Jika alamat email <span className="font-medium text-[#ede9de]">{email}</span> terdaftar,
+            Jika alamat email <span className="font-medium text-gading">{email}</span> terdaftar,
             kami telah mengirimkan tautan reset kata sandi. Periksa juga folder <em>Spam</em> bila
             belum muncul.
           </KotakSuksesAuth>

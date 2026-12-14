@@ -607,7 +607,7 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
                 }}
               >
                 <motion.div
-                  className="absolute -inset-1 rounded-[18px] shadow-[0_0_0_3px_rgba(242,200,91,0.35),0_0_36px_10px_rgba(242,200,91,0.35)]"
+                  className="absolute -inset-1 rounded-[18px] shadow-[0_0_0_3px_rgba(198,164,99,0.4),0_0_36px_10px_rgba(198,164,99,0.28)]"
                   animate={{ opacity: [0.45, 1, 0.45] }}
                   transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
                 />

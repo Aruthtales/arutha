@@ -156,7 +156,7 @@ function Kartu({ fitur }: { fitur: Fitur }) {
 
         <Link
           href={fitur.href}
-          className="inline-flex items-center gap-1.5 rounded-full bg-arcana px-4 py-2 text-[13px] font-semibold text-white transition-all hover:gap-2.5"
+          className="inline-flex items-center gap-1.5 rounded-full bg-arcana-kuat px-4 py-2 text-[13px] font-semibold text-white transition-all hover:gap-2.5"
         >
           {fitur.aksi}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -267,7 +267,7 @@ export function FiturGulir() {
                   aria-hidden
                   className={cn(
                     "h-1.5 rounded-full transition-all duration-300",
-                    i === aktif ? "w-5 bg-arcana" : "w-1.5 bg-line",
+                    i === aktif ? "w-5 bg-arcana-kuat" : "w-1.5 bg-line",
                   )}
                 />
               ))}

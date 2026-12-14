@@ -46,7 +46,7 @@ export function RentetanHari({ className }: { className?: string }) {
 
       <Button
         size="sm"
-        className={sudahKlaim ? "min-h-11" : "min-h-11 border border-arcana/35 bg-arcana/15 text-white hover:bg-arcana/25"}
+        className={sudahKlaim ? "min-h-11 text-redup" : "min-h-11 border border-arcana/35 bg-arcana/15 text-white hover:bg-arcana/25"}
         variant={sudahKlaim ? "ghost" : "primary"}
         disabled={sudahKlaim}
         loading={claim.isPending}

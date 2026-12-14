@@ -106,7 +106,7 @@ export function Angka({
   satuan,
   keterangan,
   bar,
-  barClass = "bg-arcana",
+  barClass = "bg-arcana-kuat",
   besar = false,
   className,
 }: {

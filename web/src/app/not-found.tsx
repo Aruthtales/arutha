@@ -11,7 +11,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-arcana px-6 py-3 text-sm font-semibold text-white transition hover:bg-arcana2"
+          className="mt-6 inline-block rounded-xl bg-arcana-kuat px-6 py-3 text-sm font-semibold text-white transition hover:bg-arcana2"
         >
           Kembali ke beranda
         </Link>

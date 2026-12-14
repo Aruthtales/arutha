@@ -327,7 +327,7 @@ function FormMisi({
           type="checkbox"
           checked={form.aktif}
           onChange={(e) => setForm({ ...form, aktif: e.target.checked })}
-          className="h-4 w-4 rounded border-line bg-void2 accent-[#8b5cf6]"
+          className="h-4 w-4 rounded border-line bg-void2 accent-arcana-kuat"
         />
         Tampilkan misi ini ke pengguna
       </label>

@@ -9,7 +9,7 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-arcana text-white font-semibold hover:bg-arcana2",
+    "bg-arcana-kuat text-white font-semibold hover:bg-arcana2",
   outline: "border border-line bg-surface2/60 text-white hover:border-arcana/60 hover:bg-surface2",
   ghost: "text-mist hover:bg-white/5 hover:text-white",
   danger: "border border-bahaya/40 text-bahaya hover:bg-bahaya/10",
@@ -36,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-xl transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-70",
         VARIANTS[variant],
         SIZES[size],
         className,

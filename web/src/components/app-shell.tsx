@@ -44,7 +44,7 @@ const NAV_ADMIN = [{ href: "/admin", label: "Dasbor admin", icon: ShieldCheck }]
 
 function LevelRing({ level }: { level: number }) {
   return (
-    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-arcana text-sm font-bold text-white shadow-[0_0_0_2px_rgba(242,200,91,0.35)]">
+    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-arcana-kuat text-sm font-bold text-white shadow-[0_0_0_2px_rgba(198,164,99,0.4)]">
       {level}
     </span>
   );
@@ -181,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   prefetch={true}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium transition duration-150 active:scale-95",
+                    "inline-flex h-10 shrink-0 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition duration-150 active:scale-95 xl:px-3.5",
                     active ? "bg-white/10 text-white" : "text-mist hover:bg-white/5 hover:text-white",
                   )}
                 >
@@ -202,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Mail className="h-4 w-4" />
               {belumDibaca > 0 ? (
-                <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-arcana px-1 text-[10px] font-bold text-white">
+                <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-arcana-kuat px-1 text-[10px] font-bold text-white">
                   {belumDibaca > 9 ? "9+" : belumDibaca}
                 </span>
               ) : null}
@@ -299,7 +299,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         // 44px — ambang sasaran sentuh yang nyaman untuk ibu jari.
                         "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition",
                         active
-                          ? "bg-arcana/15 text-white shadow-[inset_0_0_0_1px_rgba(139,92,246,0.35)]"
+                          ? "bg-arcana/15 text-white shadow-[inset_0_0_0_1px_rgba(148,128,220,0.4)]"
                           : "text-mist hover:bg-white/5 hover:text-white",
                       )}
                     >

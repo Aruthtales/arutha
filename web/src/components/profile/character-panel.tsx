@@ -2,7 +2,8 @@
 
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
 import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats, type StatHistoryEntry } from "@/lib/types";
-import { DIMENSION_HEX, DimensionRadar } from "./dimension-radar";
+import { DimensionRadar } from "./dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 import { StatTrendChart } from "./stat-trend-chart";
 import { AngkaNaik } from "../ui/angka-naik";
 import { BilahNaik } from "../ui/bilah-naik";
@@ -36,7 +37,7 @@ export function CharacterPanel({ initialStats }: { initialStats?: CharacterStats
         <h2 className="text-sm font-semibold text-white">Lima Dimensi</h2>
         <p className="text-xs text-mist">
           rata-rata <AngkaNaik ke={average} className="font-semibold text-white" />/100 · terkuat{" "}
-          <span className="font-semibold" style={{ color: DIMENSION_HEX[strongest] }}>
+          <span className="font-semibold" style={{ color: WARNA_DIMENSI[strongest] }}>
             {DIMENSION_LABEL[strongest]}
           </span>
         </p>
@@ -52,7 +53,7 @@ export function CharacterPanel({ initialStats }: { initialStats?: CharacterStats
               <li key={dimension} className="flex items-center gap-3">
                 <span
                   className="w-14 shrink-0 text-[11px] font-semibold"
-                  style={{ color: DIMENSION_HEX[dimension] }}
+                  style={{ color: WARNA_DIMENSI[dimension] }}
                 >
                   {DIMENSION_LABEL[dimension]}
                 </span>
@@ -65,7 +66,7 @@ export function CharacterPanel({ initialStats }: { initialStats?: CharacterStats
                   /100
                 </span>
                 <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-void2">
-                  <BilahNaik persen={value} warna={DIMENSION_HEX[dimension]} />
+                  <BilahNaik persen={value} warna={WARNA_DIMENSI[dimension]} />
                 </span>
               </li>
             );

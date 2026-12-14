@@ -23,11 +23,11 @@ import { LogoArutha } from "./logo-arutha";
 
 /** Lima dimensi dengan warna pastel landing (lihat landing.css). */
 const DIMENSI = [
-  { label: "JIWA", warna: "#a99bc9" },
-  { label: "RAGA", warna: "#8fb3a2" },
-  { label: "HARTA", warna: "#c6a463" },
-  { label: "ILMU", warna: "#8aa3bf" },
-  { label: "KARMA", warna: "#c09a8a" },
+  { label: "JIWA", warna: "var(--color-jiwa)" },
+  { label: "RAGA", warna: "var(--color-raga)" },
+  { label: "HARTA", warna: "var(--color-harta)" },
+  { label: "ILMU", warna: "var(--color-ilmu)" },
+  { label: "KARMA", warna: "var(--color-karma)" },
 ] as const;
 
 /** Acak berbenih: susunan bintang sama di tiap kunjungan, tidak melompat. */
@@ -191,7 +191,7 @@ function TarotKecil({
       }}
     >
       <div className="absolute inset-[7px] flex flex-col items-center rounded-[6px] border border-[rgba(198,164,99,.34)] px-1.5 py-2 text-center">
-        <span className="font-cormorant text-[13px] leading-none font-semibold tracking-[.18em] text-[#c6a463]">
+        <span className="font-cormorant text-[13px] leading-none font-semibold tracking-[.18em] text-aurum">
           {nomor}
         </span>
         <span className="my-1.5 h-px w-[26px] bg-[linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent)]" />
@@ -202,14 +202,14 @@ function TarotKecil({
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="my-auto h-11 w-11 text-[#cfc4e4]"
+          className="my-auto h-11 w-11 text-arcana-lembut"
           aria-hidden="true"
         >
           <path d="M32 8l5.6 15.4L54 25l-13 9.6 4.6 15.9L32 40.6 18.4 50.5 23 34.6 10 25l16.4-1.6z" />
           <circle cx="32" cy="32" r="3" />
         </svg>
         <span className="my-1.5 h-px w-[26px] bg-[linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent)]" />
-        <span className="font-cormorant text-[10.5px] leading-tight font-semibold tracking-[.09em] text-[#e6e0cf] uppercase">
+        <span className="font-cormorant text-[10.5px] leading-tight font-semibold tracking-[.09em] text-gading uppercase">
           {nama}
         </span>
       </div>
@@ -280,7 +280,7 @@ function RadarDimensi({ className = "" }: { className?: string }) {
         {sudut.map((s) => (
           <circle key={s.label} cx={s.x} cy={s.y} r="4" fill={s.warna} opacity=".9" />
         ))}
-        <circle cx="100" cy="100" r="2.5" fill="#c6a463" opacity=".85" />
+        <circle cx="100" cy="100" r="2.5" fill="var(--color-harta)" opacity=".85" />
       </svg>
     </div>
   );
@@ -304,9 +304,9 @@ function AmbientSisi() {
         {[188, 148, 108, 68].map((r) => (
           <circle key={r} cx="200" cy="200" r={r} stroke="rgba(169,155,201,.14)" strokeWidth="1" />
         ))}
-        <circle cx="200" cy="12" r="4" fill="#a99bc9" opacity=".8" />
-        <circle cx="348" cy="200" r="3" fill="#c6a463" opacity=".8" />
-        <circle cx="92" cy="200" r="3" fill="#8fb3a2" opacity=".8" />
+        <circle cx="200" cy="12" r="4" fill="var(--color-jiwa)" opacity=".8" />
+        <circle cx="348" cy="200" r="3" fill="var(--color-harta)" opacity=".8" />
+        <circle cx="92" cy="200" r="3" fill="var(--color-raga)" opacity=".8" />
       </svg>
       <svg
         aria-hidden="true"
@@ -317,8 +317,8 @@ function AmbientSisi() {
         {[188, 146, 104].map((r) => (
           <circle key={r} cx="200" cy="200" r={r} stroke="rgba(198,164,99,.13)" strokeWidth="1" />
         ))}
-        <circle cx="200" cy="54" r="3.5" fill="#c6a463" opacity=".85" />
-        <circle cx="304" cy="200" r="3" fill="#8aa3bf" opacity=".8" />
+        <circle cx="200" cy="54" r="3.5" fill="var(--color-harta)" opacity=".85" />
+        <circle cx="304" cy="200" r="3" fill="var(--color-ilmu)" opacity=".8" />
       </svg>
       <div
         aria-hidden="true"
@@ -341,9 +341,9 @@ function AmbientSisi() {
 
 /** Contoh misi harian di panel merek — ilustrasi suasana, bukan data pengguna. */
 const CONTOH_MISI = [
-  { dimensi: "JIWA", warna: "#a99bc9", misi: "Jurnal syukur 3 hal", xp: "+10 XP" },
-  { dimensi: "RAGA", warna: "#8fb3a2", misi: "Jalan kaki 20 menit", xp: "+15 XP" },
-  { dimensi: "ILMU", warna: "#8aa3bf", misi: "Baca buku 15 menit", xp: "+10 XP" },
+  { dimensi: "JIWA", warna: "var(--color-jiwa)", misi: "Jurnal syukur 3 hal", xp: "+10 XP" },
+  { dimensi: "RAGA", warna: "var(--color-raga)", misi: "Jalan kaki 20 menit", xp: "+15 XP" },
+  { dimensi: "ILMU", warna: "var(--color-ilmu)", misi: "Baca buku 15 menit", xp: "+10 XP" },
 ] as const;
 
 /** Baris merek ringkas untuk HP/tablet, di atas kartu formulir. */
@@ -352,10 +352,10 @@ function BarisMerekRingkas() {
     <div className="anim-fade mb-2.5 flex items-center gap-2.5 lg:hidden">
       <LogoArutha className="h-9" prioritas />
       <span className="min-w-0">
-        <span className="block text-[17px] leading-tight font-extrabold tracking-[.02em] text-[#ede9de]">
+        <span className="block text-[17px] leading-tight font-extrabold tracking-[.02em] text-gading">
           ARUTHA
         </span>
-        <span className="block text-[10px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
+        <span className="block text-[10px] font-semibold tracking-[.14em] text-redup uppercase">
           RPG Pengembangan Diri
         </span>
       </span>
@@ -365,23 +365,23 @@ function BarisMerekRingkas() {
 
 /** Bilah lima dimensi ilustrasi untuk layar sangat lebar — bukan data pengguna. */
 const BILAH_DIMENSI = [
-  { label: "JIWA", warna: "#a99bc9", lebar: "82%" },
-  { label: "RAGA", warna: "#8fb3a2", lebar: "62%" },
-  { label: "HARTA", warna: "#c6a463", lebar: "48%" },
-  { label: "ILMU", warna: "#8aa3bf", lebar: "74%" },
-  { label: "KARMA", warna: "#c09a8a", lebar: "58%" },
+  { label: "JIWA", warna: "var(--color-jiwa)", lebar: "82%" },
+  { label: "RAGA", warna: "var(--color-raga)", lebar: "62%" },
+  { label: "HARTA", warna: "var(--color-harta)", lebar: "48%" },
+  { label: "ILMU", warna: "var(--color-ilmu)", lebar: "74%" },
+  { label: "KARMA", warna: "var(--color-karma)", lebar: "58%" },
 ] as const;
 
 function PanelBilahDimensi() {
   return (
     <div className="hidden w-[300px] shrink-0 rounded-2xl border border-white/10 bg-white/[.04] p-5 min-[1500px]:block">
-      <p className="text-[10.5px] font-bold tracking-[.2em] text-[#c6a463] uppercase">
+      <p className="text-[10.5px] font-bold tracking-[.2em] text-aurum uppercase">
         Lima dimensi
       </p>
       <ul className="mt-3.5 space-y-3">
         {BILAH_DIMENSI.map((d) => (
           <li key={d.label} className="flex items-center gap-3 text-[11px] font-bold tracking-[.12em]">
-            <span className="w-12 shrink-0 text-[#a9abc0]">{d.label}</span>
+            <span className="w-12 shrink-0 text-mist">{d.label}</span>
             <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[.07]">
               <span
                 className="block h-full rounded-full opacity-80"
@@ -391,7 +391,7 @@ function PanelBilahDimensi() {
           </li>
         ))}
       </ul>
-      <p className="mt-3.5 border-t border-white/[.07] pt-2.5 text-xs leading-relaxed text-[#a9abc0]">
+      <p className="mt-3.5 border-t border-white/[.07] pt-2.5 text-xs leading-relaxed text-mist">
         Setiap misi menggerakkan satu dimensi.
       </p>
     </div>
@@ -403,7 +403,7 @@ function PanelContohMisi() {
   return (
     <div className="mt-auto flex items-stretch gap-5 pt-6">
       <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[.04] p-4 xl:p-5">
-        <p className="text-[10.5px] font-bold tracking-[.2em] text-[#c6a463] uppercase">
+        <p className="text-[10.5px] font-bold tracking-[.2em] text-aurum uppercase">
           Contoh misi harian
         </p>
         <ul className="mt-3 space-y-2.5">
@@ -414,15 +414,15 @@ function PanelContohMisi() {
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: m.warna }}
               />
-              <span className="min-w-0 flex-1 truncate text-[#ede9de]">{m.misi}</span>
-              <span className="shrink-0 text-[10px] font-bold tracking-[.12em] text-[#7e8099]">
+              <span className="min-w-0 flex-1 truncate text-gading">{m.misi}</span>
+              <span className="shrink-0 text-[10px] font-bold tracking-[.12em] text-redup">
                 {m.dimensi}
               </span>
-              <span className="shrink-0 text-xs font-semibold text-[#c6a463]">{m.xp}</span>
+              <span className="shrink-0 text-xs font-semibold text-aurum">{m.xp}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-3 border-t border-white/[.07] pt-2.5 text-xs leading-relaxed text-[#a9abc0]">
+        <p className="mt-3 border-t border-white/[.07] pt-2.5 text-xs leading-relaxed text-mist">
           Delapan misi kecil tiap hari, disesuaikan dengan ritmemu.
         </p>
       </div>
@@ -448,7 +448,7 @@ function PanelMerek() {
           <span className="block text-[19px] leading-tight font-extrabold tracking-[.02em]">
             ARUTHA
           </span>
-          <span className="block text-[10.5px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
+          <span className="block text-[10.5px] font-semibold tracking-[.14em] text-redup uppercase">
             RPG Pengembangan Diri
           </span>
         </span>
@@ -456,13 +456,13 @@ function PanelMerek() {
 
       <div className="mt-[clamp(1.25rem,3.5vh,2.5rem)] flex min-w-0 items-center gap-[clamp(1.5rem,3vw,4rem)]">
         <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold tracking-[.22em] text-[#c6a463] uppercase">
+        <p className="text-[11px] font-bold tracking-[.22em] text-aurum uppercase">
           Lima dimensi, satu perjalanan
         </p>
-        <p className="font-cormorant mt-3 max-w-[17ch] text-[clamp(2.25rem,1.1rem+2.7vw,3.85rem)] leading-[1.06] font-semibold text-[#ede9de]">
+        <p className="font-cormorant mt-3 max-w-[17ch] text-[clamp(2.25rem,1.1rem+2.7vw,3.85rem)] leading-[1.06] font-semibold text-gading">
           Hidupmu, naik level di lima dimensi sekaligus.
         </p>
-        <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-[#a9abc0] xl:text-base">
+        <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-mist xl:text-base">
           Misi harian kecil, XP yang adil, dan pendamping yang mengenal ritmemu.
           Masuk untuk melanjutkan, atau buat karakter barumu.
         </p>
@@ -470,7 +470,7 @@ function PanelMerek() {
           {DIMENSI.map((d) => (
             <li
               key={d.label}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.045] px-3 py-1.5 text-[11px] font-bold tracking-[.14em] text-[#ede9de]"
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.045] px-3 py-1.5 text-[11px] font-bold tracking-[.14em] text-gading"
             >
               <span
                 aria-hidden="true"
@@ -492,7 +492,7 @@ function PanelMerek() {
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="latar-auth font-jakarta relative min-h-dvh overflow-x-clip text-[#ede9de] [color-scheme:dark]">
+    <div className="latar-auth font-jakarta relative min-h-dvh overflow-x-clip text-gading [color-scheme:dark]">
       <LangitBintang />
       <AmbientSisi />
       {/* Bulan redup, sama seperti landing. */}
@@ -526,10 +526,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
           <div className="flex min-w-0 flex-col justify-center">
             {children}
-            <p className="mt-1 text-center text-xs text-[#a9abc0]">
+            <p className="mt-1 text-center text-xs text-mist">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center px-2 transition hover:text-[#ede9de]"
+                className="inline-flex min-h-11 items-center px-2 transition hover:text-gading"
               >
                 ← Kembali ke beranda
               </Link>

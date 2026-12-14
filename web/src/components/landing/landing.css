@@ -4,11 +4,11 @@
    Plus Jakarta Sans). Kartu tarot murni CSS/SVG, nama Inggris. */
 .arutha-landing{
     --bg:#0b0d1c; --bg2:#12142b;
-    --ink:#ede9de; --muted:#a9abc0; --faint:#7e8099;
-    --gold:#c6a463; --violet:#6a5bb5;
+    --ink:var(--color-gading); --muted:var(--color-mist); --faint:var(--color-redup);
+    --gold:var(--color-aurum); --violet:var(--color-arcana-kuat);
     --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.075);
     --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.16);
-    --jiwa:#a99bc9; --raga:#8fb3a2; --harta:#c6a463; --ilmu:#8aa3bf; --karma:#c09a8a;
+    --jiwa:var(--color-jiwa); --raga:var(--color-raga); --harta:var(--color-harta); --ilmu:var(--color-ilmu); --karma:var(--color-karma);
     --radius:20px;
   }
 .arutha-landing *{box-sizing:border-box}

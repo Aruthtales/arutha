@@ -27,8 +27,8 @@ import { Term } from "./ui/term";
  */
 const MEDAL: Record<number, string> = {
   1: "bg-aurum text-void",
-  2: "bg-slate-300 text-void",
-  3: "bg-[#cd7f32] text-void",
+  2: "bg-perak text-void",
+  3: "bg-perunggu text-void",
 };
 
 function Avatar({ entry }: { entry: LeaderboardEntry }) {

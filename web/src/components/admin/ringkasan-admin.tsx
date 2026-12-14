@@ -38,7 +38,7 @@ export function RingkasanAdmin({
   // di bawahnya bisa dibaca sebagai satu kesatuan, bukan empat angka lepas.
   const segmen = [
     { label: "Berjalan", nilai: r.misi_berjalan, warna: "bg-ilmu" },
-    { label: "Menunggu klaim", nilai: r.misi_selesai, warna: "bg-arcana" },
+    { label: "Menunggu klaim", nilai: r.misi_selesai, warna: "bg-arcana-kuat" },
     { label: "Diklaim", nilai: r.misi_diklaim, warna: "bg-karma" },
     { label: "Terlewat", nilai: r.misi_terlewat, warna: "bg-bahaya" },
   ];

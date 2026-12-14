@@ -4,18 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   ArrowRight,
-  CalendarDays,
   ChevronDown,
   Flame,
   History,
   Layers,
   Sparkles,
   Target,
-  TrendingUp,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useSumberFoto } from "@/hooks/use-foto";
 import { useMe } from "@/hooks/use-me";
 import { useStats, useStatsHistory } from "@/hooks/use-stats";
@@ -29,8 +26,9 @@ import {
   type StatHistoryEntry,
   type TalentState,
 } from "@/lib/types";
-import { cn, formatDate, formatNumber, levelProgress } from "@/lib/utils";
-import { DimensionRadar, DIMENSION_HEX } from "./dimension-radar";
+import { cn, formatNumber, levelProgress } from "@/lib/utils";
+import { DimensionRadar } from "./dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 import { TombolUbahProfil } from "./profil-ubah";
 import { StatTrendChart } from "./stat-trend-chart";
 import { AngkaNaik } from "../ui/angka-naik";
@@ -42,10 +40,10 @@ import { Term } from "../ui/term";
 /** Nama tingkat kelangkaan bakat */
 const NAMA_LANGKA: Record<string, { label: string; badge: string }> = {
   common: { label: "Umum", badge: "bg-surface2 text-mist border-line" },
-  uncommon: { label: "Agak langka", badge: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
-  rare: { label: "Langka", badge: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
-  epic: { label: "Epik", badge: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
-  legendary: { label: "Legendaris", badge: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
+  uncommon: { label: "Agak langka", badge: "bg-raga/10 text-raga border-raga/30" },
+  rare: { label: "Langka", badge: "bg-ilmu/10 text-ilmu border-ilmu/30" },
+  epic: { label: "Epik", badge: "bg-arcana/15 text-arcana-lembut border-arcana/35" },
+  legendary: { label: "Legendaris", badge: "bg-aurum/10 text-aurum border-aurum/30" },
 };
 
 /** Tanggal kelompok riwayat, mis. "15 Okt 2026". */
@@ -198,7 +196,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
               <div className="grid h-14 w-14 place-items-center overflow-hidden rounded-2xl bg-aurum text-xl font-black text-void shadow-lg ring-2 ring-aurum/40 sm:h-18 sm:w-18 sm:text-2xl">
                 <FotoKarakter url={me.avatar_url} nama={nama} inisial={inisial} />
               </div>
-              <span className="absolute -right-1 -bottom-1 rounded-full bg-gradient-to-r from-aurum to-amber-500 px-1.5 py-0.2 text-[9px] font-black text-void shadow-md ring-2 ring-void sm:text-[10px]">
+              <span className="absolute -right-1 -bottom-1 rounded-full bg-gradient-to-r from-aurum to-aurum2 px-1.5 py-0.2 text-[9px] font-black text-void shadow-md ring-2 ring-void sm:text-[10px]">
                 Lv.{me.level}
               </span>
             </div>
@@ -291,7 +289,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
           </div>
 
           <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5 sm:p-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-500/10 text-cyan-400">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ilmu/10 text-ilmu">
               <Target className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -303,7 +301,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
           </div>
 
           <div className="flex items-center gap-2.5 rounded-xl border border-line/40 bg-white/[0.02] p-2.5 sm:p-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-400">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-aurum/10 text-aurum">
               <History className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -325,7 +323,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
             className={cn(
               "flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all active:scale-95",
               tabAktif === "status"
-                ? "bg-arcana text-white shadow-sm"
+                ? "bg-arcana-kuat text-white shadow-sm"
                 : "text-mist hover:bg-white/5 hover:text-white",
             )}
           >
@@ -339,7 +337,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
             className={cn(
               "flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all active:scale-95",
               tabAktif === "riwayat"
-                ? "bg-arcana text-white shadow-sm"
+                ? "bg-arcana-kuat text-white shadow-sm"
                 : "text-mist hover:bg-white/5 hover:text-white",
             )}
           >
@@ -368,7 +366,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
                 {rataRata !== null && terkuat ? (
                   <p className="text-xs text-mist">
                     Rata-rata <span className="font-semibold text-white">{rataRata}/100</span> · Terkuat:{" "}
-                    <span className="font-semibold" style={{ color: DIMENSION_HEX[terkuat] }}>
+                    <span className="font-semibold" style={{ color: WARNA_DIMENSI[terkuat] }}>
                       {DIMENSION_LABEL[terkuat]}
                     </span>
                   </p>
@@ -392,7 +390,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
                         <li key={dimension} className="flex items-center gap-3">
                           <span
                             className="w-16 shrink-0 text-xs font-semibold"
-                            style={{ color: DIMENSION_HEX[dimension] }}
+                            style={{ color: WARNA_DIMENSI[dimension] }}
                           >
                             {DIMENSION_LABEL[dimension]}
                           </span>
@@ -401,7 +399,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
                             /100
                           </span>
                           <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-void2">
-                            <BilahNaik persen={value} warna={DIMENSION_HEX[dimension]} />
+                            <BilahNaik persen={value} warna={WARNA_DIMENSI[dimension]} />
                           </span>
                         </li>
                       );
@@ -525,7 +523,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
                 {stats && terkuat ? (
                   <span className="text-xs text-mist">
                     Tertinggi:{" "}
-                    <strong className="font-semibold" style={{ color: DIMENSION_HEX[terkuat] }}>
+                    <strong className="font-semibold" style={{ color: WARNA_DIMENSI[terkuat] }}>
                       {DIMENSION_LABEL[terkuat]} ({stats[terkuat]})
                     </strong>
                   </span>
@@ -576,7 +574,7 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
                               <span className="flex min-w-0 items-center gap-2">
                                 <span
                                   className="h-2 w-2 shrink-0 rounded-[2px]"
-                                  style={{ backgroundColor: DIMENSION_HEX[entri.dimension] }}
+                                  style={{ backgroundColor: WARNA_DIMENSI[entri.dimension] }}
                                   aria-hidden
                                 />
                                 <span className="truncate text-xs sm:text-sm text-white">

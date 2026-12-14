@@ -10,7 +10,7 @@ import {
   type Dimension,
   type StatHistoryEntry,
 } from "@/lib/types";
-import { DIMENSION_HEX } from "./dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 
 /**
  * Ukuran kanvas grafik.
@@ -132,7 +132,7 @@ export function StatTrendChart({
               key={dimension}
               points={points}
               fill="none"
-              stroke={DIMENSION_HEX[dimension]}
+              stroke={WARNA_DIMENSI[dimension]}
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -142,7 +142,7 @@ export function StatTrendChart({
               key={dimension}
               points={points}
               fill="none"
-              stroke={DIMENSION_HEX[dimension]}
+              stroke={WARNA_DIMENSI[dimension]}
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -167,7 +167,7 @@ export function StatTrendChart({
             cx: xFor(lastIndex),
             cy: yFor(value),
             r: 3.5,
-            fill: DIMENSION_HEX[dimension],
+            fill: WARNA_DIMENSI[dimension],
           };
           return kurangGerak ? (
             <circle key={`${dimension}-dot`} {...bentuk} />
@@ -200,11 +200,11 @@ export function StatTrendChart({
             >
               <span
                 className="inline-block h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: DIMENSION_HEX[dimension] }}
+                style={{ backgroundColor: WARNA_DIMENSI[dimension] }}
               />
               <span>{DIMENSION_LABEL[dimension]}</span>
               {val !== null && (
-                <span className="text-[11px] font-bold" style={{ color: DIMENSION_HEX[dimension] }}>
+                <span className="text-[11px] font-bold" style={{ color: WARNA_DIMENSI[dimension] }}>
                   {val}
                 </span>
               )}

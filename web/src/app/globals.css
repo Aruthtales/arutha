@@ -4,61 +4,69 @@
    Palet "ink": kanvas gelap nyaris netral, satu aksen aksi (violet) dan satu
    warna merek (emas). */
 @theme {
-  /* Palet "ink". Kanvas nyaris netral (sedikit sejuk), permukaan naik makin
-     hangat: terang jadi isyarat kedalaman, pergeseran hue jadi isyarat kedua.
-     Chroma diturunkan 3-4x dari palet lama — inilah yang menghapus kesan
-     "ungu keruh" pada permukaan yang seharusnya paling terang. */
-  --color-void: #0a0b0e; /* kanvas   L 15,0%  C 0,006  H 262° */
-  --color-void2: #030405; /* tenggelam: jalur progres, kolom masukan */
-  --color-surface: #17161d; /* panel    L 20,5%  C 0,013  H 288° */
-  --color-surface2: #24212a; /* kartu    L 25,5%  C 0,017  H 300° */
-  /* Garis jadi rambut putih, bukan garis ungu gelap: terbaca sebagai tepi
-     cahaya, bukan sebagai kotak. */
-  --color-line: rgba(255, 255, 255, 0.075);
-  --color-mist: #c4bfeb;
-  /* Aksen AKSI — violet. Dipakai untuk semua tombol utama, tautan, keadaan
-     terpilih, dan cincin fokus. Sebelumnya peran ini dipegang emas; emas
-     dipindah karena tombol emas di atas kanvas gelap terbaca kotor. */
-  --color-arcana: #7e63d8; /* violet redup, selaras landing */
-  --color-arcana2: #6448c4;
+  /* Palet "Usulan" — satu keluarga dengan landing. Kanvas indigo #14122a
+     (bukan nyaris hitam), panel kaca matte lebih terang dari kanvas, kartu
+     satu tingkat lagi di atasnya. Kedalaman dibaca dari terang permukaan,
+     bukan dari hitam pekat, supaya mata tidak cepat lelah. Semua warna
+     antarmuka WAJIB dari token di sini; komponen tidak menulis hex sendiri. */
+  --color-void: #14122a; /* kanvas indigo landing */
+  --color-void2: #100e22; /* tenggelam: jalur progres, kolom masukan */
+  --color-surface: #1e1b3a; /* panel kaca matte */
+  --color-surface2: #272347; /* kartu di atas panel */
+  /* Garis rambut gading: terbaca sebagai tepi cahaya, bukan kotak. */
+  --color-line: rgba(237, 233, 222, 0.11);
 
-  /* Warna MEREK — emas. Hanya untuk lambang "A" (bilah atas, beranda, layar
-     masuk, footer) dan medali peringkat 1. Tidak lagi dipakai di tombol. */
-  --color-aurum: #d9b96a; /* emas kusam */
-  --color-aurum2: #c6a463;
+  /* Teks — kontras nyaman di tengah: gading untuk judul (bukan putih murni
+     yang menyilaukan di atas gelap), isi sedikit lebih redup, mist untuk
+     label sekunder, redup untuk teks paling samar yang tetap terbaca.
+     Rasio kontras terukur di atas panel #1e1b3a: gading 13,6:1, isi 11,9:1,
+     mist 8,4:1, redup 6,1:1 — semuanya di atas syarat WCAG 4,5:1. */
+  --color-white: #ede9de; /* "putih" antarmuka = gading, anti-silau */
+  --color-gading: #ede9de;
+  --color-isi: #ddd9ea;
+  --color-mist: #b6b8cc;
+  --color-redup: #9a9cb4;
 
-  /* Palet BERANDA — hanya dipakai halaman depan (`app/page.tsx`).
-     Kanvas dan permukaannya digeser ke indigo supaya halaman depan terasa
-     sebagai pintu masuk yang lebih dalam, sementara warna AKSI tetap violet
-     yang sama dengan dalam aplikasi: satu aksi, satu warna. Judul tampil
-     memakai gading (bukan putih murni) dan label kecil memakai emas redup —
-     dua-duanya hanya di beranda. */
-  --color-beranda: #0b0a16; /* kanvas beranda: indigo sangat gelap */
-  --color-indigo-tua: #14122a; /* permukaan besar: panel visual */
-  --color-indigo-royal: #4f46e5; /* aksen kuat */
-  --color-indigo-lembut: #c8c4f2; /* teks sekunder beranda */
-  --color-gading: #f4f1e9; /* judul tampil */
-  --color-aurum-lembut: #c6a463; /* label kecil (eyebrow) */
+  /* Aksen AKSI — violet. `arcana` terang untuk teks/ikon/tautan di atas
+     gelap (5,4:1 di atas panel); `arcana-kuat` untuk latar tombol utama
+     supaya teks gading di atasnya tetap 4,6:1; `arcana2` keadaan hover
+     tombol; `arcana-lembut` sorotan teks violet paling terang. */
+  --color-arcana: #9480dc;
+  --color-arcana-kuat: #6a5bb5;
+  --color-arcana2: #6553ad;
+  --color-arcana-lembut: #c9bdf2;
 
-  /* Lima dimensi — pastel kusam, satu bahasa dengan landing: chroma rendah
-     supaya kelimanya tidak saling tabrakan dan tidak terasa neon, terang
-     dijaga tetap terbaca sebagai label kecil di atas permukaan gelap. */
-  --color-jiwa: #bfa3d0; /* lavender kusam */
-  --color-raga: #93a8cc; /* biru kusam */
-  --color-harta: #82b4c4; /* sian kusam */
-  --color-ilmu: #7fb8ad; /* teal kusam */
-  --color-karma: #8fb996; /* hijau kusam */
+  /* Warna MEREK — emas redup landing. Dipakai hemat: lambang, streak, XP,
+     medali peringkat 1. Bukan oranye menyala, supaya tidak nabrak indigo. */
+  --color-aurum: #c6a463;
+  --color-aurum2: #b8945a;
+  --color-perunggu: #b98a5e; /* medali peringkat 3 */
+  --color-perak: #c9cbd6; /* medali peringkat 2 */
 
-  /* Bahaya/galat. Sebelumnya memakai warna dimensi RAGA (merah muda), jadi
-     pesan galat kebetulan berwarna benar. Begitu RAGA pindah ke busur sejuk,
-     galat akan tampil biru — makanya makna "salah" dipisahkan dari warna
-     dimensi. */
-  --color-bahaya: #d98a94; /* merah muda kusam: tetap peringatan, tidak menyala */
+  /* Palet BERANDA — kanvas halaman depan sedikit lebih dalam dari kanvas
+     aplikasi, selebihnya token yang sama persis supaya terasa satu rumah. */
+  --color-beranda: #0b0d1c;
+  --color-indigo-tua: #14122a;
+  --color-indigo-royal: #6a5bb5;
+  --color-indigo-lembut: #b6b8cc;
+  --color-aurum-lembut: #c6a463;
 
-  /* Rentetan hari (streak): oranye api. Sengaja BUKAN salah satu warna dimensi
-     maupun emas Arutha, supaya lencana rentetan tidak pernah tertukar dengan
-     dimensi atau level. */
-  --color-streak: #d99a68; /* oranye kusam */
+  /* Lima dimensi — pastel landing yang sama persis, saturasi rendah supaya
+     indigo tetap dominan; terang dijaga 5,7:1 ke atas di atas kartu supaya
+     label kecil tetap terbaca dan kelimanya tetap bisa dibedakan. */
+  --color-jiwa: #a99bc9; /* lavender kusam */
+  --color-raga: #8fb3a2; /* hijau sage kusam */
+  --color-harta: #c6a463; /* emas redup */
+  --color-ilmu: #8aa3bf; /* biru baja kusam */
+  --color-karma: #c09a8a; /* terakota kusam */
+
+  /* Bahaya/galat — merah muda kusam yang tetap terbaca (7,9:1 di panel):
+     peringatan jelas tanpa menyala. */
+  --color-bahaya: #e0a3ac;
+
+  /* Rentetan hari (streak) memakai emas redup yang sama dengan XP, bukan
+     oranye api: aksen hangat cukup satu, dipakai hemat. */
+  --color-streak: #c6a463;
 
   /* Poppins untuk seluruh antarmuka; daftar setelahnya hanya cadangan bila
      berkas font gagal dimuat. */
@@ -77,8 +85,22 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
+    /* Kanvas indigo dengan cahaya lembut dan bintang sangat halus, sama
+       seperti landing. Semuanya gradasi statis (tanpa animasi, tanpa
+       repaint) supaya navigasi tetap cepat dan mata beristirahat. */
     background-color: var(--color-void);
-    color: #ece9ff;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, rgba(237, 233, 222, 0.35) 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 9%, rgba(237, 233, 222, 0.28) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 34% 64%, rgba(198, 164, 99, 0.3) 50%, transparent 51%),
+      radial-gradient(1px 1px at 62% 42%, rgba(237, 233, 222, 0.22) 50%, transparent 51%),
+      radial-gradient(1px 1px at 90% 72%, rgba(237, 233, 222, 0.3) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 6% 86%, rgba(169, 155, 201, 0.32) 50%, transparent 51%),
+      radial-gradient(900px 520px at 85% -10%, rgba(106, 91, 181, 0.2), transparent 62%),
+      radial-gradient(760px 480px at 0% 22%, rgba(198, 164, 99, 0.07), transparent 60%),
+      linear-gradient(180deg, #171433, var(--color-void) 42%, #100e22);
+    background-attachment: fixed;
+    color: var(--color-isi);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -108,8 +130,19 @@
 /* ── Utilitas komponen ─────────────────────────────────────── */
 @layer components {
   .panel {
-    background: color-mix(in oklab, var(--color-indigo-tua) 45%, var(--color-surface));
+    /* Kaca matte: gradasi gading sangat tipis di atas indigo panel, garis
+       rambut, bayangan lembut — sama seperti `.glass` landing. Tanpa
+       backdrop-filter: latar di belakangnya sudah halus, pengaburan hanya
+       menambah lapisan kompositor per panel. */
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--color-white) 6%, var(--color-surface)),
+      var(--color-surface) 55%
+    );
     border: 1px solid var(--color-line);
+    box-shadow:
+      0 18px 44px rgba(6, 4, 18, 0.32),
+      inset 0 1px 0 rgba(237, 233, 222, 0.07);
     border-radius: var(--radius-xl2);
     /* Tanpa `backdrop-filter`: di halaman dalam (dashboard dan lainnya) latarnya
        warna rata, jadi pengaburan tidak terlihat sama sekali — hanya memakan
@@ -120,7 +153,11 @@
      garis; di sini pemisahnya cukup dari warna permukaan yang sedikit lebih
      terang daripada latar, jadi matanya beristirahat pada isi kartunya. */
   .panel-soft {
-    background: color-mix(in oklab, var(--color-indigo-tua) 35%, var(--color-surface));
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--color-white) 4%, var(--color-surface)),
+      color-mix(in oklab, var(--color-surface) 88%, var(--color-void)) 60%
+    );
     border: 1px solid color-mix(in oklab, var(--color-line) 42%, transparent);
     border-radius: var(--radius-xl2);
   }

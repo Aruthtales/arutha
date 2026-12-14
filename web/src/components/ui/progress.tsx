@@ -32,12 +32,12 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn("relative h-2.5 w-full overflow-hidden rounded-full bg-void2", className)}
+      className={cn("relative h-2.5 w-full overflow-hidden rounded-full bg-void2 ring-1 ring-line", className)}
     >
       <div
         style={{ width: `${safe}%` }}
         className={cn(
-          "relative h-full rounded-full bg-arcana transition-[width] duration-500 ease-out",
+          "relative h-full rounded-full bg-arcana-kuat transition-[width] duration-500 ease-out",
           barClassName,
         )}
       />

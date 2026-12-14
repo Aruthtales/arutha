@@ -1,20 +1,5 @@
-import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats, type Dimension } from "@/lib/types";
-
-/**
- * Warna dimensi dibaca dari token tema, bukan disalin sebagai hex.
- *
- * Sebelumnya di sini ada hex sendiri, dan HARTA sempat tertinggal di `#fbbf24`
- * (kuning) sementara `globals.css` memakai `#a3e635` (hijau limau) — satu
- * dimensi dengan dua warna berbeda di halaman yang sama. Membacanya dari token
- * membuat kejadian itu tidak mungkin terulang.
- */
-export const DIMENSION_HEX: Record<Dimension, string> = {
-  jiwa: "var(--color-jiwa)",
-  raga: "var(--color-raga)",
-  harta: "var(--color-harta)",
-  ilmu: "var(--color-ilmu)",
-  karma: "var(--color-karma)",
-};
+import { DIMENSION_LABEL, DIMENSIONS, type CharacterStats } from "@/lib/types";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 
 /**
  * Kanvas radar.
@@ -67,14 +52,14 @@ export function DimensionRadar({ stats }: { stats: CharacterStats }) {
 
       <polygon
         points={valuePoints}
-        fill="rgba(139,92,246,0.32)"
+        fill="rgba(148,128,220,0.3)"
         stroke="var(--color-arcana)"
         strokeWidth={2}
       />
 
       {DIMENSIONS.map((d, i) => {
         const [x, y] = point(i, Math.min(100, Math.max(0, stats[d])) / 100);
-        return <circle key={d} cx={x} cy={y} r={3.5} fill={DIMENSION_HEX[d]} />;
+        return <circle key={d} cx={x} cy={y} r={3.5} fill={WARNA_DIMENSI[d]} />;
       })}
 
       {DIMENSIONS.map((d, i) => {
@@ -88,7 +73,7 @@ export function DimensionRadar({ stats }: { stats: CharacterStats }) {
             dominantBaseline="middle"
             fontSize={12}
             fontWeight={700}
-            fill={DIMENSION_HEX[d]}
+            fill={WARNA_DIMENSI[d]}
           >
             {DIMENSION_LABEL[d]}
           </text>

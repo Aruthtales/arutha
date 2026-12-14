@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DIMENSION_HEX } from "@/components/profile/dimension-radar";
+import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
 import { api, ApiError } from "@/lib/api-client";
 import { gayaArketipe } from "@/lib/archetype-style";
 import {
@@ -314,7 +314,7 @@ export function OnboardingFlow({
           aria-valuemax={100}
         >
           <motion.div
-            className="h-full rounded-full bg-arcana"
+            className="h-full rounded-full bg-arcana-kuat"
             animate={{ width: `${kemajuan * 100}%` }}
             transition={TRANSISI}
           />
@@ -394,7 +394,7 @@ export function OnboardingFlow({
                     className="panel w-full p-6 text-center sm:p-8"
                     aria-live="polite"
                   >
-                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-arcana">
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-arcana-kuat">
                       <Sparkles className="h-6 w-6 text-white" aria-hidden />
                     </span>
                     <p className="mt-3 text-base font-semibold text-white">
@@ -453,7 +453,7 @@ export function OnboardingFlow({
                                   className={cn(
                                     "grid h-6 w-6 shrink-0 place-items-center rounded-lg border text-xs font-bold",
                                     terpilih
-                                      ? "border-arcana bg-arcana text-white"
+                                      ? "border-arcana bg-arcana-kuat text-white"
                                       : "border-line bg-surface2 text-mist",
                                   )}
                                   aria-hidden
@@ -659,7 +659,7 @@ export function OnboardingFlow({
                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface2">
                           <motion.div
                             className="h-full rounded-full"
-                            style={{ background: DIMENSION_HEX[dimensi] }}
+                            style={{ background: WARNA_DIMENSI[dimensi] }}
                             initial={{ width: 0 }}
                             animate={{ width: `${hasil.character[dimensi]}%` }}
                             transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}

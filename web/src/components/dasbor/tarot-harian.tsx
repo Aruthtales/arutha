@@ -439,7 +439,7 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
                   <strong
                     className={cn(
                       "mt-1 block text-[12.5px] font-medium",
-                      b ? "anim-fade text-white" : "text-mist/70",
+                      b ? "anim-fade text-white" : "text-redup",
                     )}
                   >
                     {b ? b.kartu.name : dipilih ? "Mengundi…" : "Belum dibuka"}

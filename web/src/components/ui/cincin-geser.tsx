@@ -34,7 +34,7 @@ const TURUN = 18;
 const PUTAR = 26;
 /** Skala dan opasitas menurut jarak dari kartu depan. */
 const SKALA = [1, 0.86, 0.7, 0.58];
-const OPASITAS = [1, 0.72, 0.4, 0.16];
+const OPASITAS = [1, 0.88, 0.64, 0.3]; /* kartu sisi tetap terbaca, tetap di belakang */
 /** Berapa piksel tiap kartu mundur ke belakang untuk satu tingkat jarak. */
 const MUNDUR = 54;
 

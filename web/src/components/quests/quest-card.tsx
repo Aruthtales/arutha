@@ -404,7 +404,7 @@ export function QuestCard({
                 {galat ? (
                   <p
                     role="alert"
-                    className="mt-3 rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-xs leading-relaxed text-rose-200"
+                    className="mt-3 rounded-lg border border-bahaya/40 bg-bahaya/10 px-3 py-2 text-xs leading-relaxed text-bahaya"
                   >
                     {galat}
                   </p>

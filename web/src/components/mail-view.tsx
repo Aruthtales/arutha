@@ -78,7 +78,7 @@ function BarisSurat({
               {MAIL_KIND_LABEL[surat.jenis]}
             </span>
             {belumDibaca ? (
-              <span className="h-1.5 w-1.5 rounded-full bg-arcana" aria-label="Belum dibaca" />
+              <span className="h-1.5 w-1.5 rounded-full bg-arcana-kuat" aria-label="Belum dibaca" />
             ) : null}
           </span>
           <span className="mt-0.5 block text-[11px] text-mist">
