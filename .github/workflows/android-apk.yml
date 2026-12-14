@@ -100,8 +100,8 @@ jobs:
 
           Checksum SHA-256 ada di berkas Arutha.apk.sha256.
           EOF
-          gh release delete v1.1-uji --yes --cleanup-tag || true
-          gh release create v1.1-uji Arutha.apk Arutha.apk.sha256 \
-            --title "Arutha Android v1.1-uji (APK debug uji pribadi)" \
+          gh release delete v1.2-uji --yes --cleanup-tag || true
+          gh release create v1.2-uji Arutha.apk Arutha.apk.sha256 \
+            --title "Arutha Android v1.2-uji (APK debug uji pribadi)" \
             --notes-file catatan-rilis.md \
             --prerelease
