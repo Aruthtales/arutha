@@ -368,3 +368,21 @@ func TestPoolBatasWaktuPermintaan(t *testing.T) {
 		t.Fatalf("jalur penglihatan berlarut %v, seharusnya berhenti di batas 100ms", lewat)
 	}
 }
+
+func TestKelasGalat(t *testing.T) {
+	kasus := []struct {
+		err error
+		mau string
+	}{
+		{&statusError{Provider: "x", Status: 429, Body: "rahasia"}, "429 batas laju/kuota"},
+		{&statusError{Provider: "x", Status: 401}, "401/403 kunci ditolak"},
+		{&statusError{Provider: "x", Status: 404}, "404 model tidak ditemukan"},
+		{&statusError{Provider: "x", Status: 503}, "5xx penyedia bermasalah"},
+		{nil, "jawaban kosong"},
+	}
+	for _, k := range kasus {
+		if got := kelasGalat(k.err); got != k.mau {
+			t.Errorf("kelasGalat(%v) = %q, mau %q", k.err, got, k.mau)
+		}
+	}
+}

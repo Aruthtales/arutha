@@ -35,6 +35,12 @@ type OpenAICompat struct {
 //	models   — daftar model (dicoba berurutan bila yang pertama gagal)
 //	headers  — header tambahan (mis. HTTP-Referer milik OpenRouter)
 func NewOpenAICompat(name, baseURL string, keys, models []string, headers map[string]string, timeout time.Duration) *OpenAICompat {
+	// Setiap model terkonfigurasi layak dicoba sekali: daftar cadangan yang
+	// lebih panjang dari batas percobaan lama tidak akan pernah tercapai.
+	attempts := 4
+	if len(compact(models)) > attempts {
+		attempts = len(compact(models))
+	}
 	return &OpenAICompat{
 		name:     name,
 		baseURL:  strings.TrimRight(baseURL, "/"),
@@ -42,7 +48,7 @@ func NewOpenAICompat(name, baseURL string, keys, models []string, headers map[st
 		models:   compact(models),
 		headers:  headers,
 		client:   &http.Client{Timeout: timeout},
-		attempts: 4,
+		attempts: attempts,
 	}
 }
 

@@ -2,7 +2,9 @@ package ai
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -18,9 +20,11 @@ const (
 // breaker memutus sementara penyedia yang gagal berulang kali (circuit breaker),
 // supaya permintaan berikutnya tidak menunggu penyedia yang sedang bermasalah.
 type breaker struct {
-	mu       sync.Mutex
-	fails    int
-	openTill time.Time
+	mu          sync.Mutex
+	fails       int
+	openTill    time.Time
+	lastErr     string
+	lastErrTime time.Time
 }
 
 func (b *breaker) healthy() bool {
@@ -33,22 +37,59 @@ func (b *breaker) ok() {
 	b.mu.Lock()
 	b.fails = 0
 	b.openTill = time.Time{}
+	b.lastErr = ""
+	b.lastErrTime = time.Time{}
 	b.mu.Unlock()
 }
 
-func (b *breaker) fail() {
+func (b *breaker) fail(err error) {
 	b.mu.Lock()
 	b.fails++
+	b.lastErr = kelasGalat(err)
+	b.lastErrTime = time.Now()
 	if b.fails >= breakerThreshold {
 		b.openTill = time.Now().Add(breakerCooldown)
 	}
 	b.mu.Unlock()
 }
 
-func (b *breaker) state() (fails int, healthy bool) {
+func (b *breaker) state() (fails int, healthy bool, lastErr string, lastErrTime time.Time) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.fails, time.Now().After(b.openTill)
+	return b.fails, time.Now().After(b.openTill), b.lastErr, b.lastErrTime
+}
+
+// kelasGalat merangkum penyebab kegagalan penyedia tanpa menyalin isi
+// respons atau kredensial: cukup untuk membedakan kuota, kunci, model,
+// gangguan penyedia, dan timeout dari status/log.
+func kelasGalat(err error) string {
+	if err == nil {
+		return "jawaban kosong"
+	}
+	var se *statusError
+	if errors.As(err, &se) {
+		switch {
+		case se.Status == 429:
+			return "429 batas laju/kuota"
+		case se.Status == 401 || se.Status == 403:
+			return "401/403 kunci ditolak"
+		case se.Status == 404:
+			return "404 model tidak ditemukan"
+		case se.Status >= 500:
+			return "5xx penyedia bermasalah"
+		default:
+			return "status HTTP lain"
+		}
+	}
+	msg := strings.ToLower(err.Error())
+	switch {
+	case errors.Is(err, context.DeadlineExceeded) || strings.Contains(msg, "timeout") || strings.Contains(msg, "deadline"):
+		return "timeout"
+	case strings.Contains(msg, "jawaban kosong"):
+		return "jawaban kosong"
+	default:
+		return "jaringan/lainnya"
+	}
 }
 
 // Pool adalah mesin AI Arutha: round-robin + race + rantai cadangan.
@@ -194,7 +235,7 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 				p.save(ctx, req, resp)
 				return resp, nil
 			}
-			p.breakers[idx].fail()
+			p.breakers[idx].fail(err)
 			if err != nil {
 				p.log.Warn("penyedia AI gagal", "penyedia", p.providers[idx].Name(), "galat", err)
 			}
@@ -206,11 +247,15 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 	// di log Railway tanpa menebak: penyedia apa saja yang terpasang dan
 	// berapa lama permintaan berjalan sebelum menyerah.
 	nama := make([]string, 0, len(p.providers))
-	for _, prov := range p.providers {
+	kelas := make([]string, 0, len(p.providers))
+	for i, prov := range p.providers {
 		nama = append(nama, prov.Name())
+		_, _, lastErr, _ := p.breakers[i].state()
+		kelas = append(kelas, prov.Name()+": "+lastErr)
 	}
 	p.log.Error("seluruh penyedia AI gagal, memakai jawaban cadangan",
-		"penyedia", nama, "lama", time.Since(mulai).Round(time.Millisecond).String())
+		"penyedia", nama, "kelas_galat", kelas,
+		"lama", time.Since(mulai).Round(time.Millisecond).String())
 	return p.fallback(req), nil
 }
 
@@ -293,7 +338,7 @@ func (p *Pool) race(ctx context.Context, req Request, group []int) (Response, bo
 				p.breakers[res.idx].ok()
 				return res.resp, true
 			}
-			p.breakers[res.idx].fail()
+			p.breakers[res.idx].fail(res.err)
 			if res.err != nil {
 				p.log.Warn("penyedia AI gagal", "penyedia", p.providers[res.idx].Name(), "galat", res.err)
 			}
@@ -361,19 +406,21 @@ func (p *Pool) save(ctx context.Context, req Request, resp Response) {
 
 // ProviderStatus merangkum keadaan satu penyedia AI.
 type ProviderStatus struct {
-	Name      string   `json:"name"`
-	Available bool     `json:"available"`
-	Healthy   bool     `json:"healthy"`
-	Keys      int      `json:"keys"`
-	Models    []string `json:"models"`
-	Fails     int      `json:"fails"`
+	Name        string   `json:"name"`
+	Available   bool     `json:"available"`
+	Healthy     bool     `json:"healthy"`
+	Keys        int      `json:"keys"`
+	Models      []string `json:"models"`
+	Fails       int      `json:"fails"`
+	LastError   string   `json:"lastError,omitempty"`
+	LastErrorAt string   `json:"lastErrorAt,omitempty"`
 }
 
 // Status melaporkan keadaan seluruh penyedia (dipakai endpoint /ai/status).
 func (p *Pool) Status() []ProviderStatus {
 	out := make([]ProviderStatus, 0, len(p.providers))
 	for i, prov := range p.providers {
-		fails, healthy := p.breakers[i].state()
+		fails, healthy, lastErr, lastErrTime := p.breakers[i].state()
 		models := []string{}
 		keys := 0
 		if m, ok := prov.(interface{ Models() []string }); ok {
@@ -389,7 +436,11 @@ func (p *Pool) Status() []ProviderStatus {
 			Keys:      keys,
 			Models:    models,
 			Fails:     fails,
+			LastError: lastErr,
 		})
+		if !lastErrTime.IsZero() {
+			out[len(out)-1].LastErrorAt = lastErrTime.UTC().Format(time.RFC3339)
+		}
 	}
 	return out
 }

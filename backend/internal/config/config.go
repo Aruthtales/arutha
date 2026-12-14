@@ -121,7 +121,7 @@ func Load() Config {
 			GeminiKeys:       splitCSV(os.Getenv("GEMINI_API_KEY")),
 			GeminiModels:     splitCSV(getenv("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.7-flash")),
 			OpenRouterKeys:   splitCSV(os.Getenv("OPENROUTER_API_KEY")),
-			OpenRouterModels: splitCSV(getenv("OPENROUTER_MODELS", "google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-super-120b-a12b:free,dots-studio/dots-3-note-preview:free")),
+			OpenRouterModels: splitCSV(getenv("OPENROUTER_MODELS", "google/gemma-4-31b-it:free,openrouter/free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-super-120b-a12b:free,dots-studio/dots-3-note-preview:free")),
 			GrokBaseURL:      getenv("GROK_BASE_URL", "https://api.x.ai/v1"),
 			GrokKeys:         splitCSV(os.Getenv("GROK_API_KEY")),
 			GrokModels:       splitCSV(getenv("GROK_MODELS", "grok-3-mini,grok-3")),
