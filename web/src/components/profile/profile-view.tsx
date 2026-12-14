@@ -68,7 +68,7 @@ function FotoKarakter({ url, nama, inisial }: { url?: string; nama: string; inis
   const { sumber, gagal, tandaiGagal } = useSumberFoto(url);
   return sumber && !gagal ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={sumber} alt={`Foto profil ${nama}`} className="h-full w-full object-cover" onError={tandaiGagal} />
+    <img src={sumber} alt={`Foto profil ${nama}`} width={160} height={160} loading="lazy" className="h-full w-full object-cover" onError={tandaiGagal} />
   ) : (
     <>{inisial}</>
   );

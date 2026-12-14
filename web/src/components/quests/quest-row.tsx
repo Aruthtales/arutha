@@ -106,6 +106,9 @@ export function QuestRow({
             <img
               src={alamatGambar(quest.proof_image_url)}
               alt="Gambar bukti pengerjaan"
+              width={320}
+              height={160}
+              loading="lazy"
               className="max-h-40 rounded-lg border border-line object-cover"
             />
           ) : null}

@@ -29,7 +29,6 @@ export default async function Beranda() {
   // sudah punya sesi langsung ke dalam aplikasi.
   const me = NATIVE ? null : await fetchMe();
   const mulai = me ? "/dashboard" : "/register";
-  const masuk = me ? "/dashboard" : "/login";
 
   return (
     <>
@@ -98,34 +97,8 @@ export default async function Beranda() {
           </section>
           </main>
 
-          <footer>
-            <span>© 2026 Arutha · Life RPG lima dimensi</span>
-            <span>
-              <a href="#dimensi">5 Dimensi</a>
-              <a href="#cara">Cara Kerja</a>
-              <Link prefetch={false} href={masuk}>Masuk</Link>
-            </span>
-          </footer>
         </div>
 
-        <div className="mobile-cta">
-          <Link prefetch={false} href={mulai}>
-            Mulai Bermain
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-        </div>
       </div>
       <SiteFooter />
     </>

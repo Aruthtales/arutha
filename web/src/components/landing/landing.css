@@ -263,7 +263,6 @@ html:has(.arutha-landing){scroll-behavior:smooth}
   }
 .arutha-landing .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);transition:all .25s ease;display:block}
 .arutha-landing .dots button.on i{width:20px;background:var(--gold)}
-.arutha-landing .mobile-cta{display:none}
 .js .arutha-landing .reveal{opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1)}
 .js .arutha-landing .reveal.in{opacity:1;transform:none}
 .js .arutha-landing .stagger>*{opacity:0;transform:translateY(12px) scale(.99);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*70ms)}
@@ -283,7 +282,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 }
 @media (max-width:680px){
 .arutha-landing .wrap{padding:0 20px}
-.arutha-landing{padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.arutha-landing{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .arutha-landing nav,.arutha-landing .char-card,.arutha-landing .final{
     backdrop-filter:blur(8px) saturate(112%);
     -webkit-backdrop-filter:blur(8px) saturate(112%);
@@ -387,16 +386,6 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 .arutha-landing .t-art svg{width:34px;height:34px}
 .arutha-landing .t-name{font-size:7px;letter-spacing:.05em;min-height:18px;line-height:1.2}
 .arutha-landing .moon{width:44px;height:44px;top:82px;right:16px;opacity:.35}
-.arutha-landing .mobile-cta{
-      display:block;position:fixed;left:20px;right:20px;z-index:60;
-      bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    }
-.arutha-landing .mobile-cta a{
-      display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
-      padding:15px;border-radius:15px;text-decoration:none;font-weight:800;font-size:15px;
-      background:var(--violet);color:#f2efff;
-      box-shadow:0 16px 36px rgba(40,30,100,.55),inset 0 1px 0 rgba(255,255,255,.2);
-    }
 }
 @media (prefers-reduced-motion:reduce){
 .js .arutha-landing .reveal, .js .arutha-landing .stagger>*{opacity:1;transform:none;transition:none}

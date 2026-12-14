@@ -29,14 +29,14 @@ export function SiteFooter() {
   const tahun = kunciHariJakarta(new Date()).slice(0, 4);
 
   return (
-    <footer className="border-t border-line bg-void">
-      <div className="mx-auto w-full max-w-[1216px] px-4 py-12 sm:px-8">
+    <footer className="relative z-10 border-t border-line bg-void">
+      <div className="mx-auto w-full max-w-[1216px] px-5 py-10 sm:px-8 sm:py-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-12 lg:gap-x-8">
           <div className="col-span-2 lg:col-span-6">
             <Link prefetch={false} href="/" className="inline-flex items-center gap-2.5">
-              <WordmarkArutha className="text-[19px]" />
+              <WordmarkArutha className="text-[23px]" />
             </Link>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-mist">
+            <p className="mt-3.5 max-w-sm text-[13px] leading-relaxed text-mist">
               Arutha mengubah target hidupmu menjadi misi kecil yang jelas. Kerjakan sedikit setiap
               hari, lihat lima dimensi kehidupanmu tumbuh.
             </p>
@@ -49,10 +49,10 @@ export function SiteFooter() {
             >
               Jelajahi
             </h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-2.5 space-y-1 text-sm">
               {JELAJAHI.map((t) => (
                 <li key={t.href}>
-                  <Link prefetch={false} href={t.href} className="text-mist transition hover:text-white">
+                  <Link prefetch={false} href={t.href} className="inline-flex min-h-8 items-center text-mist transition hover:text-white">
                     {t.label}
                   </Link>
                 </li>
@@ -72,10 +72,10 @@ export function SiteFooter() {
             >
               Mulai
             </h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-2.5 space-y-1 text-sm">
               {MASUK.map((t) => (
                 <li key={t.href}>
-                  <Link prefetch={false} href={t.href} className="text-mist transition hover:text-white">
+                  <Link prefetch={false} href={t.href} className="inline-flex min-h-8 items-center text-mist transition hover:text-white">
                     {t.label}
                   </Link>
                 </li>
@@ -84,7 +84,7 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-row items-center justify-between gap-3 border-t border-line pt-6 text-xs text-mist">
+        <div className="mt-9 flex flex-row items-center justify-between gap-3 border-t border-line pt-6 text-xs text-mist">
           <p>© {tahun} Arutha</p>
           <p>Dibuat oleh aruthtale</p>
         </div>

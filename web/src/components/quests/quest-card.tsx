@@ -380,6 +380,8 @@ export function QuestCard({
                       <img
                         src={pratinjau}
                         alt="Pratinjau gambar bukti"
+                        width={56}
+                        height={56}
                         className="h-14 w-14 rounded-md object-cover"
                       />
                       <span className="min-w-0 flex-1 truncate text-xs text-mist">{gambar?.name}</span>

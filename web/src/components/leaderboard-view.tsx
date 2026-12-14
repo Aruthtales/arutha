@@ -40,6 +40,9 @@ function Avatar({ entry }: { entry: LeaderboardEntry }) {
       <img
         src={sumber}
         alt=""
+        width={40}
+        height={40}
+        loading="lazy"
         className="h-10 w-10 shrink-0 rounded-full object-cover"
         referrerPolicy="no-referrer"
         onError={tandaiGagal}
