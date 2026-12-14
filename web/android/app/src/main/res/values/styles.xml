@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- Indigo kanvas Arutha: satu warna untuk splash native, latar
+         jendela, latar WebView (capacitor.config.ts) dan overlay layar
+         pembuka, supaya tidak ada kedipan warna di antaranya. -->
+    <color name="indigo_arutha">#14122a</color>
+
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
         <!-- Customize your theme here. -->
@@ -13,17 +18,27 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Latar jendela sesudah splash tetap indigo yang sama sampai
+             WebView menggambar cat pertamanya: tidak ada kilat putih/
+             hitam di antara splash dan overlay aplikasi. -->
+        <item name="android:windowBackground">@color/indigo_arutha</item>
     </style>
 
 
-    <!-- Splash native: indigo Arutha yang sama dengan kanvas web, supaya
-         perpindahan splash -> layar pembuka -> halaman pertama tidak
-         berkedip warna. Ikonnya ikon peluncur aplikasi. -->
+    <!-- SATU layar pembuka: splash native ini hanya bidang indigo polos
+         (ikonnya drawable polos sewarna, bukan ikon peluncur), dan
+         overlay aplikasi (pembuka-arutha.tsx) muncul memudar di atas
+         bidang indigo yang sama persis. Pengguna melihat satu layar
+         pembuka yang terbentuk lalu hilang saat halaman pertama siap —
+         bukan splash berikon yang berganti ke layar pembuka kedua.
+         windowBackground juga polos indigo (bukan @drawable/splash
+         bawaan Capacitor yang nyaris hitam #0a0b0e) supaya Android
+         versi lama pun tidak berkedip warna. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#14122a</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
-        <item name="windowSplashScreenIconBackgroundColor">#14122a</item>
+        <item name="windowSplashScreenBackground">@color/indigo_arutha</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_polos</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/indigo_arutha</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
-        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:windowBackground">@color/indigo_arutha</item>
     </style>
 </resources>

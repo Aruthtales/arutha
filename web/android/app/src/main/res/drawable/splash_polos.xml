@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Splash native Arutha sengaja POLOS indigo, tanpa ikon/wordmark sendiri.
+
+  Alasannya: layar pembuka hanya boleh ada SATU. Splash native Android
+  (yang tampil sebelum WebView sempat menggambar) adalah bidang indigo
+  #14122a yang sama persis dengan latar overlay aplikasi
+  (web/src/components/pembuka-arutha.tsx), lalu logo + wordmark overlay
+  muncul memudar di atas bidang yang sama — pengguna melihat satu layar
+  pembuka yang terbentuk, bukan splash berikon yang berganti ke layar
+  pembuka kedua. Karena itu ikon splash dan latar jendela sama-sama
+  memakai drawable polos ini: tidak ada gambar yang "selesai" lalu
+  digantikan gambar lain, dan tidak ada kedipan warna.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#14122a"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>

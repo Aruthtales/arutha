@@ -4,25 +4,28 @@ import { useEffect, useState, type ComponentType } from "react";
 import { NATIVE } from "@/lib/platform";
 
 /**
- * Pengantar ke dashboard khusus Android, dimuat malas.
+ * Gerbang awal khusus Android di `/`, dimuat malas.
  *
- * Di web komponen ini tidak pernah dirender dan chunk-nya (framer-motion,
- * React Query, klien API lewat `native-gate`) tidak ikut terunduh di
+ * Di aplikasi, `/` bukan landing: gerbang ini memeriksa sesi di balik
+ * layar pembuka tunggal lalu mengantar langsung ke dasbor (ada sesi) atau
+ * halaman masuk (tidak ada sesi). Landing hanya untuk web.
+ *
+ * Di web komponen ini tidak pernah menjalankan apa pun dan chunk-nya
+ * (React Query, klien API lewat `native-gate`) tidak ikut terunduh di
  * landing — impor manual di dalam efek, bukan next/dynamic, supaya tidak
- * ada preload chunk yang tidak dipakai. Di Android ia dimuat seperti biasa
- * dan mengantar pengguna yang sudah punya sesi langsung ke aplikasi.
+ * ada preload chunk yang tidak dipakai.
  */
 export function NativeRedirect() {
-  const [Arahkan, setArahkan] = useState<ComponentType | null>(null);
+  const [Gerbang, setGerbang] = useState<ComponentType | null>(null);
   useEffect(() => {
     if (!NATIVE) return;
     let hidup = true;
     import("@/components/native-gate").then((m) => {
-      if (hidup) setArahkan(() => m.ArahkanKeDashboard);
+      if (hidup) setGerbang(() => m.GerbangAwalNative);
     });
     return () => {
       hidup = false;
     };
   }, []);
-  return Arahkan ? <Arahkan /> : null;
+  return Gerbang ? <Gerbang /> : null;
 }

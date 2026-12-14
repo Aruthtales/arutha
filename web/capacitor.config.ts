@@ -11,8 +11,10 @@ const config: CapacitorConfig = {
   appId: "id.arutha.app",
   appName: "Arutha",
   webDir: "out",
-  // Latar WebView indigo Arutha, bukan putih: tidak ada kedipan terang
-  // antara splash native, layar pembuka, dan halaman pertama.
+  // Latar WebView indigo Arutha yang sama persis dengan splash native
+  // (bidang polos, tanpa ikon) dan overlay layar pembuka aplikasi:
+  // ketiganya satu bidang #14122a, jadi pengguna hanya melihat SATU layar
+  // pembuka tanpa kedipan warna di antaranya.
   backgroundColor: "#14122a",
   android: {
     // API produksi sudah HTTPS, jadi mixed content tidak diperlukan dan

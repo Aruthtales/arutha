@@ -11,9 +11,11 @@ import (
 )
 
 // minKataBukti adalah jumlah kata paling sedikit pada catatan bukti. Enam kata
-// cukup untuk satu kalimat nyata yang ringkas ("push up 20 kali, dada pegal"),
-// sedangkan "ok", "sudah", atau "beres" tidak pernah bisa. Panjang saja bukan
-// penjaga utama — rincian konkret di bawah yang menentukan.
+// hanya cukup bila padat rincian konkret ("push up 20 kali, dada pegal");
+// catatan di bawah delapan kata yang rincian/ isinya tipis tetap ditolak
+// (lihat aturan catatan sangat pendek di analisisBukti), dan "ok", "sudah",
+// atau "beres" tidak pernah bisa. Panjang saja bukan penjaga utama — rincian
+// konkret di bawah yang menentukan.
 const minKataBukti = 6
 
 // hasilAnalisisBukti adalah penilaian catatan bukti TANPA AI.
@@ -22,13 +24,18 @@ const minKataBukti = 6
 //     menyalin misi, memuat rincian konkret). Yang tidak lolos ditolak
 //     seketika dengan pesan yang menyebut apa yang kurang.
 //   - kuat: catatan lolos DAN jelas nyambung dengan misi (menyebut kata isi
-//     misi) DAN memuat minimal dua jenis rincian konkret. Bukti teks sekuat
-//     ini tidak perlu menunggu AI: model bahasa pun hanya membaca teks yang
-//     sama, jadi penilaiannya tidak menambah bukti apa pun — hanya menambah
-//     waktu tunggu. Bukti berfoto tidak pernah masuk jalur ini, karena foto
-//     harus benar-benar dilihat model penglihat.
-//   - kaitanMisi dan jumlahRincian dipakai memutuskan nasib bukti yang
-//     penilai AI-nya tidak terjangkau (lihat periksaBukti).
+//     misi) DAN rinci — minimal dua jenis rincian konkret pada catatan
+//     sepuluh kata ke atas, atau tiga jenis rincian plus empat kata isi pada
+//     catatan pendek yang padat. Bukti teks sekuat ini tidak perlu menunggu
+//     AI: model bahasa pun hanya membaca teks yang sama, jadi penilaiannya
+//     tidak menambah bukti apa pun — hanya menambah waktu tunggu. Bukti
+//     berfoto tidak pernah masuk jalur ini, karena foto harus benar-benar
+//     dilihat model penglihat. Bukti yang lolos tetapi TIDAK kuat adalah
+//     bukti lemah: ia wajib dinilai AI, dan bila AI tidak terjangkau ia
+//     ditolak sementara — tidak pernah diterima dulu (lihat periksaBukti).
+//   - kaitanMisi dan jumlahRincian mencatat dasar penilaian lokal itu untuk
+//     pengujian dan pencatatan; keduanya tidak lagi dipakai meloloskan bukti
+//     saat AI mati.
 type hasilAnalisisBukti struct {
 	lolos         bool
 	pesan         string
@@ -49,7 +56,11 @@ type hasilAnalisisBukti struct {
 //  3. catatan tempelan yang isinya hanya salinan judul/deskripsi misi;
 //  4. klaim generik tanpa rincian konkret ("sudah selesai dengan baik") —
 //     catatan harus menyebut minimal satu rincian nyata: jumlah/durasi,
-//     waktu, tempat/orang/benda, atau hasil/rasa yang dialami.
+//     waktu, tempat/orang/benda, atau hasil/rasa yang dialami;
+//  5. janji masa depan ("nanti saya tidur jam sepuluh") — rencana mengerjakan
+//     bukan bukti sudah mengerjakan;
+//  6. catatan sangat pendek yang isinya tipis, walau menyebut kata misi dan
+//     satu-dua penanda waktu/angka.
 func analisisBukti(proof, title, description string) hasilAnalisisBukti {
 	kata := pisahKata(proof)
 	if len(kata) < minKataBukti {
@@ -83,6 +94,14 @@ func analisisBukti(proof, title, description string) hasilAnalisisBukti {
 		return hasilAnalisisBukti{pesan: "Catatanmu hanya menyalin misinya. Ceritakan apa yang benar-benar kamu lakukan."}
 	}
 
+	// Janji masa depan bukan bukti: "nanti saya tidur jam ..." menceritakan
+	// rencana, bukan pengerjaan. Ditolak dengan alasan yang jelas supaya
+	// pengguna kembali sesudah benar-benar mengerjakannya, bukan mengira
+	// misinya sudah tercatat selesai.
+	if janjiMasaDepan(kata) {
+		return hasilAnalisisBukti{pesan: "Itu masih janji untuk nanti, belum bukti pengerjaan. Kerjakan dulu misinya, lalu ceritakan apa yang benar-benar sudah kamu lakukan."}
+	}
+
 	rincian := jenisRincian(kata)
 	kaitan := adaKaitanMisi(kata, title, description)
 	isi := kataIsi(kata)
@@ -94,6 +113,15 @@ func analisisBukti(proof, title, description string) hasilAnalisisBukti {
 		return hasilAnalisisBukti{pesan: "Catatanmu hanya menyalin misinya. Ceritakan apa yang benar-benar kamu lakukan, termasuk hasil atau rasanya."}
 	}
 
+	// Catatan sangat pendek hanya boleh lanjut bila padat: nyambung dengan
+	// misi dan rincian serta kata isinya cukup. Enam-tujuh kata yang isinya
+	// cuma kata misi ditambah penanda jam/angka ("tidur jam 10 malam ini")
+	// belum menceritakan pengerjaan apa pun, jadi diminta menambah rincian
+	// sekarang — bukan diteruskan ke AI dan apalagi diloloskan saat AI mati.
+	if len(kata) < 8 && !(kaitan && ((rincian >= 2 && isi >= 3) || (rincian >= 3 && isi >= 2))) {
+		return hasilAnalisisBukti{pesan: "Catatanmu terlalu pendek dan belum ada rincian konkretnya. Tambahkan apa yang kamu lakukan, berapa banyak atau berapa lama, di mana, atau apa hasil dan rasanya."}
+	}
+
 	// Klaim generik: sesudah kata pengisi dan kata pujian dibuang, hampir
 	// tidak ada isi yang tersisa, atau tidak ada satu pun rincian konkret.
 	// Kalimat seperti "saya sudah menyelesaikan misi ini dengan sangat baik"
@@ -102,8 +130,14 @@ func analisisBukti(proof, title, description string) hasilAnalisisBukti {
 		return hasilAnalisisBukti{pesan: "Catatanmu masih terlalu umum. Sebutkan rincian nyatanya: apa yang kamu lakukan, berapa lama atau berapa banyak, di mana, atau apa hasil dan rasanya."}
 	}
 
-	kuat := kaitan && rincian >= 2 && len(kata) >= 10 && isi >= 3 &&
-		len(unik)*5 >= len(kata)*3
+	// Kuat ada dua bentuk: catatan panjang yang nyambung dan rinci, atau
+	// catatan pendek yang sangat padat ("push up 20 kali dada pegal sekali":
+	// tiga jenis rincian dan empat kata isi dalam tujuh kata). Yang pendek
+	// tetapi tipis tidak masuk keduanya — itu bukti lemah yang wajib dinilai
+	// AI, bukan diloloskan lokal.
+	kuat := kaitan && len(unik)*5 >= len(kata)*3 &&
+		((rincian >= 2 && len(kata) >= 10 && isi >= 3) ||
+			(rincian >= 3 && isi >= 4))
 	return hasilAnalisisBukti{
 		lolos:         true,
 		kuat:          kuat,
@@ -117,6 +151,71 @@ func analisisBukti(proof, title, description string) hasilAnalisisBukti {
 func periksaBuktiWajar(proof, title, description string) (bool, string) {
 	h := analisisBukti(proof, title, description)
 	return h.lolos, h.pesan
+}
+
+// Penanda masa depan dan penanda sudah-dikerjakan untuk janjiMasaDepan.
+var (
+	kataMasaDepan = buatSet(`nanti besok akan bakal hendak berencana rencananya rencana
+	janji mau ingin pengen pengin`)
+	kataSudahDikerjakan = buatSet(`sudah telah tadi kemarin semalam barusan selesai
+	berhasil setelah usai kelar rampung`)
+)
+
+// janjiMasaDepan menandai catatan yang isinya rencana mengerjakan, bukan
+// cerita pengerjaan: ada penanda masa depan ("nanti", "besok", "akan",
+// "mau", ...) yang membingkai catatan dari awal, dan tidak ada satu pun
+// penanda sudah dikerjakan ("sudah", "tadi", "setelah", ...).
+//
+// Dua pengaman supaya bukti jujur tidak ikut tertolak:
+//   - penanda masa depan yang baru muncul di paruh belakang catatan adalah
+//     rencana lanjutan sesudah pengerjaan ("push up 20 kali, dada pegal,
+//     besok lanjut lagi"), bukan isi utama catatan;
+//   - penanda yang dinegasikan ("tidak akan menyerah", "mau tidak mau saya
+//     push up ...") bukan janji.
+//
+// Frasa "minggu/bulan/tahun depan" dikenali sebagai pasangan kata, karena
+// "depan" sendiri juga berarti tempat ("di depan rumah").
+func janjiMasaDepan(kata []string) bool {
+	for _, k := range kata {
+		if kataSudahDikerjakan[k] {
+			return false
+		}
+	}
+	for i := 0; i+1 < len(kata); i++ {
+		if kata[i] == "baru" && kata[i+1] == "saja" {
+			return false
+		}
+	}
+	for i, k := range kata {
+		masaDepan := kataMasaDepan[k]
+		if !masaDepan && (k == "minggu" || k == "bulan" || k == "tahun") &&
+			i+1 < len(kata) && kata[i+1] == "depan" {
+			masaDepan = true
+		}
+		// "sebentar lagi" adalah janji; "sebentar" sendiri juga berarti
+		// durasi singkat pada cerita pengerjaan, jadi tidak ditandai.
+		if !masaDepan && k == "sebentar" && i+1 < len(kata) && kata[i+1] == "lagi" {
+			masaDepan = true
+		}
+		if !masaDepan {
+			continue
+		}
+		if i > 0 {
+			switch kata[i-1] {
+			case "tidak", "nggak", "gak", "bukan", "jangan":
+				continue
+			}
+		}
+		if k == "mau" && i+1 < len(kata) && kata[i+1] == "tidak" {
+			continue
+		}
+		// Penanda di paruh belakang: rencana lanjutan, bukan janji utama.
+		if i*2 >= len(kata) {
+			return false
+		}
+		return true
+	}
+	return false
 }
 
 // pisahKata memecah teks menjadi kata (huruf/angka) berhuruf kecil.
@@ -251,7 +350,8 @@ amat terlalu cukup lumayan baik bagus hebat mantap keren seru menyenangkan asyik
 sungguh benar memang juga pun saja hanya cuma masih lagi akan ingin mau bisa dapat harus perlu
 untuk dari ke di pada dalam oleh tentang seperti agar supaya yang adalah ialah merupakan
 terasa merasa rasanya pagi siang sore malam tadi kemarin semalam barusan ya dong sih kok deh
-nih tuh loh aja gimana pokoknya intinya akhirnya awalnya mulanya`)
+nih tuh loh aja gimana pokoknya intinya akhirnya awalnya mulanya nanti besok oke okelah ok
+baiklah siap bakal hendak berencana rencananya rencana janji pengen pengin kelar rampung tuntas`)
 
 // kataIsi menghitung kata yang membawa isi: bukan kata pengisi, bukan angka
 // atau satuan semata.

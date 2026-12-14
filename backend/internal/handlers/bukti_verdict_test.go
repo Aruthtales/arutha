@@ -110,29 +110,91 @@ func TestPeriksaBuktiLemahDinilaiPenyediaTeks(t *testing.T) {
 	}
 }
 
-// AI yang menggantung tidak boleh menahan pengguna: sesudah pagar waktu
-// pendek, bukti yang nyambung dan rinci diterima berdasar aturan lokal.
-func TestPeriksaBuktiTimeoutAIDiterimaBerdasarAturan(t *testing.T) {
-	lama := batasNilaiBuktiTeks
-	batasNilaiBuktiTeks = 100 * time.Millisecond
-	defer func() { batasNilaiBuktiTeks = lama }()
-
+// Bukti pendek yang sangat padat adalah bukti kuat: selesai berdasar aturan
+// lokal tanpa memanggil AI sama sekali, jadi AI yang menggantung pun tidak
+// menahan pengguna.
+func TestPeriksaBuktiPendekPadatKuatTanpaAI(t *testing.T) {
 	menggantung := &penyediaUjiBukti{nama: "menggantung", delay: 30 * time.Second, text: "tak akan sampai"}
 	h := handlerUjiBukti(menggantung)
 
 	mulai := time.Now()
-	// Nyambung + rinci, tetapi terlalu ringkas untuk jalur kuat tanpa AI.
 	v := h.periksaBukti(context.Background(), misiPushUp(), "push up 20 kali dada pegal sekali", "")
 	lewat := time.Since(mulai)
 
 	if !v.Approved {
-		t.Fatalf("bukti rinci seharusnya diterima saat AI timeout: %+v", v)
+		t.Fatalf("bukti pendek padat seharusnya diterima: %+v", v)
 	}
 	if v.Sumber != "aturan" {
 		t.Fatalf("ingin sumber aturan, dapat %q", v.Sumber)
 	}
-	if lewat > 2*time.Second {
-		t.Fatalf("penilaian berlarut %v, seharusnya berhenti di pagar waktu pendek", lewat)
+	if menggantung.calls.Load() != 0 {
+		t.Fatalf("AI tidak boleh dipanggil untuk bukti kuat, ternyata %d kali", menggantung.calls.Load())
+	}
+	if lewat > time.Second {
+		t.Fatalf("penilaian berlarut %v, seharusnya seketika", lewat)
+	}
+}
+
+func misiTidur() dbgen.AruthaQuestLog {
+	return dbgen.AruthaQuestLog{
+		Title:       "Tidur sebelum jam sebelas",
+		Description: pgtype.Text{String: "Tidur sebelum jam sebelas malam ini.", Valid: true},
+		Type:        "daily",
+	}
+}
+
+// Kasus persis temuan Zennn: "okelah nanti saya tidur jam @0" untuk misi
+// "Tidur sebelum jam sebelas" sempat diterima +35 XP saat AI mati. Sekarang
+// janji masa depan itu ditolak aturan lokal sebelum AI dipanggil — bahkan
+// bila AI hidup dan akan meloloskannya.
+func TestPeriksaBuktiKasusScreenshotJanjiDitolak(t *testing.T) {
+	pelolos := &penyediaUjiBukti{
+		nama: "pelolos",
+		text: `{"approved":true,"image_match":true,"feedback":"Bukti diterima."}`,
+	}
+	h := handlerUjiBukti(pelolos)
+
+	v := h.periksaBukti(context.Background(), misiTidur(), "okelah nanti saya tidur jam @0", "")
+
+	if v.Approved {
+		t.Fatalf("janji masa depan tidak boleh diterima: %+v", v)
+	}
+	if v.Sumber != "aturan" || !strings.Contains(v.Feedback, "janji") {
+		t.Fatalf("ingin ditolak aturan dengan alasan janji, dapat %+v", v)
+	}
+	if pelolos.calls.Load() != 0 {
+		t.Fatalf("AI tidak boleh dipanggil untuk janji yang sudah pasti ditolak, ternyata %d kali", pelolos.calls.Load())
+	}
+}
+
+// Bukti lemah yang nyambung dan berincian tetapi belum kuat TIDAK boleh
+// diterima dulu saat AI mati/jawaban rusak/tidak ada AI: ditolak sementara,
+// XP tidak cair, pengguna diminta mencoba lagi. Inilah celah yang dulu
+// meloloskan bukti asal-asalan dengan pesan "aku terima dulu".
+func TestPeriksaBuktiAIMatiBuktiLemahDitolakSementara(t *testing.T) {
+	// Nyambung (tidur) + tiga jenis rincian (jam sepuluh, malam, kamar),
+	// tetapi pendek dan kata isinya tipis: lolos lokal, belum kuat.
+	buktiLemah := "saya tidur jam sepuluh malam di kamar"
+	if h := analisisBukti(buktiLemah, misiTidur().Title, misiTidur().Description.String); !h.lolos || h.kuat {
+		t.Fatalf("prasyarat tes: bukti harus lolos tetapi belum kuat, dapat %+v", h)
+	}
+
+	kasus := []struct {
+		nama string
+		h    *Handler
+	}{
+		{"AI mati", handlerUjiBukti(&penyediaUjiBukti{nama: "mati", err: errors.New("tidak terjangkau")})},
+		{"jawaban AI rusak", handlerUjiBukti(&penyediaUjiBukti{nama: "rusak", text: "tentu saja boleh, silakan"})},
+		{"tanpa AI", &Handler{}},
+	}
+	for _, k := range kasus {
+		v := k.h.periksaBukti(context.Background(), misiTidur(), buktiLemah, "")
+		if v.Approved {
+			t.Errorf("kasus %q: bukti lemah tidak boleh diterima saat AI tidak bisa menilai: %+v", k.nama, v)
+		}
+		if !strings.Contains(v.Feedback, "Coba lagi") || !strings.Contains(v.Feedback, "XP-nya belum cair") {
+			t.Errorf("kasus %q: pesan harus tolak sementara tanpa XP, dapat %q", k.nama, v.Feedback)
+		}
 	}
 }
 

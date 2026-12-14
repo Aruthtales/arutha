@@ -8,10 +8,10 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Naikkan bersamaan dengan VERSI_APLIKASI/KODE_VERSI_APLIKASI di
-        // web/src/lib/versi-aplikasi.ts dan tag rilis GitHub (v1.1, v1.2-uji, …)
+        // web/src/lib/versi-aplikasi.ts dan tag rilis GitHub (v1.2, v1.2-uji, …)
         // supaya pemeriksaan pembaruan di Pengaturan membandingkan angka yang sama.
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

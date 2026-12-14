@@ -410,9 +410,11 @@ type verdictBukti struct {
 //   - misi mingguan/bulanan wajib punya laporan harian yang cukup lebih dulu;
 //   - bukti teks yang kuat (nyambung + rinci) langsung selesai tanpa menunggu
 //     AI; bukti meragukan dinilai AI dengan pagar waktu pendek;
-//   - mesin AI sedang tidak bisa dihubungi → bukti teks yang nyambung dan
-//     rinci tetap selesai, bukti meragukan diminta mencoba lagi sebentar
-//     lagi. Tidak ada jalur yang menggantung puluhan detik.
+//   - mesin AI sedang tidak bisa dihubungi → bukti teks kuat sudah selesai
+//     lewat aturan lokal sebelum AI dipanggil, sedangkan bukti lemah yang
+//     belum bisa dinilai ditolak sementara dan diminta mencoba lagi; XP
+//     tidak cair untuk bukti yang belum terverifikasi. Tidak ada jalur yang
+//     menggantung puluhan detik, dan tidak ada bukti diterima-dulu.
 func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -620,12 +622,13 @@ var (
 //     penyedia ikut balapan, bukan hanya yang bisa melihat gambar) dengan
 //     pagar waktu pendek. Bukti berfoto dinilai penyedia penglihat, karena
 //     fotonya harus benar-benar dilihat.
-//  4. Bila AI tidak terjangkau atau jawabannya tidak terbaca: bukti berfoto
-//     ditolak sementara (foto tak terperiksa tidak boleh lolos), bukti teks
-//     yang nyambung dengan misi dan rinciannya cukup diterima berdasar
-//     aturan lokal, sisanya diminta mencoba lagi sebentar lagi. Tidak ada
-//     jalur yang menggantung, dan tidak ada jawaban rusak yang otomatis
-//     meloloskan bukti.
+//  4. Bila AI tidak terjangkau atau jawabannya tidak terbaca, bukti yang
+//     sampai ke sini ditolak sementara dan diminta mencoba lagi — berfoto
+//     maupun teks lemah. Bukti teks kuat tidak pernah sampai ke sini karena
+//     sudah diterima aturan lokal di langkah 2, jadi tidak ada lagi alasan
+//     menerima-dulu bukti yang belum terverifikasi: gangguan AI tidak boleh
+//     mencairkan XP. Tidak ada jalur yang menggantung, dan tidak ada jawaban
+//     rusak yang otomatis meloloskan bukti.
 func (h *Handler) periksaBukti(ctx context.Context, quest dbgen.AruthaQuestLog, proof, gambar string) verdictBukti {
 	mulai := time.Now()
 	analisis := analisisBukti(proof, quest.Title, quest.Description.String)
@@ -668,8 +671,11 @@ func (h *Handler) periksaBukti(ctx context.Context, quest dbgen.AruthaQuestLog, 
 		MaxTokens:   160,
 		Temperature: 0.2,
 		JSON:        true,
-		Fallback:    `{"approved":true,"image_match":true,"feedback":"Bukti diterima. Kerja bagus!"}`,
-		BatasWaktu:  batas,
+		// Teks cadangan saat semua penyedia gagal harus menolak, bukan
+		// menerima: jawaban cadangan tidak pernah boleh mencairkan XP, bahkan
+		// bila penanda Fallback-nya entah bagaimana hilang di tengah jalan.
+		Fallback:   `{"approved":false,"image_match":false,"feedback":"Penilai buktinya lagi nggak bisa dipanggil. Coba lagi sebentar lagi, ya."}`,
+		BatasWaktu: batas,
 	}
 
 	if adaFoto {
@@ -732,23 +738,13 @@ func (h *Handler) periksaBukti(ctx context.Context, quest dbgen.AruthaQuestLog, 
 				Sumber:   "aturan",
 			})
 		}
-		if analisis.kaitanMisi && analisis.jumlahRincian >= 2 {
-			// Gangguan layanan kami tidak boleh menghambat bukti yang secara
-			// lokal sudah nyambung dan rinci — tetapi pesannya jujur menyebut
-			// penilai otomatisnya tidak terjangkau.
-			return selesai(verdictBukti{
-				Approved: true,
-				Feedback: "Bukti tersimpan. Penilai otomatisnya lagi nggak bisa dipanggil, jadi buktimu aku terima dulu.",
-				Provider: "aturan",
-				Sumber:   "aturan",
-			})
-		}
-		// Bukti meragukan yang belum bisa dipastikan: misi tetap berjalan dan
-		// pengguna diminta mencoba lagi, bukan dituduh berbohong dan bukan
-		// pula diloloskan begitu saja.
+		// Bukti teks lemah yang belum bisa dipastikan karena AI mati: misi
+		// tetap berjalan, XP tidak cair, dan pengguna diminta mencoba lagi —
+		// bukan dituduh berbohong dan bukan pula diterima dulu. Bukti yang
+		// secara lokal sudah kuat tidak pernah sampai ke cabang ini.
 		return selesai(verdictBukti{
 			Approved: false,
-			Feedback: "Penilai buktinya lagi nggak bisa dipanggil, jadi catatanmu belum bisa kupastikan nyambung sama misinya. Coba lagi sebentar lagi, ya.",
+			Feedback: "Penilai buktinya lagi nggak bisa dipanggil, jadi catatanmu belum bisa kupastikan nyambung sama misinya dan XP-nya belum cair. Coba lagi sebentar lagi, ya.",
 			Provider: "aturan",
 			Sumber:   "aturan",
 		})

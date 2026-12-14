@@ -33,15 +33,27 @@ import "@/components/landing/landing.css";
  * SiteFooter, dan tautan navigasi.
  */
 export default async function Beranda() {
-  // Di Android tidak ada render server: halaman ini selalu tampil sebagai
-  // halaman perkenalan, lalu `ArahkanKeDashboard` memindahkan pengguna yang
-  // sudah punya sesi langsung ke dalam aplikasi.
-  const me = NATIVE ? null : await fetchMe();
+  // Aplikasi Android TIDAK memakai landing sebagai alur buka aplikasi:
+  // `/` di sana hanya gerbang awal di balik layar pembuka tunggal — ada
+  // sesi langsung dasbor, tidak ada sesi langsung halaman masuk, tanpa
+  // mampir landing. Markup landing di bawah tidak dirender sama sekali
+  // pada build native. Di web landing tampil seperti biasa.
+  if (NATIVE) {
+    return (
+      <>
+        <NativeRedirect />
+        {/* Bidang indigo polos di bawah overlay pembuka, sewarna splash
+            native: apa pun yang terjadi tidak ada kilat warna lain. */}
+        <div aria-hidden className="min-h-dvh" style={{ backgroundColor: "#14122a" }} />
+      </>
+    );
+  }
+
+  const me = await fetchMe();
   const mulai = me ? "/dashboard" : "/register";
 
   return (
     <>
-      <NativeRedirect />
       <LandingScroll />
       <div className={`arutha-landing ${kelasFontLanding}`}>
         <LandingBackground />

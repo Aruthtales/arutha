@@ -309,7 +309,8 @@ TOLAK (approved=false) bila catatan:
 2. asal-asalan: huruf acak, kata/frasa diulang, satu-dua kata tanpa isi;
 3. menyalin judul/deskripsi misi, termasuk salinan yang diberi bantalan seperti "sudah selesai tadi pagi";
 4. klaim generik yang bisa ditempel ke misi apa pun ("sudah selesai dengan baik", "sangat seru dan menyenangkan") tanpa rincian nyata: apa yang dilakukan, berapa lama/banyak, di mana, bersama siapa, atau hasil/rasa yang dialami;
-5. terdengar mengarang: hanya mengulang kata kunci misi atau kalimat promosi tanpa detail yang bisa diperiksa.
+5. terdengar mengarang: hanya mengulang kata kunci misi atau kalimat promosi tanpa detail yang bisa diperiksa;
+6. janji atau rencana masa depan ("nanti saya tidur jam sepuluh", "besok akan saya kerjakan") atau catatan sangat pendek tanpa rincian konkret — rencana mengerjakan bukan bukti sudah mengerjakan. Rencana lanjutan di akhir catatan yang sudah menceritakan pengerjaan ("push up 20 kali, dada pegal, besok lanjut lagi") bukan alasan menolak.
 TOLAK juga bila foto jelas tidak berkaitan dengan misi (hewan peliharaan, meme, tangkapan layar, pemandangan, benda yang tidak dipakai): setel "image_match": false.
 LULUSKAN (approved=true) bila catatan menyebut tindakan nyata yang sejalan dengan misi plus minimal satu rincian konkret, dan foto (bila ada) masuk akal. Rasa sesudah mengerjakan adalah rincian konkret, mis. untuk misi push-up: "setelah push up dada dan tangan saya terasa sakit" LULUS. Salah ketik dan bahasa sehari-hari bukan alasan menolak.
 "feedback" maksimal 200 huruf, bahasa Indonesia sehari-hari, satu kalimat, hangat tapi konkret, sebut apa yang kurang. Tanpa emoji, tanpa tanda pisah panjang, tanpa tanda seru.

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -164,6 +165,108 @@ func TestAnalisisBuktiLolosTetapiBelumKuat(t *testing.T) {
 		if h.kuat {
 			t.Errorf("kasus %q seharusnya belum kuat (perlu AI): %+v", k.nama, h)
 		}
+	}
+}
+
+// Kasus temuan Zennn: misi "Tidur sebelum jam sebelas" dengan catatan persis
+// "okelah nanti saya tidur jam @0" sempat diterima +35 XP saat penilai AI
+// mati. Itu janji masa depan yang sangat pendek — harus ditolak lokal dengan
+// alasan yang jelas, sebelum AI dipanggil sama sekali.
+func TestAnalisisBuktiJanjiMasaDepanDitolak(t *testing.T) {
+	kasus := []struct {
+		nama      string
+		judul     string
+		deskripsi string
+		bukti     string
+	}{
+		{"kasus persis screenshot", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"okelah nanti saya tidur jam @0"},
+		{"nanti malam", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"nanti malam saya tidur jam sepuluh di kamar"},
+		{"akan", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"saya akan tidur jam sepuluh malam ini di kamar"},
+		{"besok push up", "Dua puluh push-up", "Dua puluh push-up hari ini.",
+			"besok saya push up dua puluh kali di lapangan"},
+		{"mau", "Dua puluh push-up", "Dua puluh push-up hari ini.",
+			"saya mau push up dua puluh kali di kamar nanti"},
+		{"sebentar lagi", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"sebentar lagi saya tidur jam sepuluh malam ini"},
+		{"minggu depan", "Jalan cepat 20 menit", "Jalan cepat keliling kompleks.",
+			"minggu depan saya jalan cepat keliling kompleks bersama adik"},
+	}
+
+	for _, k := range kasus {
+		h := analisisBukti(k.bukti, k.judul, k.deskripsi)
+		if h.lolos {
+			t.Errorf("kasus %q seharusnya DITOLAK sebagai janji, tetapi lolos: %q", k.nama, k.bukti)
+		}
+		if !strings.Contains(h.pesan, "janji") {
+			t.Errorf("kasus %q: pesan harus menyebut janji, dapat %q", k.nama, h.pesan)
+		}
+	}
+}
+
+// Rencana lanjutan di ekor catatan dan janji yang disertai cerita pengerjaan
+// bukan janji kosong: bukti jujur seperti ini tetap lolos.
+func TestAnalisisBuktiRencanaLanjutanTetapLolos(t *testing.T) {
+	kasus := []struct {
+		nama      string
+		judul     string
+		deskripsi string
+		bukti     string
+	}{
+		{"besok lanjut lagi", "Dua puluh push-up", "Dua puluh push-up hari ini.",
+			"push up 20 kali dada pegal besok lanjut lagi"},
+		{"sudah tidur, besok lebih awal", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"tadi malam saya tidur jam sepuluh di kamar, besok mau lebih awal lagi"},
+		{"tidak akan menyerah", "Dua puluh push-up", "Dua puluh push-up hari ini.",
+			"saya tidak akan menyerah, push up 20 kali dada dan tangan pegal"},
+	}
+
+	for _, k := range kasus {
+		if h := analisisBukti(k.bukti, k.judul, k.deskripsi); !h.lolos {
+			t.Errorf("kasus %q seharusnya LOLOS, ditolak (%s): %q", k.nama, h.pesan, k.bukti)
+		}
+	}
+}
+
+// Catatan sangat pendek yang isinya tipis ditolak walau menyebut kata misi
+// dan penanda jam; yang pendek tetapi padat rincian tetap lolos, dan yang
+// sangat padat langsung kuat tanpa menunggu AI.
+func TestAnalisisBuktiSangatPendek(t *testing.T) {
+	ditolak := []struct {
+		nama      string
+		judul     string
+		deskripsi string
+		bukti     string
+	}{
+		{"klaim tidur pendek", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"saya sudah tidur tadi malam ini"},
+		{"kata misi plus jam", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.",
+			"tidur jam 10 malam ini saja"},
+		{"klaim push up pendek", "Dua puluh push-up", "Dua puluh push-up hari ini.",
+			"push up sudah selesai tadi pagi"},
+	}
+	for _, k := range ditolak {
+		if h := analisisBukti(k.bukti, k.judul, k.deskripsi); h.lolos {
+			t.Errorf("kasus %q seharusnya DITOLAK, tetapi lolos: %q", k.nama, k.bukti)
+		}
+	}
+
+	// Pendek, padat, nyambung: kuat, selesai lokal tanpa AI.
+	h := analisisBukti("push up 20 kali dada pegal sekali", "Dua puluh push-up", "Dua puluh push-up hari ini.")
+	if !h.lolos || !h.kuat {
+		t.Errorf("bukti pendek padat seharusnya lolos dan kuat: %+v", h)
+	}
+
+	// Pendek dengan rincian cukup untuk diteruskan ke AI, tetapi belum kuat:
+	// nasibnya ditentukan AI, dan saat AI mati ia ditolak sementara.
+	h = analisisBukti("tidur jam 10 semalam di kamar", "Tidur sebelum jam sebelas", "Tidur sebelum jam sebelas malam ini.")
+	if !h.lolos {
+		t.Errorf("bukti pendek berincian seharusnya lolos ke AI, ditolak: %s", h.pesan)
+	}
+	if h.kuat {
+		t.Errorf("bukti pendek tipis tidak boleh kuat: %+v", h)
 	}
 }
 
