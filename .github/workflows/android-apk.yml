@@ -1,0 +1,87 @@
+name: Android APK (uji pribadi)
+
+# Jalan manual, atau saat berkas workflow ini sendiri berubah di main.
+# Membangun APK debug uji dan menerbitkannya sebagai pra-rilis GitHub.
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/android-apk.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-uji
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build APK debug + pra-rilis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      # Capacitor 7 / AGP 8.7.2 butuh JDK 17.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Pasang Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install dependensi web
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      # build-native.mjs default ke API Railway produksi.
+      # Client ID Google ini publik, sama seperti yang tertanam di web live.
+      - name: Build web native + sync Capacitor
+        working-directory: web
+        env:
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: 963333299098-mdaphmj4emcmftek4a965l9n7cpbnq9n.apps.googleusercontent.com
+        run: pnpm android:sync
+
+      - name: Build APK debug
+        working-directory: web/android
+        run: ./gradlew assembleDebug
+
+      - name: Siapkan berkas rilis + checksum
+        run: |
+          cp web/android/app/build/outputs/apk/debug/app-debug.apk Arutha.apk
+          sha256sum Arutha.apk | tee Arutha.apk.sha256
+          ls -lh Arutha.apk
+
+      - name: Terbitkan pra-rilis uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > catatan-rilis.md <<'EOF'
+          APK debug Arutha untuk uji pribadi di HP Android. Bukan rilis stabil dan belum ditandatangani rilis.
+
+          Cara pasang: unduh Arutha.apk, buka di HP, izinkan instal dari berkas ini bila diminta, lalu pasang.
+
+          Yang perlu diuji: daftar/masuk email, login Google, dashboard, misi dan kirim bukti foto, Pendamping, Codex, ganti foto profil, tombol back Android.
+
+          Keterbatasan: login Google native mungkin gagal sampai SHA-1 keystore debug didaftarkan; backend Railway tidur saat idle sehingga permintaan pertama bisa lambat; push notification belum tersambung FCM.
+
+          Checksum SHA-256 ada di berkas Arutha.apk.sha256.
+          EOF
+          gh release delete v0.1.0-uji --yes --cleanup-tag || true
+          gh release create v0.1.0-uji Arutha.apk Arutha.apk.sha256 \
+            --title "Arutha Android v0.1.0-uji (APK debug uji pribadi)" \
+            --notes-file catatan-rilis.md \
+            --prerelease
