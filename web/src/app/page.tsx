@@ -7,6 +7,7 @@ import {
   QuestSection,
   StepsSection,
 } from "@/components/landing/landing-sections";
+import { LandingNav, LandingScroll, WordmarkHero } from "@/components/landing/landing-chrome";
 import { LogoArutha } from "@/components/logo-arutha";
 import { kelasFontLanding } from "@/lib/fonts";
 import { NativeRedirect } from "@/components/landing/native-redirect";
@@ -33,31 +34,16 @@ export default async function Beranda() {
   return (
     <>
       <NativeRedirect />
+      <LandingScroll />
       <div className={`arutha-landing ${kelasFontLanding}`}>
         <LandingBackground />
         <div className="wrap">
-          <nav className="glass" aria-label="Utama">
-            <Link prefetch={false} className="brand" href="#atas">
-              <LogoArutha className="h-[38px]" alt="Arutha" />
-              <span>
-                <b>Arutha</b>
-                <small>Life RPG</small>
-              </span>
-            </Link>
-            <div className="nav-links">
-              <a href="#dimensi">5 Dimensi</a>
-              <a href="#cara">Cara Kerja</a>
-              <a href="#quest">Quest Harian</a>
-              <Link prefetch={false} href="/codex">Codex</Link>
-            </div>
-            <Link prefetch={false} className="btn btn-primary btn-sm" href={mulai} style={{ marginLeft: "auto" }}>
-              Mulai Bermain
-            </Link>
-          </nav>
+          <LandingNav mulai={mulai} />
 
           <main>
           <header className="hero" id="atas">
             <div className="hero-copy reveal in">
+              <WordmarkHero />
               <h1>
                 Hidupmu, naik level di <em>lima dimensi</em> sekaligus.
               </h1>

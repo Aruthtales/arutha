@@ -230,6 +230,7 @@ export function LandingBackground() {
     let frameTerakhir = 0;
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
+      if (document.hidden) return;
       if (t - frameTerakhir < 50) return;
       frameTerakhir = t;
       progSmooth += (scrollProg - progSmooth) * 0.07;

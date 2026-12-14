@@ -37,7 +37,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
     position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
   }
-.arutha-landing #tarotLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.arutha-landing #tarotLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
 .arutha-landing .tarot{
     position:absolute;top:0;width:88px;height:151px;border-radius:10px;
     background:
@@ -264,9 +264,9 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 .arutha-landing .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);transition:all .25s ease;display:block}
 .arutha-landing .dots button.on i{width:20px;background:var(--gold)}
 .arutha-landing .mobile-cta{display:none}
-.js .arutha-landing .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
+.js .arutha-landing .reveal{opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1)}
 .js .arutha-landing .reveal.in{opacity:1;transform:none}
-.js .arutha-landing .stagger>*{opacity:0;transform:translateY(18px) scale(.985);transition:opacity .65s ease,transform .65s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*80ms)}
+.js .arutha-landing .stagger>*{opacity:0;transform:translateY(12px) scale(.99);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*70ms)}
 .js .arutha-landing .stagger.in>*{opacity:1;transform:none}
 .js .arutha-landing .bar i{width:0 !important}
 .js .arutha-landing .in .bar i, .js .arutha-landing .bar.in i{width:var(--w) !important;transition-delay:calc(var(--i,0)*80ms + 150ms)}
@@ -420,3 +420,41 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 .arutha-landing .scroll-hint{display:none}
 .arutha-landing .snap-point{display:none}
 }
+/* Wordmark A + RUTHA dan perpindahan docked-nya.
+   Tanpa JS wordmark navbar tampil biasa; dengan JS ia bersembunyi selama
+   wordmark hero masih terlihat, lalu muncul dengan overshoot sangat halus
+   saat hero terlewati. Animasi hanya opacity/transform. */
+.arutha-landing .wordmark{
+    display:inline-flex;align-items:flex-end;gap:.04em;
+    font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;
+    font-weight:600;letter-spacing:.07em;color:var(--ink);line-height:.92;
+  }
+.arutha-landing .wm-a{height:.94em;width:auto;display:block}
+.arutha-landing .wordmark-hero{font-size:clamp(38px,5vw,54px);margin:0 0 18px}
+.arutha-landing .wm-huruf{display:inline-block;transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*45ms)}
+.arutha-landing .wordmark-hero[data-docked] .wm-huruf{opacity:0;transform:translateY(-10px) scale(.82)}
+.arutha-landing .brand{flex-direction:column;align-items:flex-start;gap:1px;justify-content:center}
+.arutha-landing .wordmark-nav{font-size:21px}
+.arutha-landing .brand-sub{font-size:10px;color:var(--faint);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.js .arutha-landing .brand .wordmark-nav,.js .arutha-landing .brand .brand-sub{
+    opacity:0;transform:translateY(6px) scale(.9);transform-origin:left bottom;
+    transition:opacity .4s ease,transform .5s cubic-bezier(.34,1.4,.64,1);
+  }
+.js .arutha-landing .brand[data-docked] .wordmark-nav,.js .arutha-landing .brand[data-docked] .brand-sub{opacity:1;transform:none}
+@media (max-width:680px){
+.arutha-landing .wordmark-hero{font-size:40px;margin-bottom:14px}
+.arutha-landing .wordmark-nav{font-size:19px}
+.arutha-landing .brand-sub{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+.arutha-landing .wm-huruf{transition:none}
+.js .arutha-landing .brand .wordmark-nav,.js .arutha-landing .brand .brand-sub{opacity:1;transform:none;transition:none}
+.arutha-landing .wordmark-hero[data-docked] .wm-huruf{opacity:1;transform:none}
+}
+@media (max-width:380px){
+.arutha-landing .cta-row{flex-wrap:wrap}
+.arutha-landing .cta-row .btn{flex:1 1 130px}
+.arutha-landing h1{font-size:38px}
+}
+.js .arutha-landing .brand .wordmark-nav,.js .arutha-landing .brand .brand-sub{visibility:hidden;transition:opacity .4s ease,transform .5s cubic-bezier(.34,1.4,.64,1),visibility 0s linear .45s}
+.js .arutha-landing .brand[data-docked] .wordmark-nav,.js .arutha-landing .brand[data-docked] .brand-sub{visibility:visible;transition:opacity .4s ease,transform .5s cubic-bezier(.34,1.4,.64,1),visibility 0s}
