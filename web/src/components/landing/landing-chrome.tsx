@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NATIVE } from "@/lib/platform";
 import { HurufA } from "@/components/wordmark-arutha";
 
@@ -86,15 +86,108 @@ export function LandingScroll() {
 
 const HURUF = ["R", "U", "T", "H", "A"];
 
+/* --- Garis bintang jatuh: cahaya yang berpindah hero <-> navbar --- */
+
+interface Jejak {
+  kunci: number;
+  dariX: number;
+  dariY: number;
+  dx: number;
+  dy: number;
+  sudut: number;
+}
+
 /**
- * Wordmark besar di hero. Melewati ambang gulir, huruf-hurufnya memudar dan
- * mengecil berurutan (A ikut paling akhir) sementara wordmark ringkas di
- * navbar muncul — ilusi satu logo berpindah tempat, versi tenang Arutha.
+ * Saat wordmark berpindah tempat (hero ke navbar atau sebaliknya), seberkas
+ * garis bintang jatuh meluncur dari titik A asal ke titik A tujuan: kepala
+ * bintang kecil bersinar di depan, ekor garis emas memudar di belakangnya.
+ * Inilah "bersinar" yang dimaksud Zennn — cahaya yang bergeser dengan
+ * garis jejak seperti bintang jatuh, bukan kilau pada teksnya.
+ *
+ * Posisi diukur nyata dari kedua wordmark saat perpindahan terjadi, jadi
+ * garisnya selalu mendarat tepat di navbar/hero pada ukuran layar apa pun.
+ * Mati pada `prefers-reduced-motion`.
+ */
+function JejakBintang() {
+  const kini = useDocked();
+  const [jejak, setJejak] = useState<Jejak | null>(null);
+  const pertama = useRef(true);
+
+  useEffect(() => {
+    if (pertama.current) {
+      pertama.current = false;
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const hero = document.querySelector("[data-wm-hero]");
+    const nav = document.querySelector("[data-wm-nav]");
+    if (!hero || !nav) return;
+    const rHero = hero.getBoundingClientRect();
+    const rNav = nav.getBoundingClientRect();
+    /* Titik A: tepi kiri wordmark, tengah vertikal hurufnya. Saat ambang
+       terlewati, wordmark hero sebenarnya sudah berada di belakang navbar,
+       jadi titik hero dijepit ke bawah navbar: garisnya meluncur NAIK masuk
+       ke navbar (dan turun kembali saat gulir balik), searah huruf hero
+       yang meluncur naik, bukan jatuh dari atas layar. */
+    const titikNav = { x: rNav.left + 10, y: rNav.top + rNav.height / 2 };
+    const yHero = Math.min(
+      Math.max(rHero.top + rHero.height / 2, titikNav.y + 96),
+      titikNav.y + 138,
+    );
+    const titikHero = { x: rHero.left + 16, y: yHero };
+    const dari = kini ? titikHero : titikNav;
+    const ke = kini ? titikNav : titikHero;
+    const raf = requestAnimationFrame(() =>
+      setJejak({
+        kunci: Date.now(),
+        dariX: dari.x,
+        dariY: dari.y,
+        dx: ke.x - dari.x,
+        dy: ke.y - dari.y,
+        sudut: (Math.atan2(ke.y - dari.y, ke.x - dari.x) * 180) / Math.PI,
+      }),
+    );
+    return () => cancelAnimationFrame(raf);
+  }, [kini]);
+
+  if (!jejak) return null;
+  return (
+    <span
+      key={jejak.kunci}
+      className="wm-jejak"
+      aria-hidden="true"
+      onAnimationEnd={() => setJejak(null)}
+      style={
+        {
+          left: jejak.dariX,
+          top: jejak.dariY,
+          "--dx": `${jejak.dx}px`,
+          "--dy": `${jejak.dy}px`,
+          "--sudut": `${jejak.sudut}deg`,
+        } as React.CSSProperties
+      }
+    >
+      <span className="wm-jejak-garis" />
+      <span className="wm-jejak-garis wm-jejak-garis-2" />
+    </span>
+  );
+}
+
+/**
+ * Wordmark besar di hero. Melewati ambang gulir, huruf-hurufnya meluncur
+ * naik dan mengecil berurutan sementara wordmark ringkas di navbar
+ * menerimanya, diantar garis bintang jatuh — ilusi satu logo berpindah
+ * tempat, versi tenang Arutha.
  */
 export function WordmarkHero() {
   const kini = useDocked();
   return (
-    <p className="wordmark wordmark-hero" data-docked={kini || undefined} aria-label="Arutha">
+    <p
+      className="wordmark wordmark-hero"
+      data-docked={kini || undefined}
+      data-wm-hero=""
+      aria-label="Arutha"
+    >
       <span className="wm-huruf" style={{ "--i": 0 } as React.CSSProperties} aria-hidden="true">
         <HurufA className="wm-a" />
       </span>
@@ -116,6 +209,8 @@ export function WordmarkHero() {
 export function LandingNav({ mulai }: { mulai: string }) {
   const kini = useDocked();
   return (
+    <>
+    <JejakBintang />
     <nav className="glass" aria-label="Utama">
       <Link
         prefetch={false}
@@ -124,7 +219,7 @@ export function LandingNav({ mulai }: { mulai: string }) {
         aria-label="Arutha, kembali ke atas"
         data-docked={kini || undefined}
       >
-        <span className="wordmark wordmark-nav" aria-hidden="true">
+        <span className="wordmark wordmark-nav" data-wm-nav="" aria-hidden="true">
           <HurufA className="wm-a" />
           <span>RUTHA</span>
         </span>
@@ -147,5 +242,6 @@ export function LandingNav({ mulai }: { mulai: string }) {
         Mulai Bermain
       </Link>
     </nav>
+    </>
   );
 }

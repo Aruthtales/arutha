@@ -415,28 +415,77 @@ html:has(.arutha-landing){scroll-behavior:smooth}
    naik ke arah navbar sambil mengecil ke ukuran navbar (bukan memudar di
    tempat), lalu wordmark navbar menerimanya dengan overshoot sangat halus.
    Gulir balik, gerakan dibalik meluncur turun. Hanya transform/opacity.
-   Kilau: gradasi ivory ke emas redup dengan sapuan cahaya halus yang
-   melewati huruf berkala, bintang emas pada A berpendar lembut — bersinar
-   tapi tetap tenang, bukan neon menyilaukan. */
+   "Bersinar"-nya bukan kilau pada teks (koreksi Zennn), melainkan garis
+   bintang jatuh yang meluncur mengantar perpindahan wordmark: kepala
+   bintang kecil di depan, ekor garis emas memudar di belakangnya. Hurufnya
+   sendiri tenang, gradasi ivory-emas statis saja. */
 .arutha-landing .wordmark{
     display:inline-flex;align-items:flex-end;gap:.04em;
     font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;
     font-weight:600;letter-spacing:.07em;color:var(--ink);line-height:.92;
   }
 .arutha-landing .wm-a{color:var(--ink);height:.94em;width:auto;display:block;filter:drop-shadow(0 0 5px rgba(198,164,99,.45))}
-@keyframes wm-kilau{0%,55%{background-position:130% 0}85%,100%{background-position:-30% 0}}
 .arutha-landing .wm-huruf,.arutha-landing .wordmark-nav>span{
-    background-image:linear-gradient(100deg,var(--ink) 35%,#f7ead0 47%,var(--gold) 52%,var(--ink) 65%);
-    background-size:220% 100%;background-position:130% 0;
+    background-image:linear-gradient(100deg,var(--ink) 20%,#f3e6c8 78%,var(--gold) 115%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    animation:wm-kilau 6s ease-in-out infinite;
+  }
+/* Garis bintang jatuh pengantar wordmark: wadahnya meluncur dari titik A
+   asal ke titik A tujuan (diukur nyata di JS), garisnya menunjuk searah
+   luncuran dengan kepala bintang di ujung depan dan ekor memudar. */
+.arutha-landing .wm-jejak{
+    position:fixed;z-index:60;width:0;height:0;pointer-events:none;
+    animation:wm-jejak-luncur .62s cubic-bezier(.22,1,.36,1) forwards;
+  }
+@keyframes wm-jejak-luncur{
+    0%{transform:translate(0,0);opacity:0}
+    14%{opacity:1}
+    78%{opacity:1}
+    100%{transform:translate(var(--dx),var(--dy));opacity:0}
+  }
+.arutha-landing .wm-jejak-garis{
+    position:absolute;right:0;top:-1.25px;width:196px;height:3px;border-radius:99px;
+    transform-origin:100% 50%;transform:rotate(var(--sudut));
+    background:linear-gradient(90deg,transparent 0%,rgba(198,164,99,.28) 38%,rgba(198,164,99,.85) 72%,#f7ead0 94%,#fffdf4 100%);
+    filter:drop-shadow(0 0 6px rgba(198,164,99,.65));
+  }
+.arutha-landing .wm-jejak-garis::after{
+    content:"";position:absolute;right:-4px;top:50%;width:11px;height:11px;
+    transform:translateY(-50%) rotate(45deg);
+    background:radial-gradient(circle,#fffdf4 0%,#f7ead0 45%,rgba(198,164,99,0) 78%);
+    filter:drop-shadow(0 0 7px rgba(247,234,208,.9));
+  }
+.arutha-landing .wm-jejak-garis-2{
+    width:104px;height:1.5px;top:7px;opacity:.55;animation:wm-jejak-2 .62s ease-out forwards;
+  }
+@keyframes wm-jejak-2{0%{opacity:0}25%{opacity:.55}100%{opacity:0}}
+/* Bintang jatuh ambient di latar: jarang, tipis, emas/gading redup. */
+.arutha-landing .lapisan-bintang-jatuh{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.arutha-landing .bintang-jatuh{
+    position:absolute;width:0;height:0;
+    animation:bintang-jatuh-luncur 1.15s cubic-bezier(.22,1,.36,1) forwards;
+  }
+.arutha-landing .bintang-jatuh::before{
+    content:"";position:absolute;right:0;top:-1px;width:var(--panjang,160px);height:2px;border-radius:99px;
+    transform-origin:100% 50%;transform:rotate(var(--sudut));
+    background:linear-gradient(90deg,transparent 0%,rgba(198,164,99,.22) 42%,rgba(237,233,222,.75) 88%,#fffdf4 100%);
+    filter:drop-shadow(0 0 5px rgba(198,164,99,.5));
+  }
+.arutha-landing .bintang-jatuh::after{
+    content:"";position:absolute;right:-3px;top:50%;width:7px;height:7px;
+    transform:translateY(-50%) rotate(45deg);
+    background:radial-gradient(circle,#fffdf4 0%,rgba(247,234,208,.85) 45%,rgba(198,164,99,0) 78%);
+  }
+@keyframes bintang-jatuh-luncur{
+    0%{transform:translate(0,0);opacity:0}
+    12%{opacity:1}
+    72%{opacity:1}
+    100%{transform:translate(var(--dx),var(--dy));opacity:0}
   }
 .arutha-landing .wordmark-hero{font-size:clamp(38px,5vw,54px);margin:0 0 18px}
 .arutha-landing .wm-huruf{display:inline-block;transform-origin:left bottom;transition:opacity .55s ease,transform .58s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i,0)*35ms)}
 .arutha-landing .wordmark-hero[data-docked] .wm-huruf{opacity:0;transform:translateY(-76px) scale(.4)}
 .arutha-landing .brand{flex-direction:column;align-items:flex-start;gap:1px;justify-content:center}
 .arutha-landing .wordmark-nav{font-size:21px}
-.arutha-landing .brand:hover .wordmark-nav>span{animation-duration:1.6s}
 .arutha-landing .brand-sub{font-size:10px;color:var(--faint);font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 .js .arutha-landing .brand .wordmark-nav,.js .arutha-landing .brand .brand-sub{
     opacity:.45;transform:translateY(10px) scale(.9);transform-origin:left bottom;
@@ -454,7 +503,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 }
 @media (prefers-reduced-motion:reduce){
 .arutha-landing .wm-huruf{transition:none;animation:none}
-.arutha-landing .wordmark-nav>span{animation:none}
+.arutha-landing .wm-jejak,.arutha-landing .bintang-jatuh{display:none}
 .js .arutha-landing .brand .wordmark-nav,.js .arutha-landing .brand .brand-sub{opacity:1;transform:none;transition:none;visibility:visible}
 .arutha-landing .wordmark-hero[data-docked] .wm-huruf{opacity:1;transform:none}
 }

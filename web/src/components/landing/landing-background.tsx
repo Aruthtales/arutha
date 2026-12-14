@@ -42,6 +42,7 @@ function acakBerbenih(benih: number) {
 export function LandingBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tarotEls = useRef<(HTMLElement | null)[]>([]);
+  const lapisanJatuhRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.classList.add("js");
@@ -270,10 +271,41 @@ export function LandingBackground() {
       raf = requestAnimationFrame(loop);
     }
 
+    /* --- Bintang jatuh ambient: sesekali seberkas garis cahaya tipis
+       melintas di latar, seperti di video referensi Zennn. Jarang dan
+       halus, emas/gading redup. Hanya lahir saat tab terlihat; elemennya
+       dibuang begitu animasinya selesai. Mati pada reduced-motion. --- */
+    let timerJatuh = 0;
+    const lahirkanBintangJatuh = () => {
+      timerJatuh = window.setTimeout(lahirkanBintangJatuh, 4200 + Math.random() * 5200);
+      const lapisan = lapisanJatuhRef.current;
+      if (!lapisan || document.hidden) return;
+      const el = document.createElement("span");
+      el.className = "bintang-jatuh";
+      const dariKanan = Math.random() < 0.72;
+      const x = window.innerWidth * (dariKanan ? 0.45 + Math.random() * 0.55 : Math.random() * 0.4);
+      const y = window.innerHeight * (Math.random() * 0.42);
+      const sudut = dariKanan ? 148 + Math.random() * 14 : 18 + Math.random() * 14;
+      const jarak = 240 + Math.random() * 220;
+      const rad = (sudut * Math.PI) / 180;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.setProperty("--dx", `${Math.cos(rad) * jarak}px`);
+      el.style.setProperty("--dy", `${Math.sin(rad) * jarak}px`);
+      el.style.setProperty("--sudut", `${sudut}deg`);
+      el.style.setProperty("--panjang", `${130 + Math.random() * 90}px`);
+      el.addEventListener("animationend", () => el.remove(), { once: true });
+      lapisan.appendChild(el);
+    };
+    if (!reduced) {
+      timerJatuh = window.setTimeout(lahirkanBintangJatuh, 1600);
+    }
+
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(rafScroll);
       window.clearTimeout(timerResize);
+      window.clearTimeout(timerJatuh);
       io?.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -284,6 +316,7 @@ export function LandingBackground() {
   return (
     <>
       <canvas id="stars" ref={canvasRef} aria-hidden="true" />
+      <div className="lapisan-bintang-jatuh" ref={lapisanJatuhRef} aria-hidden="true" />
       <div className="moon" aria-hidden="true" />
       <div id="tarotLayer" aria-hidden="true">
         {TAROT.map((t, i) => (
