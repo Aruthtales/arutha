@@ -258,7 +258,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
 .arutha-landing footer a:hover{color:var(--ink)}
 .arutha-landing .dots{display:none;justify-content:center;gap:7px;margin-top:4px}
 .arutha-landing .dots button{
-    width:26px;height:26px;min-height:26px;padding:0;border:0;background:none;
+    width:30px;height:36px;min-height:36px;padding:0;border:0;background:none;
     display:grid;place-items:center;
   }
 .arutha-landing .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);transition:all .25s ease;display:block}

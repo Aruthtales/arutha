@@ -209,7 +209,7 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
                 type="button"
                 onClick={hapusSemuaDibaca}
                 disabled={hapusDibaca.isPending}
-                className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:border-bahaya/40 hover:bg-bahaya/10 hover:text-bahaya disabled:opacity-50"
+                className="inline-flex items-center gap-2 min-h-11 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:border-bahaya/40 hover:bg-bahaya/10 hover:text-bahaya disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" />
                 Hapus yang dibaca
@@ -220,7 +220,7 @@ export function MailView({ initial }: { initial?: Mailbox | null }) {
                 type="button"
                 onClick={() => bacaSemua.mutate()}
                 disabled={bacaSemua.isPending}
-                className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:bg-white/5 hover:text-white disabled:opacity-50"
+                className="inline-flex items-center gap-2 min-h-11 rounded-lg border border-line px-3 py-2 text-xs font-medium text-mist transition hover:bg-white/5 hover:text-white disabled:opacity-50"
               >
                 <CheckCheck className="h-4 w-4" />
                 Tandai semua dibaca
