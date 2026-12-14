@@ -172,11 +172,19 @@ function LangitBintang() {
 }
 
 /** Kartu tarot motif CSS kecil untuk panel merek desktop — dekorasi saja. */
-function TarotKecil() {
+function TarotKecil({
+  nomor = "XVII",
+  nama = "The Star",
+  className = "h-[168px] w-[98px] -rotate-[5deg] xl:h-[196px] xl:w-[114px]",
+}: {
+  nomor?: string;
+  nama?: string;
+  className?: string;
+}) {
   return (
     <div
       aria-hidden="true"
-      className="relative h-[168px] w-[98px] shrink-0 -rotate-[5deg] rounded-[10px] border border-[rgba(198,164,99,.55)] shadow-[0_14px_30px_rgba(0,0,0,.45)]"
+      className={`relative shrink-0 rounded-[10px] border border-[rgba(198,164,99,.55)] shadow-[0_14px_30px_rgba(0,0,0,.45)] ${className}`}
       style={{
         background:
           "radial-gradient(125% 72% at 50% 0%, rgba(169,155,201,.2), transparent 62%), linear-gradient(168deg,#1c1f3c,#12142b 58%,#0e1024)",
@@ -184,7 +192,7 @@ function TarotKecil() {
     >
       <div className="absolute inset-[7px] flex flex-col items-center rounded-[6px] border border-[rgba(198,164,99,.34)] px-1.5 py-2 text-center">
         <span className="font-cormorant text-[13px] leading-none font-semibold tracking-[.18em] text-[#c6a463]">
-          XVII
+          {nomor}
         </span>
         <span className="my-1.5 h-px w-[26px] bg-[linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent)]" />
         <svg
@@ -202,10 +210,132 @@ function TarotKecil() {
         </svg>
         <span className="my-1.5 h-px w-[26px] bg-[linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent)]" />
         <span className="font-cormorant text-[10.5px] leading-tight font-semibold tracking-[.09em] text-[#e6e0cf] uppercase">
-          The Star
+          {nama}
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * Radar lima dimensi samar di samping judul panel merek.
+ *
+ * Fungsinya mengisi ruang horizontal panel yang melebar di layar lebar
+ * dengan motif yang memang milik Arutha, bukan dekorasi acak. Ia hanya
+ * tampil mulai xl, saat kolom merek cukup lebar untuk menampungnya di
+ * samping teks tanpa menambah tinggi komposisi.
+ */
+function RadarDimensi({ className = "" }: { className?: string }) {
+  /* Titik sudut pentagon, mulai dari atas lalu searah jarum jam. */
+  const sudut = DIMENSI.map((d, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / DIMENSI.length;
+    return { ...d, x: 100 + 78 * Math.cos(a), y: 100 + 78 * Math.sin(a) };
+  });
+  const cincin = [78, 58, 38].map((r) =>
+    DIMENSI.map((_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / DIMENSI.length;
+      return `${(100 + r * Math.cos(a)).toFixed(1)},${(100 + r * Math.sin(a)).toFixed(1)}`;
+    }).join(" "),
+  );
+  /* Bentuk isian ilustrasi — bukan data pengguna, jadi dibuat tidak rata
+     supaya terbaca sebagai radar, bukan janji angka. */
+  const isian = [0.82, 0.62, 0.48, 0.74, 0.58]
+    .map((f, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / DIMENSI.length;
+      return `${(100 + 78 * f * Math.cos(a)).toFixed(1)},${(100 + 78 * f * Math.sin(a)).toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none items-center justify-center opacity-80 transition-opacity duration-500 ${className}`}
+    >
+      <svg
+        viewBox="0 0 200 200"
+        className="h-auto w-full max-w-[300px]"
+        fill="none"
+      >
+        {cincin.map((titik) => (
+          <polygon key={titik} points={titik} stroke="rgba(237,233,222,.13)" strokeWidth="1" />
+        ))}
+        {sudut.map((s) => (
+          <line
+            key={s.label}
+            x1="100"
+            y1="100"
+            x2={s.x}
+            y2={s.y}
+            stroke="rgba(237,233,222,.09)"
+            strokeWidth="1"
+          />
+        ))}
+        <polygon
+          points={isian}
+          fill="rgba(141,127,196,.16)"
+          stroke="rgba(183,168,232,.55)"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        {sudut.map((s) => (
+          <circle key={s.label} cx={s.x} cy={s.y} r="4" fill={s.warna} opacity=".9" />
+        ))}
+        <circle cx="100" cy="100" r="2.5" fill="#c6a463" opacity=".85" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Elemen ambient di tepi layar lebar: cincin orbit besar yang sebagian
+ * keluar layar dan kipas tarot kecil di kanan bawah. Keduanya hanya muncul
+ * saat memang ada ruang kosong di sisi komposisi, dan mundur halus
+ * (opacity) saat layar menyempit — formulir tidak pernah terganggu.
+ */
+function AmbientSisi() {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 400"
+        fill="none"
+        className="pointer-events-none fixed top-1/2 -left-56 z-0 hidden h-[560px] w-[560px] -translate-y-1/2 opacity-0 transition-opacity duration-700 lg:block min-[1500px]:opacity-70"
+      >
+        {[188, 148, 108, 68].map((r) => (
+          <circle key={r} cx="200" cy="200" r={r} stroke="rgba(169,155,201,.14)" strokeWidth="1" />
+        ))}
+        <circle cx="200" cy="12" r="4" fill="#a99bc9" opacity=".8" />
+        <circle cx="348" cy="200" r="3" fill="#c6a463" opacity=".8" />
+        <circle cx="92" cy="200" r="3" fill="#8fb3a2" opacity=".8" />
+      </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 400"
+        fill="none"
+        className="pointer-events-none fixed -right-60 -bottom-40 z-0 hidden h-[620px] w-[620px] opacity-0 transition-opacity duration-700 lg:block min-[1500px]:opacity-60"
+      >
+        {[188, 146, 104].map((r) => (
+          <circle key={r} cx="200" cy="200" r={r} stroke="rgba(198,164,99,.13)" strokeWidth="1" />
+        ))}
+        <circle cx="200" cy="54" r="3.5" fill="#c6a463" opacity=".85" />
+        <circle cx="304" cy="200" r="3" fill="#8aa3bf" opacity=".8" />
+      </svg>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed right-7 bottom-8 z-0 hidden opacity-0 transition-opacity duration-700 min-[1680px]:flex min-[1680px]:opacity-45"
+      >
+        <TarotKecil
+          nomor="XVIII"
+          nama="The Moon"
+          className="h-[132px] w-[77px] -rotate-[10deg] translate-x-5 translate-y-2"
+        />
+        <TarotKecil
+          nomor="XIX"
+          nama="The Sun"
+          className="h-[132px] w-[77px] rotate-[8deg] -translate-x-2"
+        />
+      </div>
+    </>
   );
 }
 
@@ -233,11 +363,46 @@ function BarisMerekRingkas() {
   );
 }
 
+/** Bilah lima dimensi ilustrasi untuk layar sangat lebar — bukan data pengguna. */
+const BILAH_DIMENSI = [
+  { label: "JIWA", warna: "#a99bc9", lebar: "82%" },
+  { label: "RAGA", warna: "#8fb3a2", lebar: "62%" },
+  { label: "HARTA", warna: "#c6a463", lebar: "48%" },
+  { label: "ILMU", warna: "#8aa3bf", lebar: "74%" },
+  { label: "KARMA", warna: "#c09a8a", lebar: "58%" },
+] as const;
+
+function PanelBilahDimensi() {
+  return (
+    <div className="hidden w-[300px] shrink-0 rounded-2xl border border-white/10 bg-white/[.04] p-5 min-[1500px]:block">
+      <p className="text-[10.5px] font-bold tracking-[.2em] text-[#c6a463] uppercase">
+        Lima dimensi
+      </p>
+      <ul className="mt-3.5 space-y-3">
+        {BILAH_DIMENSI.map((d) => (
+          <li key={d.label} className="flex items-center gap-3 text-[11px] font-bold tracking-[.12em]">
+            <span className="w-12 shrink-0 text-[#a9abc0]">{d.label}</span>
+            <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[.07]">
+              <span
+                className="block h-full rounded-full opacity-80"
+                style={{ width: d.lebar, backgroundColor: d.warna }}
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3.5 border-t border-white/[.07] pt-2.5 text-xs leading-relaxed text-[#a9abc0]">
+        Setiap misi menggerakkan satu dimensi.
+      </p>
+    </div>
+  );
+}
+
 /** Panel contoh misi harian + tarot, pengisi bawah panel merek desktop. */
 function PanelContohMisi() {
   return (
-    <div className="mt-auto flex items-stretch gap-5 pt-8">
-      <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[.04] p-4">
+    <div className="mt-auto flex items-stretch gap-5 pt-6">
+      <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[.04] p-4 xl:p-5">
         <p className="text-[10.5px] font-bold tracking-[.2em] text-[#c6a463] uppercase">
           Contoh misi harian
         </p>
@@ -261,6 +426,7 @@ function PanelContohMisi() {
           Delapan misi kecil tiap hari, disesuaikan dengan ritmemu.
         </p>
       </div>
+      <PanelBilahDimensi />
       <div className="flex items-center">
         <TarotKecil />
       </div>
@@ -288,14 +454,15 @@ function PanelMerek() {
         </span>
       </div>
 
-      <div className="mt-8 min-w-0">
+      <div className="mt-[clamp(1.25rem,3.5vh,2.5rem)] flex min-w-0 items-center gap-[clamp(1.5rem,3vw,4rem)]">
+        <div className="min-w-0 flex-1">
         <p className="text-[11px] font-bold tracking-[.22em] text-[#c6a463] uppercase">
           Lima dimensi, satu perjalanan
         </p>
-        <p className="font-cormorant mt-3 max-w-[15ch] text-[clamp(2.25rem,1.5rem+2.2vw,2.75rem)] leading-[1.08] font-semibold text-[#ede9de]">
+        <p className="font-cormorant mt-3 max-w-[17ch] text-[clamp(2.25rem,1.1rem+2.7vw,3.85rem)] leading-[1.06] font-semibold text-[#ede9de]">
           Hidupmu, naik level di lima dimensi sekaligus.
         </p>
-        <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-[#a9abc0]">
+        <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-[#a9abc0] xl:text-base">
           Misi harian kecil, XP yang adil, dan pendamping yang mengenal ritmemu.
           Masuk untuk melanjutkan, atau buat karakter barumu.
         </p>
@@ -314,6 +481,8 @@ function PanelMerek() {
             </li>
           ))}
         </ul>
+        </div>
+        <RadarDimensi className="hidden w-[clamp(200px,19vw,300px)] shrink-0 xl:flex" />
       </div>
 
       <PanelContohMisi />
@@ -325,10 +494,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="latar-auth font-jakarta relative min-h-dvh overflow-x-clip text-[#ede9de] [color-scheme:dark]">
       <LangitBintang />
+      <AmbientSisi />
       {/* Bulan redup, sama seperti landing. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-20 right-[5.5%] z-0 hidden h-[76px] w-[76px] rounded-full opacity-55 xl:block"
+        className="pointer-events-none fixed top-20 right-[5.5%] z-0 hidden h-[76px] w-[76px] rounded-full opacity-55 min-[1500px]:block"
         style={{
           background:
             "radial-gradient(circle at 36% 34%,#f4ecd8,#d9cba6 58%,#b7a67e)",
@@ -345,8 +515,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
         }}
       />
 
-      <main className="relative z-10 grid min-h-dvh place-items-center px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-5 lg:py-6">
-        <div className="w-full min-w-0 max-w-[420px] lg:grid lg:max-w-[980px] lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] lg:items-stretch lg:gap-[clamp(2rem,4vw,3.5rem)]">
+      <main className="relative z-10 grid min-h-dvh place-items-center px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-5 lg:px-[clamp(1.5rem,3vw,4rem)] lg:py-6">
+        {/* Wadah melebar cair mengikuti layar (bukan berhenti di 980px):
+            di 1920px komposisi mengisi ruang, di 1024px tetap proporsional.
+            Kolom formulir ikut membesar terbatas supaya kartu tidak kurus
+            di layar lebar, panel merek mengambil sisa ruangnya. */}
+        <div className="w-full min-w-0 max-w-[420px] lg:grid lg:min-h-[min(840px,calc(100dvh-3rem))] lg:max-w-[min(100%,1600px)] lg:grid-cols-[minmax(0,1fr)_clamp(360px,30vw,460px)] lg:items-stretch lg:gap-[clamp(2.5rem,5vw,6rem)]">
           <BarisMerekRingkas />
           <PanelMerek />
 

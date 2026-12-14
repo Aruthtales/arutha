@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { api, ApiError } from "@/lib/api-client";
 import { NATIVE } from "@/lib/platform";
@@ -35,6 +35,26 @@ const HALAMAN: Record<Mode, { jalur: string; judul: string }> = {
   register: { jalur: "/register", judul: "Daftar · Arutha" },
 };
 
+/**
+ * Gerak isi kartu saat berpindah masuk ↔ daftar.
+ *
+ * Arahnya sadar tujuan: ke daftar terasa maju (isi baru datang dari kanan,
+ * isi lama pergi ke kiri), ke masuk terasa mundur (sebaliknya). Hanya
+ * transform + opacity yang dianimasikan supaya tetap composited dan tidak
+ * jank; perubahan tinggi kartu ditangani animasi layout pembungkusnya.
+ */
+const VARIAN_ISI_AUTH = {
+  masuk: (arah: number) => ({ opacity: 0, x: 28 * arah }),
+  diam: { opacity: 1, x: 0 },
+  /* Keluar lebih cepat daripada masuk: total perpindahan sekitar 370ms,
+     terasa sigap dan tidak ada jeda kosong di tengah. */
+  keluar: (arah: number) => ({
+    opacity: 0,
+    x: -22 * arah,
+    transition: { duration: 0.13, ease: [0.4, 0, 1, 1] as const },
+  }),
+};
+
 /** Batas tanggal pada pemilih tanggal lahir: hari ini. */
 function hariIni() {
   return new Date().toISOString().slice(0, 10);
@@ -61,6 +81,10 @@ export function AuthForm({ awal }: { awal: Mode }) {
   const kurangiGerak = useKurangGerak();
 
   const [mode, setMode] = useState<Mode>(awal);
+  /* Arah geser transisi: 1 = maju ke daftar, -1 = mundur ke masuk. */
+  const [arah, setArah] = useState(1);
+  const kepalaRef = useRef<HTMLDivElement>(null);
+  const pernahPindah = useRef(false);
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -79,6 +103,8 @@ export function AuthForm({ awal }: { awal: Mode }) {
    */
   function pindahMode(ke: Mode) {
     if (ke === mode) return;
+    pernahPindah.current = true;
+    setArah(ke === "register" ? 1 : -1);
     setMode(ke);
     setFieldErrors({});
     setFormError(null);
@@ -86,6 +112,18 @@ export function AuthForm({ awal }: { awal: Mode }) {
     window.history.pushState(null, "", jalur);
     document.title = judul;
   }
+
+  /* Setelah berpindah mode, fokus mendarat di kepala formulir baru — bukan
+     hilang ke body, dan bukan memaksa keyboard HP terbuka seperti bila
+     fokus dilempar ke kolom isian. Render pertama tidak disentuh. */
+  useEffect(() => {
+    if (!pernahPindah.current) return;
+    const t = window.setTimeout(
+      () => kepalaRef.current?.focus({ preventScroll: true }),
+      kurangiGerak ? 0 : 380,
+    );
+    return () => window.clearTimeout(t);
+  }, [mode, kurangiGerak]);
 
   /**
    * Antar pengguna ke tempat yang tepat setelah masuk.
@@ -202,26 +240,35 @@ export function AuthForm({ awal }: { awal: Mode }) {
 
           `AnimatePresence mode="wait"` menahan isi lama sampai animasinya selesai
           — tanpa itu isi lama hilang seketika dan yang terasa hanya konten baru
-          muncul, bukan berpindah. Isi lama turun sambil memudar, lalu isi baru
-          naik; arahnya lawan dengan arah geser, jadi terasa seperti satu halaman
-          digeser, bukan dua halaman bergantian. */}
+          muncul, bukan berpindah. Gesernya sadar arah (ke daftar maju dari
+          kanan, ke masuk mundur dari kiri) dan pembungkus `layout` menganimasikan
+          perubahan tinggi kartu, jadi eyebrow, judul, kolom, dan tombol utama
+          berpindah sebagai satu kesatuan tanpa lompatan. */}
       <motion.div
         layout={!kurangiGerak}
         transition={kurangiGerak ? { duration: 0 } : { layout: { type: "spring", stiffness: 300, damping: 32, mass: 0.85 } }}
         className="relative"
       >
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence mode="wait" initial={false} custom={arah}>
         <motion.div
           key={mode}
-          initial={kurangiGerak ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={kurangiGerak ? { opacity: 0 } : { opacity: 0, y: -5 }}
-          transition={kurangiGerak ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          custom={arah}
+          variants={VARIAN_ISI_AUTH}
+          initial={kurangiGerak ? false : "masuk"}
+          animate="diam"
+          exit={kurangiGerak ? { opacity: 0 } : "keluar"}
+          transition={
+            kurangiGerak
+              ? { duration: 0 }
+              : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+          }
         >
-        <KepalaAuth
-          eyebrow={daftar ? "Karakter baru" : "Selamat datang kembali"}
-          judul={daftar ? "Buat Karakter Baru" : "Masuk ke Arutha"}
-        />
+        <div ref={kepalaRef} tabIndex={-1} className="outline-none">
+          <KepalaAuth
+            eyebrow={daftar ? "Karakter baru" : "Selamat datang kembali"}
+            judul={daftar ? "Buat Karakter Baru" : "Masuk ke Arutha"}
+          />
+        </div>
 
         <form onSubmit={handleSubmit} className="mt-3.5 space-y-2.5 sm:mt-4 sm:space-y-3" noValidate>
           {daftar ? (
@@ -337,7 +384,18 @@ export function AuthForm({ awal }: { awal: Mode }) {
       {/* Garis rambut memisahkan pintu masuk dari pintu masuk yang lain.
           Tetap di luar blok animasi: yang berpindah isi formnya, bukan pintunya. */}
       <div className="mt-3 border-t border-white/10 pt-1 text-center text-sm text-[#a9abc0]">
-        {daftar ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={mode}
+            initial={kurangiGerak ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={kurangiGerak ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={{ duration: kurangiGerak ? 0 : 0.16 }}
+            className="inline-block"
+          >
+            {daftar ? "Sudah punya akun?" : "Belum punya akun?"}
+          </motion.span>
+        </AnimatePresence>{" "}
         <button
           type="button"
           onClick={() => pindahMode(daftar ? "login" : "register")}
