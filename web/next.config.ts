@@ -65,6 +65,58 @@ const nextConfig: NextConfig = {
             static: 30,
           },
         },
+
+        /* Header keamanan (baseline Zennn + temuan PageSpeed 14 Des):
+           CSP membatasi sumber skrip/gaya/bingkai hanya ke diri sendiri dan
+           Google Identity Services; COOP same-origin-allow-popups adalah
+           pilihan yang kompatibel dengan popup login Google; frame-ancestors
+           'none' + X-Frame-Options mencegah clickjacking. 'unsafe-inline'
+           pada skrip/gaya masih diperlukan Next.js (skrip inline hidrasi)
+           dan gaya inline komponen; itu dicatat jujur, bukan dilonggarkan
+           lebih jauh. img/connect https: diperlukan foto Supabase dan API. */
+        async headers() {
+          const csp = [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' https://accounts.google.com",
+            "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+            "img-src 'self' data: blob: https:",
+            "font-src 'self' data: https://fonts.gstatic.com",
+            "connect-src 'self' https:",
+            "frame-src https://accounts.google.com",
+            "frame-ancestors 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "object-src 'none'",
+            "worker-src 'self' blob:",
+            "manifest-src 'self'",
+          ].join("; ");
+          return [
+            {
+              source: "/:path*",
+              headers: [
+                { key: "Content-Security-Policy", value: csp },
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=63072000; includeSubDomains; preload",
+                },
+                {
+                  key: "Cross-Origin-Opener-Policy",
+                  value: "same-origin-allow-popups",
+                },
+                { key: "X-Frame-Options", value: "DENY" },
+                { key: "X-Content-Type-Options", value: "nosniff" },
+                {
+                  key: "Referrer-Policy",
+                  value: "strict-origin-when-cross-origin",
+                },
+                {
+                  key: "Permissions-Policy",
+                  value: "camera=(), microphone=(), geolocation=()",
+                },
+              ],
+            },
+          ];
+        },
         async rewrites() {
           return [
             {

@@ -255,12 +255,19 @@
 }
 
 .anim-rise { animation: arutha-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Transisi isi kartu auth masuk ↔ daftar, sadar arah lewat --arah-auth.
+   CSS murni menggantikan framer-motion di halaman auth (hemat ~47 KiB JS). */
+@keyframes arutha-auth-geser {
+  from { opacity: 0; transform: translateX(calc(28px * var(--arah-auth, 1))); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.anim-auth-geser { animation: arutha-auth-geser 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 /* Dipakai panel bukti misi: muncul sekali, lalu dilepas begitu ditutup. */
 .anim-fade { animation: arutha-fade 0.18s ease-out both; }
 .anim-sheet { animation: arutha-sheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-fade, .anim-sheet, .bintang-auth { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet, .anim-auth-geser, .bintang-auth { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
