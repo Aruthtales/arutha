@@ -1,9 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import { useKurangGerak } from "@/hooks/use-kurang-gerak";
 import { api, ApiError } from "@/lib/api-client";
 import { NATIVE } from "@/lib/platform";
@@ -35,25 +34,6 @@ const HALAMAN: Record<Mode, { jalur: string; judul: string }> = {
   register: { jalur: "/register", judul: "Daftar · Arutha" },
 };
 
-/**
- * Gerak isi kartu saat berpindah masuk ↔ daftar.
- *
- * Arahnya sadar tujuan: ke daftar terasa maju (isi baru datang dari kanan,
- * isi lama pergi ke kiri), ke masuk terasa mundur (sebaliknya). Hanya
- * transform + opacity yang dianimasikan supaya tetap composited dan tidak
- * jank; perubahan tinggi kartu ditangani animasi layout pembungkusnya.
- */
-const VARIAN_ISI_AUTH = {
-  masuk: (arah: number) => ({ opacity: 0, x: 28 * arah }),
-  diam: { opacity: 1, x: 0 },
-  /* Keluar lebih cepat daripada masuk: total perpindahan sekitar 370ms,
-     terasa sigap dan tidak ada jeda kosong di tengah. */
-  keluar: (arah: number) => ({
-    opacity: 0,
-    x: -22 * arah,
-    transition: { duration: 0.13, ease: [0.4, 0, 1, 1] as const },
-  }),
-};
 
 /** Batas tanggal pada pemilih tanggal lahir: hari ini. */
 function hariIni() {
@@ -76,15 +56,22 @@ function hariIni() {
  */
 export function AuthForm({ awal }: { awal: Mode }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") ?? "/dashboard";
+  /* Parameter `next` dibaca dari URL di klien setelah mount, BUKAN
+     useSearchParams: hook itu memaksa seluruh formulir menunggu JavaScript
+     (Suspense fallback kosong) sehingga teks kartu jadi LCP yang terlambat.
+     Dengan cara ini formulir ter-render server dan langsung terbaca. */
+  const nextPath = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("next") ?? "/dashboard",
+    () => "/dashboard",
+  );
   const kurangiGerak = useKurangGerak();
 
   const [mode, setMode] = useState<Mode>(awal);
   /* Arah geser transisi: 1 = maju ke daftar, -1 = mundur ke masuk. */
   const [arah, setArah] = useState(1);
   const kepalaRef = useRef<HTMLDivElement>(null);
-  const pernahPindah = useRef(false);
+  const [pernahPindah, setPernahPindah] = useState(false);
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -103,7 +90,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
    */
   function pindahMode(ke: Mode) {
     if (ke === mode) return;
-    pernahPindah.current = true;
+    setPernahPindah(true);
     setArah(ke === "register" ? 1 : -1);
     setMode(ke);
     setFieldErrors({});
@@ -117,13 +104,13 @@ export function AuthForm({ awal }: { awal: Mode }) {
      hilang ke body, dan bukan memaksa keyboard HP terbuka seperti bila
      fokus dilempar ke kolom isian. Render pertama tidak disentuh. */
   useEffect(() => {
-    if (!pernahPindah.current) return;
+    if (!pernahPindah) return;
     const t = window.setTimeout(
       () => kepalaRef.current?.focus({ preventScroll: true }),
       kurangiGerak ? 0 : 380,
     );
     return () => window.clearTimeout(t);
-  }, [mode, kurangiGerak]);
+  }, [mode, kurangiGerak, pernahPindah]);
 
   /**
    * Antar pengguna ke tempat yang tepat setelah masuk.
@@ -227,12 +214,7 @@ export function AuthForm({ awal }: { awal: Mode }) {
   const daftar = mode === "register";
 
   return (
-    <motion.div
-      initial={kurangiGerak ? false : { opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: kurangiGerak ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={KELAS_KARTU_AUTH}
-    >
+    <div className={`${KELAS_KARTU_AUTH} anim-rise`}>
 
       {/* Bagian yang berganti saat berpindah masuk ↔ daftar. Kuncinya `mode`
           supaya React memasang ulang bagian ini dan animasi berjalan sekali;
@@ -244,24 +226,11 @@ export function AuthForm({ awal }: { awal: Mode }) {
           kanan, ke masuk mundur dari kiri) dan pembungkus `layout` menganimasikan
           perubahan tinggi kartu, jadi eyebrow, judul, kolom, dan tombol utama
           berpindah sebagai satu kesatuan tanpa lompatan. */}
-      <motion.div
-        layout={!kurangiGerak}
-        transition={kurangiGerak ? { duration: 0 } : { layout: { type: "spring", stiffness: 300, damping: 32, mass: 0.85 } }}
-        className="relative"
-      >
-      <AnimatePresence mode="wait" initial={false} custom={arah}>
-        <motion.div
+      <div className="relative">
+        <div
           key={mode}
-          custom={arah}
-          variants={VARIAN_ISI_AUTH}
-          initial={kurangiGerak ? false : "masuk"}
-          animate="diam"
-          exit={kurangiGerak ? { opacity: 0 } : "keluar"}
-          transition={
-            kurangiGerak
-              ? { duration: 0 }
-              : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
-          }
+          className={pernahPindah && !kurangiGerak ? "anim-auth-geser" : undefined}
+          style={{ "--arah-auth": arah } as CSSProperties}
         >
         <div ref={kepalaRef} tabIndex={-1} className="outline-none">
           <KepalaAuth
@@ -343,9 +312,8 @@ export function AuthForm({ awal }: { awal: Mode }) {
             {daftar ? "Daftar & mulai" : "Masuk"}
           </Button>
         </form>
-        </motion.div>
-      </AnimatePresence>
-      </motion.div>
+        </div>
+      </div>
 
       {/* Google hanya ada di web: Google menolak alur masuk di dalam WebView,
           jadi di Android seluruh blok ini disembunyikan — bukan hanya tombolnya.
@@ -384,18 +352,9 @@ export function AuthForm({ awal }: { awal: Mode }) {
       {/* Garis rambut memisahkan pintu masuk dari pintu masuk yang lain.
           Tetap di luar blok animasi: yang berpindah isi formnya, bukan pintunya. */}
       <div className="mt-3 border-t border-white/10 pt-1 text-center text-sm text-mist">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={mode}
-            initial={kurangiGerak ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={kurangiGerak ? { opacity: 0 } : { opacity: 0, y: -4 }}
-            transition={{ duration: kurangiGerak ? 0 : 0.16 }}
-            className="inline-block"
-          >
+        <span key={mode} className="anim-fade inline-block">
             {daftar ? "Sudah punya akun?" : "Belum punya akun?"}
-          </motion.span>
-        </AnimatePresence>{" "}
+        </span>{" "}
         <button
           type="button"
           onClick={() => pindahMode(daftar ? "login" : "register")}
@@ -404,6 +363,6 @@ export function AuthForm({ awal }: { awal: Mode }) {
           {daftar ? "Masuk di sini" : "Daftar sekarang"}
         </button>
       </div>
-    </motion.div>
+    </div>
   );
 }

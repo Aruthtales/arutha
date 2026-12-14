@@ -154,7 +154,7 @@ function KartuKipas({
           : "transform 480ms cubic-bezier(.3,.8,.4,1), opacity 480ms ease",
       }}
       className={cn(
-        "group absolute top-0 left-1/2 h-[45.3%] w-[13.3%]",
+        "group absolute top-0 left-1/2 h-[45.3%] min-h-6 w-[13.3%] min-w-6",
         terpilih || !bolehPilih ? "cursor-default" : "cursor-pointer",
       )}
     >

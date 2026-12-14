@@ -30,7 +30,7 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
   const belumDibaca = me.data.mail_belum_dibaca ?? 0;
 
   return (
-    <div className="relative h-dvh overflow-hidden">
+    <main className="relative h-dvh overflow-hidden">
       {/* Sentuhan latar sangat halus di sisi ruangan desktop: cahaya indigo
           samar, tanpa glow/neon, tidak mengganggu fokus percakapan. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
@@ -148,6 +148,6 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
         ) : null}
       </AnimatePresence>
       </div>
-    </div>
+    </main>
   );
 }

@@ -140,7 +140,13 @@ export function GoogleButton({
       });
     }
 
-    muatSkripGoogle()
+    /* Skrip Google (167 KiB) ditunda sampai peramban idle supaya tidak
+       berebut thread utama dengan render pertama kartu login; ruang tombol
+       sudah dicadangkan tetap di bawah, jadi tidak ada pergeseran layout
+       saat tombolnya tiba. Batas 1,2 detik supaya tidak terasa lambat. */
+    const mulaiMuat = () => {
+      if (dibatalkan) return;
+      muatSkripGoogle()
       .then(() => {
         if (dibatalkan || !window.google?.accounts?.id) return;
 
@@ -154,6 +160,14 @@ export function GoogleButton({
       .catch(() => {
         if (!dibatalkan) setKeadaan("gagal");
       });
+    };
+    let idleId = 0;
+    let timerIdle: ReturnType<typeof setTimeout> | undefined;
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(mulaiMuat, { timeout: 1200 });
+    } else {
+      timerIdle = globalThis.setTimeout(mulaiMuat, 350);
+    }
 
     /* Saat jendela ditarik-tarik, tombol cukup digambar ulang sekali setelah
        ukurannya berhenti berubah — menggambar ulang tiap piksel membuat
@@ -167,6 +181,8 @@ export function GoogleButton({
 
     return () => {
       dibatalkan = true;
+      if (idleId) window.cancelIdleCallback(idleId);
+      clearTimeout(timerIdle);
       window.clearTimeout(timerResize);
       pengamat.disconnect();
     };
@@ -175,19 +191,25 @@ export function GoogleButton({
   // Di Android, atau bila Client ID belum diatur, tidak ada yang ditampilkan.
   if (NATIVE || !CLIENT_ID) return null;
 
+  /* Tinggi wadah TETAP 44px sejak render pertama dan teks status melayang
+     di atasnya: sebelumnya teks "Menyiapkan tombol Google…" hilang saat
+     tombol siap dan menggeser seluruh kartu login (CLS 0,104 di PageSpeed). */
   return (
-    <div className="space-y-2">
+    <div className="relative h-11 w-full">
+      <link rel="preconnect" href="https://accounts.google.com" />
       <div
         ref={wadah}
-        className="flex min-h-11 w-full min-w-0 justify-center overflow-hidden"
+        className="flex h-11 w-full min-w-0 items-center justify-center overflow-hidden"
         aria-label="Lanjutkan dengan Google"
       />
       {keadaan === "memuat" ? (
-        <p className="text-center text-xs text-mist">Menyiapkan tombol Google…</p>
+        <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-mist" aria-hidden>
+          Menyiapkan tombol Google…
+        </p>
       ) : null}
       {keadaan === "gagal" ? (
-        <p className="text-center text-xs text-bahaya">
-          Tombol Google gagal dimuat. Periksa koneksi internetmu, lalu muat ulang halaman.
+        <p className="absolute inset-0 flex items-center justify-center text-center text-xs text-bahaya">
+          Tombol Google gagal dimuat. Periksa koneksi, lalu muat ulang.
         </p>
       ) : null}
     </div>
