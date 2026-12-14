@@ -56,8 +56,27 @@ jobs:
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: 963333299098-mdaphmj4emcmftek4a965l9n7cpbnq9n.apps.googleusercontent.com
         run: pnpm android:sync
 
+      - name: Siapkan keystore tetap (bila secret ada)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/arutha.keystore"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/arutha.keystore" >> "$GITHUB_ENV"
+            echo "Keystore tetap dipakai; SHA-1:"
+            keytool -list -v -keystore "$RUNNER_TEMP/arutha.keystore" \
+              -alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
+              -storepass "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" | grep -i "SHA1:" || true
+          else
+            echo "Secret keystore belum ada; memakai keystore debug runner."
+          fi
+
       - name: Build APK debug
         working-directory: web/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleDebug
 
       - name: Siapkan berkas rilis + checksum
