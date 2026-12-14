@@ -35,3 +35,20 @@ func TestTurunkanSupabaseURL(t *testing.T) {
 		}
 	}
 }
+
+func TestCORSOriginsSelaluMemuatOriginAplikasi(t *testing.T) {
+	t.Setenv("CORS_ORIGINS", "https://arutha.aruthtales.my.id,https://localhost")
+	dapat := corsOrigins()
+	hitung := map[string]int{}
+	for _, o := range dapat {
+		hitung[o]++
+	}
+	for _, mau := range []string{"https://arutha.aruthtales.my.id", "https://localhost", "capacitor://localhost"} {
+		if hitung[mau] != 1 {
+			t.Errorf("origin %q muncul %d kali, mau tepat 1 (semua: %v)", mau, hitung[mau], dapat)
+		}
+	}
+	if hitung["*"] != 0 {
+		t.Errorf("CORS tidak boleh membuka semua origin: %v", dapat)
+	}
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NativeGate } from "@/components/native-gate";
+import { Providers } from "@/components/providers";
 import { OnboardingNative } from "@/components/onboarding/onboarding-native";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { fetchMe } from "@/lib/api-server";
@@ -19,10 +20,15 @@ export const metadata: Metadata = { title: "Perkenalan" };
  */
 export default async function OnboardingPage() {
   if (NATIVE) {
+    // NativeGate memakai React Query, jadi wajib di dalam Providers —
+    // sama seperti layout (app). Tanpa ini ekspor statis Android gagal
+    // saat prerender halaman ini.
     return (
-      <NativeGate>
-        <OnboardingNative />
-      </NativeGate>
+      <Providers>
+        <NativeGate>
+          <OnboardingNative />
+        </NativeGate>
+      </Providers>
     );
   }
 

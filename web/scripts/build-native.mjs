@@ -56,7 +56,11 @@ try {
     env: {
       ...process.env,
       NEXT_PUBLIC_BUILD_TARGET: "native",
-      NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "http://10.0.2.2:8080",
+      // Default API produksi HTTPS: APK hasil build ini langsung bisa dicoba
+      // di HP asli. Pengembangan lokal menimpanya lewat environment, mis.
+      // NEXT_PUBLIC_API_URL=http://10.0.2.2:8080 (emulator).
+      NEXT_PUBLIC_API_URL:
+        process.env.NEXT_PUBLIC_API_URL ?? "https://arutha-api-production.up.railway.app",
     },
   });
   kode = hasil.status ?? 1;

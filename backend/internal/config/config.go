@@ -104,7 +104,7 @@ func Load() Config {
 		JWTSecret:                  getenv("JWT_SECRET", "dev-secret-change-me"),
 		AccessTTL:                  getdur("JWT_ACCESS_TTL", 15*time.Minute),
 		RefreshTTL:                 getdur("JWT_REFRESH_TTL", 720*time.Hour),
-		CORSOrigins:                splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000")),
+		CORSOrigins:                corsOrigins(),
 		GoogleClientID:             getenv("GOOGLE_CLIENT_ID", ""),
 		UploadDir:                  getenv("UPLOAD_DIR", "./uploads"),
 		SupabaseURL:                supabaseURL,
@@ -200,6 +200,33 @@ func splitCSV(s string) []string {
 	for _, p := range parts {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// OriginAplikasi adalah origin WebView aplikasi Capacitor Arutha sendiri.
+// Android memakai skema https (androidScheme), iOS capacitor://. Keduanya
+// selalu diizinkan supaya APK/IPA bisa memanggil API produksi tanpa harus
+// mengingat menambahkannya ke CORS_ORIGINS di setiap lingkungan. Ini bukan
+// membuka CORS ke semua origin: hanya dua origin aplikasi sendiri, dan
+// autentikasi API tetap memakai Bearer token yang diverifikasi server.
+var OriginAplikasi = []string{"https://localhost", "capacitor://localhost"}
+
+// corsOrigins menggabungkan CORS_ORIGINS dari environment (origin web)
+// dengan OriginAplikasi, tanpa duplikat.
+func corsOrigins() []string {
+	out := splitCSV(getenv("CORS_ORIGINS", "http://localhost:3000"))
+	for _, origin := range OriginAplikasi {
+		ada := false
+		for _, o := range out {
+			if o == origin {
+				ada = true
+				break
+			}
+		}
+		if !ada {
+			out = append(out, origin)
 		}
 	}
 	return out

@@ -12,9 +12,11 @@ const config: CapacitorConfig = {
   appName: "Arutha",
   webDir: "out",
   android: {
-    // Saat pengembangan, API Go berjalan di http://10.0.2.2:8080 (emulator)
-    // sementara WebView memakai skema https — tanpa ini permintaannya diblokir.
-    allowMixedContent: true,
+    // API produksi sudah HTTPS, jadi mixed content tidak diperlukan dan
+    // dimatikan: WebView https tidak boleh memuat sumber http. Bila suatu
+    // saat mengembangkan lawan backend lokal http://10.0.2.2:8080 di
+    // emulator, nyalakan sementara di mesin sendiri — jangan di-commit.
+    allowMixedContent: false,
   },
   server: {
     androidScheme: "https",
