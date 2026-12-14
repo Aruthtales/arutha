@@ -19,8 +19,10 @@ import { MentalCheck } from "./mental-check";
  * cek suasana hati, kotak surat, rentetan hari, dan pengaturan supaya tidak
  * ada pintu yang hilang — lalu percakapan yang memakai seluruh sisa layar.
  *
- * Di desktop ruangannya dibatasi lebar nyaman di tengah layar; di ponsel ia
- * memenuhi layar persis seperti aplikasi obrolan.
+ * Di desktop ruangannya memakai lebar yang layak (maks 1120px) supaya
+ * sisi kanan-kiri tidak kosong mendominasi, tapi baris teks tetap nyaman
+ * dan tidak membentang selebar monitor ultrawide; di ponsel ia memenuhi
+ * layar persis seperti aplikasi obrolan.
  */
 export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
   const [cekTerbuka, setCekTerbuka] = useState(false);
@@ -28,11 +30,18 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
   const belumDibaca = me.data.mail_belum_dibaca ?? 0;
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col">
+    <div className="relative h-dvh overflow-hidden">
+      {/* Sentuhan latar sangat halus di sisi ruangan desktop: cahaya indigo
+          samar, tanpa glow/neon, tidak mengganggu fokus percakapan. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
+        <div className="absolute top-[-20%] left-[-10%] h-[55vh] w-[38vw] rounded-full bg-arcana/10 blur-3xl" />
+        <div className="absolute right-[-12%] bottom-[-25%] h-[55vh] w-[38vw] rounded-full bg-aurum-lembut/[.06] blur-3xl" />
+      </div>
+      <div className="relative mx-auto flex h-dvh w-full max-w-[1120px] flex-col transition-[max-width] duration-300 ease-out">
       {/* Kepala ruang obrolan. */}
       <header
         data-tour="pendamping-mode"
-        className="flex shrink-0 items-center gap-1 border-b sm:gap-2 border-line/60 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 sm:px-4"
+        className="flex shrink-0 items-center gap-1 border-b sm:gap-2 border-line/60 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 sm:px-4 lg:px-8"
       >
         <Link
           href="/dashboard"
@@ -138,6 +147,7 @@ export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
           </div>
         ) : null}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

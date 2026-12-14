@@ -302,10 +302,10 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
     <div className="flex min-h-0 flex-1 flex-col" data-tour="pendamping-chat">
       <div
         ref={ruang}
-        className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
+        className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4 lg:px-8 lg:py-6"
       >
         {kosong ? (
-          <div className="mx-auto max-w-md pt-6">
+          <div className="mx-auto max-w-xl pt-6">
             <p className="text-center text-sm leading-relaxed text-mist">
               {NAMA_PENDAMPING} siap menemani. Mau menyusun rencana atau sekadar
               bercerita, tulis saja.
@@ -341,7 +341,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
             >
               <div
                 className={cn(
-                  "max-w-[82%] px-3.5 py-2.5 text-[15px] leading-relaxed break-words min-[480px]:max-w-[76%] sm:max-w-[70%]",
+                  "max-w-[82%] px-3.5 py-2.5 text-[15px] leading-relaxed break-words min-[480px]:max-w-[76%] sm:max-w-[72%] lg:max-w-[74%] lg:px-5 lg:py-3.5",
                   pengguna
                     ? "rounded-3xl rounded-br-md bg-arcana-kuat text-white"
                     : "rounded-3xl rounded-bl-md border border-line/70 bg-surface text-white/95",
@@ -371,7 +371,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
 
         {gagal ? (
           <div className="flex justify-start">
-            <div className="max-w-[82%] rounded-3xl rounded-bl-md border border-bahaya/35 bg-surface px-3.5 py-3 sm:max-w-[70%]">
+            <div className="max-w-[82%] rounded-3xl rounded-bl-md border border-bahaya/35 bg-surface px-3.5 py-3 sm:max-w-[72%] lg:max-w-[74%]">
               <div className="flex gap-2.5">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-bahaya" aria-hidden />
                 <div className="min-w-0 flex-1">
@@ -401,7 +401,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
 
       {/* Kotak pesan menempel di bawah ruangan; jarak bawahnya mengikuti
           safe-area perangkat supaya tidak tertutup bilah gestur. */}
-      <div className="shrink-0 border-t border-line/60 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4">
+      <div className="shrink-0 border-t border-line/60 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 lg:px-8">
         <div className="flex items-end gap-2">
           <textarea
             ref={kotak}

@@ -17,7 +17,7 @@ import {
   type Zodiac,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { LogoArutha } from "../logo-arutha";
+import { WordmarkArutha } from "../wordmark-arutha";
 import { LayarMenungguAI } from "./onboarding-waiting";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -299,9 +299,9 @@ export function OnboardingFlow({
     <main className="min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-6 sm:px-6">
         <header className="flex items-center gap-3">
-          <LogoArutha className="h-11" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white">Perkenalan Arutha</p>
+            <WordmarkArutha className="text-[19px]" />
+            <p className="mt-0.5 text-sm font-semibold text-white">Perkenalan</p>
             <p className="truncate text-xs text-mist">{keterangan}</p>
           </div>
         </header>

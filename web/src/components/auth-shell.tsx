@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
-import { LogoArutha } from "./logo-arutha";
+import { WordmarkArutha } from "./wordmark-arutha";
 import { kelasFontLanding } from "@/lib/fonts";
 
 /**
@@ -351,11 +351,8 @@ const CONTOH_MISI = [
 function BarisMerekRingkas() {
   return (
     <div className="anim-fade mb-2.5 flex items-center gap-2.5 lg:hidden">
-      <LogoArutha className="h-9" prioritas />
       <span className="min-w-0">
-        <span className="block text-[17px] leading-tight font-extrabold tracking-[.02em] text-gading">
-          ARUTHA
-        </span>
+        <WordmarkArutha className="font-cormorant text-[24px]" />
         <span className="block text-[10px] font-semibold tracking-[.14em] text-redup uppercase">
           RPG Pengembangan Diri
         </span>
@@ -444,11 +441,8 @@ function PanelMerek() {
   return (
     <section aria-label="Tentang Arutha" className="anim-fade hidden min-w-0 lg:flex lg:flex-col">
       <div className="flex items-center gap-3">
-        <LogoArutha className="h-12" prioritas />
         <span>
-          <span className="block text-[19px] leading-tight font-extrabold tracking-[.02em]">
-            ARUTHA
-          </span>
+          <WordmarkArutha className="font-cormorant text-[28px]" />
           <span className="block text-[10.5px] font-semibold tracking-[.14em] text-redup uppercase">
             RPG Pengembangan Diri
           </span>

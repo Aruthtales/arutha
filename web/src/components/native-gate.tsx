@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { meKey } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { LogoArutha } from "./logo-arutha";
+import { WordmarkArutha } from "./wordmark-arutha";
 import { MeProvider } from "./me-provider";
 
 /** Layar siap-siap saat aplikasi Android memuat data pengguna.
@@ -33,7 +34,7 @@ function Menyiapkan() {
         </motion.div>
 
         <div className="text-center">
-          <p className="text-sm font-semibold tracking-wide text-white">ARUTHA</p>
+          <WordmarkArutha className="text-[19px]" />
           <p className="mt-1 text-xs text-mist">Menyiapkan perjalananmu…</p>
         </div>
 

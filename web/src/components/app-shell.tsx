@@ -23,7 +23,7 @@ import { useLayarKecil } from "@/lib/use-layar-kecil";
 import { NATIVE } from "@/lib/platform";
 import { namaTampil } from "@/lib/identity";
 import { cn, formatNumber, levelProgress } from "@/lib/utils";
-import { LogoArutha } from "./logo-arutha";
+import { WordmarkArutha } from "./wordmark-arutha";
 import { NavBawah } from "./nav-bawah";
 import { Progress } from "./ui/progress";
 import { Term } from "./ui/term";
@@ -118,9 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const brand = (
     <Link href="/dashboard" prefetch={true} className="flex items-center gap-2.5 sm:gap-3">
-      <LogoArutha className="h-8" prioritas />
       <span className="leading-tight">
-        <span className="block text-sm font-bold tracking-wide text-white">ARUTHA</span>
+        <WordmarkArutha className="text-[16px]" />
         {/* Di ponsel subjudul ini disembunyikan supaya bilah atas tidak sesak. */}
         <span className="hidden text-[11px] text-mist sm:block">Pengembangan diri</span>
       </span>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { NATIVE } from "@/lib/platform";
+import { HurufA } from "@/components/wordmark-arutha";
 
 /**
  * Rangka landing: gulir halus Lenis, wordmark hero, dan wordmark navbar
@@ -82,22 +83,6 @@ export function LandingScroll() {
 }
 
 /* --- Wordmark A + RUTHA --- */
-
-/** Huruf A sederhana: dua goresan, bintang emas kecil sebagai palang. */
-function HurufA({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 26 30" className={className} aria-hidden="true" focusable="false">
-      <path
-        d="M13 2.5 L24 27.5 M13 2.5 L2 27.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
-      <path d="M13 15.5 L15.6 19 L13 22.5 L10.4 19 Z" fill="var(--gold)" />
-    </svg>
-  );
-}
 
 const HURUF = ["R", "U", "T", "H", "A"];
 

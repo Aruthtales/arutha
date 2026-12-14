@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { kunciHariJakarta } from "@/lib/waktu";
 
-import { LogoArutha } from "./logo-arutha";
+import { WordmarkArutha } from "./wordmark-arutha";
 
 const JELAJAHI = [
   { href: "/#dimensi", label: "Lima dimensi" },
@@ -34,8 +34,7 @@ export function SiteFooter() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-12 lg:gap-x-8">
           <div className="col-span-2 lg:col-span-6">
             <Link prefetch={false} href="/" className="inline-flex items-center gap-2.5">
-              <LogoArutha className="h-9" />
-              <span className="text-sm font-bold tracking-wide text-white">ARUTHA</span>
+              <WordmarkArutha className="text-[19px]" />
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-mist">
               Arutha mengubah target hidupmu menjadi misi kecil yang jelas. Kerjakan sedikit setiap
