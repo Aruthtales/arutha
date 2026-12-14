@@ -1,6 +1,5 @@
 "use client";
 
-import { Gift } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuests } from "@/hooks/use-quests";
 import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
@@ -26,10 +25,9 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
   const [filter, setFilter] = useState<Filter>("all");
 
-  // Angka tab hanya misi yang masih relevan: aktif + selesai menunggu
-  // klaim. Misi terlewat (expired) dan yang sudah diklaim adalah riwayat —
-  // dulu ikut terhitung, sehingga tab Daily membengkak oleh akumulasi hari
-  // yang sudah berlalu (80 padahal misi harian hanya 8 per hari).
+  // Angka tab hanya misi yang masih perlu dikerjakan. Hadiah terklaim
+  // otomatis begitu misi selesai, jadi tidak ada lagi kelompok menunggu
+  // klaim; misi selesai dan terlewat adalah riwayat.
   const counts = useMemo(() => {
     const base: Record<Filter, number> = {
       all: 0,
@@ -39,20 +37,12 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
       special: 0,
     };
     for (const quest of quests ?? []) {
-      if (quest.status !== "active" && quest.status !== "completed") continue;
+      if (quest.status !== "active") continue;
       base.all += 1;
       base[quest.type] += 1;
     }
     return base;
   }, [quests]);
-
-  const pendingClaim = useMemo(
-    () =>
-      (quests ?? []).filter(
-        (q) => q.status === "completed" && (filter === "all" || q.type === filter),
-      ).length,
-    [quests, filter],
-  );
 
   if (!quests) return <Memuat label="Menyiapkan misimu…" />;
 
@@ -102,13 +92,6 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
 
         <BuatMisiAI className="hidden sm:inline-flex" tour="misi-ai" />
       </div>
-
-      {pendingClaim > 0 ? (
-        <p className="flex items-center gap-2 rounded-xl border border-aurum-lembut/30 bg-aurum-lembut/5 px-3.5 py-2.5 text-[13px] text-aurum-lembut">
-          <Gift className="h-4 w-4 shrink-0" />
-          Ada {pendingClaim} misi selesai yang belum diklaim hadiahnya.
-        </p>
-      ) : null}
 
       <QuestBoard initial={initial} filter={filter} />
     </div>

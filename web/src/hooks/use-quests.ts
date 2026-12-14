@@ -43,7 +43,7 @@ export function useCompleteQuest() {
       proof: string;
       proofImageUrl?: string;
     }) => api.completeQuest(id, proof, proofImageUrl),
-    onSuccess: ({ quest, verdict }) => {
+    onSuccess: ({ quest, verdict, user, zodiac_bonus, reward_pending }) => {
       if (verdict?.feedback) {
         // Penilaian Soul Arbiter atas bukti misi (beserta alasannya).
         push({
@@ -52,21 +52,41 @@ export function useCompleteQuest() {
           desc: verdict.feedback,
         });
       }
+      // Hadiah langsung terklaim otomatis di server, jadi momen hadiahnya
+      // tampil sekarang juga: XP dasar + bonus rasi bintang bila ada.
+      const bonus = zodiac_bonus?.xp ?? 0;
       push({
-        kind: "info",
-        title: "Misi selesai",
-        desc: `${quest.title} — klaim hadiahnya (+${quest.xp_reward} XP)!`,
+        kind: "success",
+        title: `+${quest.xp_reward + bonus} XP`,
+        desc: reward_pending
+          ? `${quest.title} selesai — hadiahnya menyusul masuk otomatis.`
+          : bonus > 0
+            ? `${quest.title} selesai, termasuk bonus ${zodiac_bonus?.buff} +${bonus} XP.`
+            : `${quest.title} selesai, hadiahnya langsung masuk.`,
       });
+      if (user) {
+        queryClient.setQueryData<Me>(meKey, (me) =>
+          me ? { ...me, xp: user.xp, level: user.level } : me,
+        );
+      }
     },
     onError: (error) => {
+      // 422 bukan kegagalan sistem: buktinya dinilai belum meyakinkan dan
+      // misi tetap berjalan. Alasan persisnya tampil di panel bukti, jadi
+      // toast-nya bernada info, bukan error.
+      const buktiDitolak = error instanceof ApiError && error.status === 422;
       push({
-        kind: "error",
-        title: "Misi belum bisa diselesaikan",
+        kind: buktiDitolak ? "info" : "error",
+        title: buktiDitolak ? "Bukti belum diterima" : "Misi belum bisa diselesaikan",
         desc: errorMessage(error, "Coba lagi sebentar lagi."),
       });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: questKey });
+      // XP, level, dan dimensi berubah bersama hadiahnya.
+      queryClient.invalidateQueries({ queryKey: meKey });
+      queryClient.invalidateQueries({ queryKey: ["stats"] });
+      queryClient.invalidateQueries({ queryKey: ["stats-history"] });
     },
   });
 }
@@ -100,9 +120,10 @@ export function useLaporQuest() {
       });
     },
     onError: (error) => {
+      const buktiDitolak = error instanceof ApiError && error.status === 422;
       push({
-        kind: "error",
-        title: "Laporan belum bisa dikirim",
+        kind: buktiDitolak ? "info" : "error",
+        title: buktiDitolak ? "Laporan belum diterima" : "Laporan belum bisa dikirim",
         desc: errorMessage(error, "Coba lagi sebentar lagi."),
       });
     },

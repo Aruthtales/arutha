@@ -233,6 +233,23 @@ func (h *Handler) ListQuests(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengambil misi")
 	}
 
+	// Klaim otomatis untuk misi yang sudah selesai tetapi hadiahnya belum
+	// terklaim: sisa alur lama sebelum klaim otomatis, atau klaim otomatis
+	// yang sempat gagal sesaat. Pemeriksaannya memakai data yang sudah
+	// diambil, jadi jalur biasa tidak menambah perjalanan ke database.
+	// Transisi statusnya atomik, jadi XP tetap masuk tepat satu kali.
+	for _, menunggu := range misiMenungguHadiah(quests) {
+		if _, err := h.klaimHadiah(c.Context(), id, menunggu.ID); err != nil {
+			log.Printf("sapuan klaim otomatis misi %s gagal: %v", menunggu.ID, err)
+			continue
+		}
+		for i := range quests {
+			if quests[i].ID == menunggu.ID {
+				quests[i].Status = "claimed"
+			}
+		}
+	}
+
 	// Misi harian yang terlewat ditandai kedaluwarsa, dimensinya diturunkan, dan
 	// pengguna mendapat satu misi tambahan ringan (keputusan #50 dan #71).
 	// Pemeriksaannya memakai data yang SUDAH diambil, jadi jalur biasa tidak
@@ -482,7 +499,82 @@ func (h *Handler) CompleteQuest(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "misi tidak ditemukan atau sudah selesai")
 	}
-	return c.JSON(fiber.Map{"quest": q, "verdict": verdict})
+
+	// Hadiah langsung diklaim otomatis: misi yang buktinya diterima tidak
+	// perlu langkah tombol Klaim terpisah. Transisi status di klaimHadiah
+	// atomik (completed → claimed), jadi XP tidak mungkin masuk dua kali
+	// walau permintaan ini diulang atau jaringan putus di tengah. Bila
+	// pemberian hadiahnya gagal sesaat, misi tetap "completed" dan sapuan
+	// di ListQuests akan mengklaimnya pada pemuatan berikutnya — XP yang
+	// sudah diperoleh tidak hilang.
+	hadiah, err := h.klaimHadiah(c.Context(), id, questID)
+	if err != nil {
+		log.Printf("klaim otomatis misi %s gagal, menunggu sapuan: %v", questID, err)
+		return c.JSON(fiber.Map{"quest": q, "verdict": verdict, "reward_pending": true})
+	}
+	q.Status = "claimed"
+	return c.JSON(fiber.Map{
+		"quest":        q,
+		"verdict":      verdict,
+		"user":         fiber.Map{"xp": hadiah.Xp, "level": hadiah.Level},
+		"zodiac_bonus": fiber.Map{"xp": hadiah.BonusXP, "buff": hadiah.NamaBuff},
+	})
+}
+
+// hadiahMisi adalah hasil pemberian hadiah satu misi.
+type hadiahMisi struct {
+	Klaim    dbgen.KlaimMisiLengkapRow
+	Xp       int32
+	Level    int32
+	BonusXP  int32
+	NamaBuff string
+}
+
+// klaimHadiah memberikan hadiah misi yang berstatus completed tepat satu kali.
+//
+// Pintunya adalah transisi status atomik di KlaimMisiLengkap
+// (completed → claimed): hanya pemanggil yang memenangkan transisi itu yang
+// lanjut menerapkan XP, jadi klaim otomatis, sapuan, dan tombol klaim lama
+// tidak pernah menggandakan hadiah walau berjalan bersamaan.
+func (h *Handler) klaimHadiah(ctx context.Context, userID, questID pgtype.UUID) (hadiahMisi, error) {
+	k, err := h.Q.KlaimMisiLengkap(ctx, dbgen.KlaimMisiLengkapParams{
+		ID:     questID,
+		UserID: userID,
+	})
+	if err != nil {
+		return hadiahMisi{}, err
+	}
+
+	// Buff rasi bintang: misi yang sejalan dengan zodiakmu memberi XP tambahan.
+	bonusXP, namaBuff := buffZodiak(k.Zodiac, k.Dimension.String, k.XpReward)
+
+	// Rumus level tetap satu sumber di Go, jadi level barunya dihitung di sini
+	// dari XP yang terbaca, lalu dikirim sebagai nilai akhir ke database.
+	xpBaru := k.UserXp.Int32 + k.XpReward + bonusXP
+
+	terapkan, err := h.Q.TerapkanHadiahMisi(ctx, dbgen.TerapkanHadiahMisiParams{
+		ID:      userID,
+		Xp:      k.XpReward + bonusXP,
+		Level:   levelForXP(xpBaru),
+		Dimensi: k.Dimension.String,
+	})
+	if err != nil {
+		return hadiahMisi{}, err
+	}
+	return hadiahMisi{Klaim: k, Xp: terapkan.Xp, Level: terapkan.Level, BonusXP: bonusXP, NamaBuff: namaBuff}, nil
+}
+
+// misiMenungguHadiah memilih misi yang sudah selesai tetapi hadiahnya belum
+// terklaim — sisa alur lama sebelum klaim otomatis, atau klaim otomatis yang
+// sempat gagal sesaat.
+func misiMenungguHadiah(quests []dbgen.AruthaQuestLog) []dbgen.AruthaQuestLog {
+	var hasil []dbgen.AruthaQuestLog
+	for _, q := range quests {
+		if q.Status == "completed" {
+			hasil = append(hasil, q)
+		}
+	}
+	return hasil
 }
 
 // tolakBukti mengembalikan penolakan bukti yang seragam, lengkap dengan
@@ -588,9 +680,10 @@ func (h *Handler) periksaBukti(c *fiber.Ctx, quest dbgen.AruthaQuestLog, proof, 
 
 // ClaimQuest — klaim hadiah XP misi yang sudah selesai.
 //
-// Hanya dua perjalanan ke database: satu untuk menandai misi diklaim sekaligus
-// membaca XP, level, rasi bintang, dan lima dimensi; satu lagi untuk menerapkan
-// XP, level baru, kenaikan dimensi, dan riwayat statistiknya sekaligus.
+// Jalur cadangan: sejak klaim otomatis, hadiah diberikan langsung saat misi
+// selesai dan misi lama disapu di ListQuests. Endpoint ini tetap ada untuk
+// misi yang hadiahnya sempat tertunda, dan pintunya sama (klaimHadiah),
+// jadi tidak ada jalan menggandakan XP.
 func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -601,30 +694,11 @@ func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "id misi tidak valid")
 	}
 
-	k, err := h.Q.KlaimMisiLengkap(c.Context(), dbgen.KlaimMisiLengkapParams{
-		ID:     questID,
-		UserID: id,
-	})
+	hadiah, err := h.klaimHadiah(c.Context(), id, questID)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "misi belum selesai atau sudah diklaim")
 	}
-
-	// Buff rasi bintang: misi yang sejalan dengan zodiakmu memberi XP tambahan.
-	bonusXP, namaBuff := buffZodiak(k.Zodiac, k.Dimension.String, k.XpReward)
-
-	// Rumus level tetap satu sumber di Go, jadi level barunya dihitung di sini
-	// dari XP yang terbaca, lalu dikirim sebagai nilai akhir ke database.
-	xpBaru := k.UserXp.Int32 + k.XpReward + bonusXP
-
-	hadiah, err := h.Q.TerapkanHadiahMisi(c.Context(), dbgen.TerapkanHadiahMisiParams{
-		ID:      id,
-		Xp:      k.XpReward + bonusXP,
-		Level:   levelForXP(xpBaru),
-		Dimensi: k.Dimension.String,
-	})
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "gagal menambah hadiah misi")
-	}
+	k := hadiah.Klaim
 
 	return c.JSON(fiber.Map{
 		"quest": fiber.Map{
@@ -645,8 +719,8 @@ func (h *Handler) ClaimQuest(c *fiber.Ctx) error {
 		},
 		"user": fiber.Map{"xp": hadiah.Xp, "level": hadiah.Level},
 		"zodiac_bonus": fiber.Map{
-			"xp":   bonusXP,
-			"buff": namaBuff,
+			"xp":   hadiah.BonusXP,
+			"buff": hadiah.NamaBuff,
 		},
 	})
 }

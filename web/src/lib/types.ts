@@ -350,10 +350,15 @@ export interface QuestVerdict {
   sumber: string;
 }
 
-/** Respons POST /quests/{id}/complete. */
+/** Respons POST /quests/{id}/complete. Hadiahnya langsung terklaim otomatis,
+ *  jadi XP/level terbaru ikut dikirim; `reward_pending` hanya terisi bila
+ *  pemberian hadiahnya tertunda sesaat dan akan disapu server berikutnya. */
 export interface CompleteQuestResult {
   quest: Quest;
   verdict: QuestVerdict;
+  user?: { xp: number; level: number };
+  zodiac_bonus?: { xp: number; buff: string };
+  reward_pending?: boolean;
 }
 
 /** Respons POST /quests/refresh (misi buatan AI). */

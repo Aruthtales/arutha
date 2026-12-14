@@ -15,6 +15,14 @@ import { Progress } from "../ui/progress";
 const MIN_BUKTI = 15;
 
 /**
+ * Jumlah kata catatan bukti paling sedikit — sama dengan penjaga pasti di
+ * server (`minKataBukti`). Dicerminkan di sini supaya catatan yang pasti
+ * ditolak server (422) tidak pernah terkirim: tombolnya belum aktif dan
+ * petunjuknya menjelaskan alasannya sebelum pengguna menekan kirim.
+ */
+const MIN_KATA_BUKTI = 5;
+
+/**
  * Ukuran berkas gambar paling besar yang masih dicoba dikompres di perangkat.
  * Hasil kompresinya sendiri dijamin di bawah 2,5 MB (lihat `keWebp`), jadi
  * batas ini hanya pagar supaya berkas raksasa tidak membuat peramban macet.
@@ -63,7 +71,8 @@ export function QuestCard({
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
 
-  const cukup = bukti.trim().length >= MIN_BUKTI;
+  const jumlahKata = bukti.trim() === "" ? 0 : bukti.trim().split(/\s+/).length;
+  const cukup = bukti.trim().length >= MIN_BUKTI && jumlahKata >= MIN_KATA_BUKTI;
 
   /** Misi mingguan/bulanan dikerjakan bertahap lewat laporan harian. */
   const punyaLaporan = quest.min_laporan > 0;
@@ -356,7 +365,7 @@ export function QuestCard({
                   <p className="text-[11px] text-mist">
                     {cukup
                       ? "Tulis apa yang benar-benar kamu kerjakan, bukan sekadar menyalin judul misinya."
-                      : `Ceritakan pengerjaanmu minimal ${MIN_BUKTI} huruf (${bukti.trim().length}/${MIN_BUKTI}).`}
+                      : `Ceritakan pengerjaanmu dalam satu kalimat utuh, minimal ${MIN_KATA_BUKTI} kata (${jumlahKata}/${MIN_KATA_BUKTI}).`}
                   </p>
                 </div>
 

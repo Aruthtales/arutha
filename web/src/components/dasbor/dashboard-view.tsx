@@ -15,7 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";
 import { useStats } from "@/hooks/use-stats";
 import { namaTampil } from "@/lib/identity";
-import { sapaanJakarta, tanggalHariIniJakarta } from "@/lib/waktu";
+import { kunciHariJakarta, kunciHariJakartaGeser, sapaanJakarta, tanggalHariIniJakarta } from "@/lib/waktu";
 import type {
   CharacterStats,
   Leaderboard,
@@ -93,7 +93,13 @@ export function DashboardView({
 
   const daftar = quests ?? [];
   const berjalan = daftar.filter((q) => q.status === "active").length;
-  const menunggu = daftar.filter((q) => q.status === "completed").length;
+  // Hadiah terklaim otomatis, jadi yang ditampilkan misi selesai hari ini.
+  const selesaiHariIni = daftar.filter(
+    (q) =>
+      q.status === "claimed" &&
+      q.completed_at !== null &&
+      kunciHariJakarta(q.completed_at) === kunciHariJakartaGeser(0),
+  ).length;
   const { hari, tanggal } = tanggalHariIniJakarta();
 
   return (
@@ -131,11 +137,11 @@ export function DashboardView({
             {/* Tidak ada lagi tautan "Lihat semua misi": Misi sudah jadi tab
                 sendiri di bilah bawah (Android) dan butir menu di bilah atas
                 (web), jadi tautan ini jalan kedua menuju halaman yang sama.
-                Angka berjalan/menunggu tetap, karena di sinilah ia terbaca
+                Angka berjalan/selesai tetap, karena di sinilah ia terbaca
                 sekilas tanpa berpindah halaman. */}
             <span className="text-[11px] text-mist">
               <b className="font-medium text-white">{berjalan}</b> berjalan ·{" "}
-              <b className="font-medium text-white">{menunggu}</b> menunggu
+              <b className="font-medium text-white">{selesaiHariIni}</b> selesai hari ini
             </span>
           </div>
 

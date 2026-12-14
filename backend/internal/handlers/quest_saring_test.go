@@ -73,3 +73,27 @@ func TestNormalisasiModePendamping(t *testing.T) {
 		}
 	}
 }
+
+// Sapuan klaim otomatis hanya menyentuh misi yang sudah selesai tetapi
+// hadiahnya belum terklaim. Misi aktif belum berhak atas hadiah, dan misi
+// yang sudah diklaim tidak boleh diberi XP kedua kalinya.
+func TestMisiMenungguHadiah(t *testing.T) {
+	var quests []dbgen.AruthaQuestLog
+	quests = append(quests, misiUji("active", "daily", 3)...)
+	quests = append(quests, misiUji("completed", "daily", 2)...)
+	quests = append(quests, misiUji("claimed", "weekly", 4)...)
+	quests = append(quests, misiUji("expired", "daily", 5)...)
+
+	menunggu := misiMenungguHadiah(quests)
+	if len(menunggu) != 2 {
+		t.Fatalf("menunggu hadiah = %d misi, ingin 2", len(menunggu))
+	}
+	for _, q := range menunggu {
+		if q.Status != "completed" {
+			t.Fatalf("sapuan menyentuh misi berstatus %q", q.Status)
+		}
+	}
+	if got := misiMenungguHadiah(nil); len(got) != 0 {
+		t.Fatalf("daftar kosong menghasilkan %d misi", len(got))
+	}
+}

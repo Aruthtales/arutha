@@ -75,10 +75,15 @@ export function PitaRingkasan({
       value: daftar.filter((q) => q.status === "active").length,
     },
     {
-      label: "Menunggu",
-      judul: "Misi yang hadiahnya menunggu diambil",
+      label: "Selesai",
+      judul: "Misi yang selesai hari ini, hadiahnya langsung masuk",
       warna: "var(--color-streak)",
-      value: daftar.filter((q) => q.status === "completed").length,
+      value: daftar.filter(
+        (q) =>
+          q.status === "claimed" &&
+          q.completed_at !== null &&
+          kunciHariJakarta(q.completed_at) === kunciHariJakartaGeser(0),
+      ).length,
     },
     {
       label: "Diklaim",
