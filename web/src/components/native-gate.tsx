@@ -82,19 +82,31 @@ export function NativeGate({ children }: { children: ReactNode }) {
 /**
  * Untuk halaman perkenalan di Android: bila pengguna sudah punya sesi,
  * langsung antar ke dalam aplikasi.
+ *
+ * Sengaja TIDAK memakai React Query: komponen ini dirender di landing,
+ * yang tidak dibungkus `Providers` (QueryClient) demi performa web.
+ * Memakai `useQuery` di sini membuat seluruh halaman jatuh ke error
+ * boundary ("This page couldn't load") di aplikasi Android. Pemeriksaan
+ * sesi cukup sekali lewat klien API langsung; dashboard akan mengambil
+ * datanya sendiri sesudah diarahkan.
  */
 export function ArahkanKeDashboard() {
   const router = useRouter();
-  const { isSuccess } = useQuery({
-    queryKey: meKey,
-    queryFn: api.me,
-    retry: false,
-    staleTime: 0,
-  });
 
   useEffect(() => {
-    if (isSuccess) router.replace("/dashboard");
-  }, [isSuccess, router]);
+    let hidup = true;
+    api
+      .me()
+      .then(() => {
+        if (hidup) router.replace("/dashboard");
+      })
+      .catch(() => {
+        // Belum punya sesi: tetap di landing, pengguna memilih masuk sendiri.
+      });
+    return () => {
+      hidup = false;
+    };
+  }, [router]);
 
   return null;
 }
