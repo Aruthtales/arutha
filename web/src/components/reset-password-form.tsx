@@ -2,8 +2,8 @@
 
 import { KeyRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import {
   KELAS_INPUT_AUTH,
@@ -20,8 +20,13 @@ import { Input } from "./ui/input";
 
 export function ResetPasswordForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  /* Token dibaca dari URL di klien (bukan useSearchParams) supaya formulir
+     ter-render server; null = belum dibaca, tampilkan formulirnya dulu. */
+  const token = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("token") ?? "",
+    () => null,
+  );
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -29,7 +34,7 @@ export function ResetPasswordForm() {
   const [sukses, setSukses] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!token) {
+  if (token === "") {
     return (
       <div className={KELAS_KARTU_AUTH}>
         <KepalaAuth
@@ -63,7 +68,7 @@ export function ResetPasswordForm() {
     setLoading(true);
     try {
       await api.resetPassword({
-        token,
+        token: token ?? "",
         new_password: password,
       });
       setSukses(true);

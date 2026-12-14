@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 /** Huruf A sederhana: dua goresan, bintang emas kecil sebagai palang. */
 export function HurufA({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 26 30" className={className} aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 26 28.6" className={className} aria-hidden="true" focusable="false">
       {/* Aura bunga: lima kelopak sangat samar mekar di puncak A, gema
           emblem Arutha awal. Di ukuran navbar ia tinggal pendaran emas
           halus; di hero kelopaknya terasa. */}
@@ -45,9 +45,10 @@ export function WordmarkArutha({ className }: { className?: string }) {
         "inline-flex items-end gap-[.04em] leading-[.92] font-semibold tracking-[.07em] text-gading",
         className,
       )}
+      role="img"
       aria-label="Arutha"
     >
-      <HurufA className="block h-[.94em] w-auto drop-shadow-[0_0_5px_rgba(198,164,99,.45)]" />
+      <HurufA className="block h-[1.02em] w-auto translate-y-[.04em] drop-shadow-[0_0_5px_rgba(198,164,99,.45)]" />
       <span aria-hidden="true" className="bg-[linear-gradient(100deg,var(--color-gading)_30%,#f7ead0_48%,var(--color-aurum)_55%,var(--color-gading)_72%)] bg-clip-text text-transparent">RUTHA</span>
     </span>
   );

@@ -26,6 +26,7 @@ export function SettingsForm() {
   const [saving, setSaving] = useState(false);
   const [savingNama, setSavingNama] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
 
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -253,7 +254,7 @@ export function SettingsForm() {
             menggulir halaman ini. */}
         <Lipat
           judul="Keamanan"
-          ringkas="Ubah kata sandi · keluar dari akun ini"
+          ringkas="Ubah kata sandi akun ini"
           ikon={<ShieldCheck className="h-4 w-4" aria-hidden />}
         >
           <form onSubmit={handleGantiPassword} className="space-y-3">
@@ -301,11 +302,44 @@ export function SettingsForm() {
               ulang.
             </li>
           </ul>
-          <Button variant="danger" className="mt-4" loading={loggingOut} onClick={handleLogout}>
+        </Lipat>
+      </section>
+
+      {/* Keluar dari akun: bagian tersendiri yang selalu terlihat di bawah,
+          TIDAK dilipat di dalam Keamanan — pengguna yang ingin logout tidak
+          boleh bingung mencarinya. Konfirmasi dua langkah supaya tidak
+          terklik tanpa sengaja, tanpa dialog menakutkan. */}
+      <section id="keluar" className="panel scroll-mt-24 p-5 sm:p-6" aria-labelledby="judul-keluar">
+        <h2 id="judul-keluar" className="flex items-center gap-2 text-sm font-semibold text-white">
+          <LogOut className="h-4 w-4 text-aurum" aria-hidden />
+          Keluar dari Akun
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-mist">
+          Kamu masuk sebagai <span className="font-medium text-white">{me.data.email}</span>.
+          Keluar hanya mengakhiri sesi di perangkat ini; progres, misi, dan
+          karaktermu tetap tersimpan dan bisa dilanjutkan saat masuk lagi.
+        </p>
+        {konfirmasiKeluar ? (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <span className="text-sm font-medium text-white">Yakin ingin keluar?</span>
+            <Button variant="danger" loading={loggingOut} onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+              Ya, keluar
+            </Button>
+            <Button variant="outline" disabled={loggingOut} onClick={() => setKonfirmasiKeluar(false)}>
+              Batal
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="danger"
+            className="mt-4 min-h-11"
+            onClick={() => setKonfirmasiKeluar(true)}
+          >
             <LogOut className="h-4 w-4" />
             Keluar dari akun
           </Button>
-        </Lipat>
+        )}
       </section>
 
       {/* Keadaan mesin AI sengaja tidak ditampilkan di antarmuka: pengguna tidak

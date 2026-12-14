@@ -236,7 +236,7 @@ export function QuestCard({
           </span>
         </div>
 
-        <h3 className="mt-2.5 text-sm leading-snug font-semibold text-white">{quest.title}</h3>
+        <h2 className="mt-2.5 text-sm leading-snug font-semibold text-white">{quest.title}</h2>
 
         {quest.description ? (
           <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-mist">
@@ -325,7 +325,7 @@ export function QuestCard({
                       <Sparkles className="h-3.5 w-3.5" />
                       {mode === "report" ? "Laporan hari ini" : "Bukti pengerjaan"}
                     </p>
-                    <h3 className="mt-1 text-sm font-semibold text-white">{quest.title}</h3>
+                    <h2 className="mt-1 text-sm font-semibold text-white">{quest.title}</h2>
                   </div>
                   <Button size="sm" variant="ghost" aria-label="Tutup panel bukti" onClick={tutup}>
                     <X className="h-4 w-4" />
