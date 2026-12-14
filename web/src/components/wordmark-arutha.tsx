@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 /**
  * Wordmark Arutha: huruf A sederhana rancangan baru (izin Zennn) diikuti
  * teks RUTHA, terbaca utuh ARUTHA. A-nya dua goresan tegak dengan bintang
- * kecil emas redup sebagai palang — nuansa tarot/bintang tanpa ornamen,
+ * kecil emas redup sebagai palang dan aura lima kelopak bunga samar di
+ * puncaknya, gema emblem awal — nuansa tarot/bintang tanpa ornamen ramai,
  * tetap jelas dari hero landing besar sampai navbar dashboard kecil.
  *
  * Satu komponen untuk landing, dashboard, auth, dan footer supaya
@@ -15,6 +16,16 @@ import { cn } from "@/lib/utils";
 export function HurufA({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 26 30" className={className} aria-hidden="true" focusable="false">
+      {/* Aura bunga: lima kelopak sangat samar mekar di puncak A, gema
+          emblem Arutha awal. Di ukuran navbar ia tinggal pendaran emas
+          halus; di hero kelopaknya terasa. */}
+      <g fill="var(--color-aurum, #c6a463)" opacity="0.38">
+        <ellipse cx="13" cy="2.2" rx="1.7" ry="2.6" />
+        <ellipse cx="9.6" cy="3.6" rx="1.5" ry="2.3" transform="rotate(-38 9.6 3.6)" />
+        <ellipse cx="16.4" cy="3.6" rx="1.5" ry="2.3" transform="rotate(38 16.4 3.6)" />
+        <ellipse cx="7.4" cy="6.6" rx="1.3" ry="2" transform="rotate(-72 7.4 6.6)" />
+        <ellipse cx="18.6" cy="6.6" rx="1.3" ry="2" transform="rotate(72 18.6 6.6)" />
+      </g>
       <path
         d="M13 2.5 L24 27.5 M13 2.5 L2 27.5"
         fill="none"
