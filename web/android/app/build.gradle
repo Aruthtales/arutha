@@ -16,10 +16,39 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Penandatanganan tetap dari environment (secret GitHub Actions), tidak
+    // pernah dari berkas di repo. Ini penting untuk login Google native:
+    // Google hanya menerima aplikasi yang package + SHA-1 keystore-nya
+    // terdaftar sebagai client OAuth Android. Keystore debug bawaan runner
+    // CI dibuat acak tiap run, jadi SHA-1-nya berubah terus dan tidak bisa
+    // didaftarkan sekali untuk selamanya. Dengan keystore tetap milik
+    // pemilik, SHA-1-nya stabil dan cukup didaftarkan sekali.
+    // Lihat docs/android-signing.md.
+    signingConfigs {
+        if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+            tetap {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.tetap
+            }
+        }
+        debug {
+            // APK uji pun ditandatangani keystore tetap bila tersedia,
+            // supaya SHA-1 yang didaftarkan ke Google sama dengan yang
+            // benar-benar terpasang di HP penguji.
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.tetap
+            }
         }
     }
 }
