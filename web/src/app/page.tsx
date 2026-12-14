@@ -2,11 +2,20 @@ import Link from "next/link";
 
 import { CharacterCard } from "@/components/landing/character-card";
 import { LandingBackground } from "@/components/landing/landing-background";
-import {
-  DimensionsSection,
-  QuestSection,
-  StepsSection,
-} from "@/components/landing/landing-sections";
+import dynamic from "next/dynamic";
+
+/* Section di bawah lipatan pertama dimuat sebagai chunk terpisah supaya JS
+   awal landing fokus ke hero; isinya tetap ter-render server (SSR) jadi
+   tidak ada kedipan atau pergeseran layout. */
+const DimensionsSection = dynamic(() =>
+  import("@/components/landing/landing-sections").then((m) => m.DimensionsSection),
+);
+const StepsSection = dynamic(() =>
+  import("@/components/landing/landing-sections").then((m) => m.StepsSection),
+);
+const QuestSection = dynamic(() =>
+  import("@/components/landing/landing-sections").then((m) => m.QuestSection),
+);
 import { LandingNav, LandingScroll, WordmarkHero } from "@/components/landing/landing-chrome";
 import { LogoArutha } from "@/components/logo-arutha";
 import { kelasFontLanding } from "@/lib/fonts";

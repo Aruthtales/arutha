@@ -232,8 +232,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ada, termasuk di halaman yang menyembunyikan lencana. */}
             <Link
               href="/settings"
-              aria-label="Pengaturan"
-              title="Pengaturan"
+              aria-label="Pengaturan, termasuk keluar dari akun"
+              title="Pengaturan — termasuk keluar dari akun"
               className="grid h-10 w-10 place-items-center rounded-full border border-line text-mist transition hover:bg-white/5 hover:text-white"
             >
               <Settings className="h-4 w-4" />
