@@ -86,6 +86,7 @@ function Baris({
           "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-black",
           MEDAL[entry.peringkat] ?? "bg-white/5 text-mist",
         )}
+        role="img"
         aria-label={`Peringkat ${entry.peringkat}`}
       >
         {entry.peringkat === 1 ? <Crown className="h-4 w-4" /> : entry.peringkat}

@@ -186,6 +186,7 @@ export function WordmarkHero() {
       className="wordmark wordmark-hero"
       data-docked={kini || undefined}
       data-wm-hero=""
+      role="img"
       aria-label="Arutha"
     >
       <span className="wm-huruf" style={{ "--i": 0 } as React.CSSProperties} aria-hidden="true">
@@ -216,14 +217,14 @@ export function LandingNav({ mulai }: { mulai: string }) {
         prefetch={false}
         className="brand"
         href="#atas"
-        aria-label="Arutha, kembali ke atas"
         data-docked={kini || undefined}
       >
         <span className="wordmark wordmark-nav" data-wm-nav="" aria-hidden="true">
           <HurufA className="wm-a" />
           <span>RUTHA</span>
         </span>
-        <small className="brand-sub">Life RPG</small>
+        <span className="sr-only">Arutha, kembali ke atas</span>
+        <small className="brand-sub" aria-hidden="true">Life RPG</small>
       </Link>
       <div className="nav-links">
         <a href="#dimensi">5 Dimensi</a>

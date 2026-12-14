@@ -424,7 +424,7 @@ html:has(.arutha-landing){scroll-behavior:smooth}
     font-family:var(--font-cormorant),"Cormorant Garamond",Georgia,serif;
     font-weight:600;letter-spacing:.07em;color:var(--ink);line-height:.92;
   }
-.arutha-landing .wm-a{color:var(--ink);height:.94em;width:auto;display:block;filter:drop-shadow(0 0 5px rgba(198,164,99,.45))}
+.arutha-landing .wm-a{color:var(--ink);height:1.02em;transform:translateY(.04em);width:auto;display:block;filter:drop-shadow(0 0 5px rgba(198,164,99,.45))}
 .arutha-landing .wm-huruf,.arutha-landing .wordmark-nav>span{
     background-image:linear-gradient(100deg,var(--ink) 20%,#f3e6c8 78%,var(--gold) 115%);
     -webkit-background-clip:text;background-clip:text;color:transparent;

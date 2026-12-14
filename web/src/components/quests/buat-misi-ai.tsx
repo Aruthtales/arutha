@@ -128,7 +128,6 @@ export function BuatMisiAI({ className, tour }: { className?: string; tour?: str
         disabled={habis}
         data-tour={tour}
         title={keterangan}
-        aria-label={keterangan}
         aria-haspopup="dialog"
         aria-expanded={buka}
         onClick={() => {
