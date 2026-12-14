@@ -51,7 +51,7 @@ WITH pengguna AS (
     UPDATE arutha_user u
     SET name = $2, birth_date = $3, onboarded_at = now(), updated_at = now()
     WHERE u.id = $1
-    RETURNING u.id, u.username, u.email, u.password_hash, u.role, u.level, u.xp, u.streak, u.last_active, u.created_at, u.updated_at, u.name, u.birth_date, u.google_id, u.avatar_url, u.onboarded_at, u.tutorial_at, u.bio, u.reroll_bakat
+    RETURNING u.id, u.username, u.email, u.password_hash, u.role, u.level, u.xp, u.streak, u.last_active, u.created_at, u.updated_at, u.name, u.birth_date, u.google_id, u.avatar_url, u.onboarded_at, u.tutorial_at, u.bio, u.reroll_bakat, u.username_changed_at
 ),
 profil AS (
     UPDATE character_profile cp
@@ -70,7 +70,7 @@ surat AS (
     )
     RETURNING id
 )
-SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at, p.bio, p.reroll_bakat,
+SELECT p.id, p.username, p.email, p.password_hash, p.role, p.level, p.xp, p.streak, p.last_active, p.created_at, p.updated_at, p.name, p.birth_date, p.google_id, p.avatar_url, p.onboarded_at, p.tutorial_at, p.bio, p.reroll_bakat, p.username_changed_at,
        (SELECT count(*)::int FROM profil) AS profil_diperbarui,
        (SELECT count(*)::int FROM surat) AS surat_terkirim
 FROM pengguna p
@@ -92,27 +92,28 @@ type SimpanHasilOnboardingParams struct {
 }
 
 type SimpanHasilOnboardingRow struct {
-	ID               pgtype.UUID        `json:"id"`
-	Username         string             `json:"username"`
-	Email            string             `json:"email"`
-	PasswordHash     pgtype.Text        `json:"password_hash"`
-	Role             string             `json:"role"`
-	Level            int32              `json:"level"`
-	Xp               int32              `json:"xp"`
-	Streak           int32              `json:"streak"`
-	LastActive       pgtype.Date        `json:"last_active"`
-	CreatedAt        pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
-	Name             pgtype.Text        `json:"name"`
-	BirthDate        pgtype.Date        `json:"birth_date"`
-	GoogleID         pgtype.Text        `json:"google_id"`
-	AvatarUrl        pgtype.Text        `json:"avatar_url"`
-	OnboardedAt      pgtype.Timestamptz `json:"onboarded_at"`
-	TutorialAt       pgtype.Timestamptz `json:"tutorial_at"`
-	Bio              pgtype.Text        `json:"bio"`
-	RerollBakat      int32              `json:"reroll_bakat"`
-	ProfilDiperbarui int32              `json:"profil_diperbarui"`
-	SuratTerkirim    int32              `json:"surat_terkirim"`
+	ID                pgtype.UUID        `json:"id"`
+	Username          string             `json:"username"`
+	Email             string             `json:"email"`
+	PasswordHash      pgtype.Text        `json:"password_hash"`
+	Role              string             `json:"role"`
+	Level             int32              `json:"level"`
+	Xp                int32              `json:"xp"`
+	Streak            int32              `json:"streak"`
+	LastActive        pgtype.Date        `json:"last_active"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Name              pgtype.Text        `json:"name"`
+	BirthDate         pgtype.Date        `json:"birth_date"`
+	GoogleID          pgtype.Text        `json:"google_id"`
+	AvatarUrl         pgtype.Text        `json:"avatar_url"`
+	OnboardedAt       pgtype.Timestamptz `json:"onboarded_at"`
+	TutorialAt        pgtype.Timestamptz `json:"tutorial_at"`
+	Bio               pgtype.Text        `json:"bio"`
+	RerollBakat       int32              `json:"reroll_bakat"`
+	UsernameChangedAt pgtype.Timestamptz `json:"username_changed_at"`
+	ProfilDiperbarui  int32              `json:"profil_diperbarui"`
+	SuratTerkirim     int32              `json:"surat_terkirim"`
 }
 
 // Menyimpan hasil analisis perkenalan dalam SATU perjalanan ke database: data
@@ -158,6 +159,7 @@ func (q *Queries) SimpanHasilOnboarding(ctx context.Context, arg SimpanHasilOnbo
 		&i.TutorialAt,
 		&i.Bio,
 		&i.RerollBakat,
+		&i.UsernameChangedAt,
 		&i.ProfilDiperbarui,
 		&i.SuratTerkirim,
 	)

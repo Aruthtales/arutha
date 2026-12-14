@@ -11,9 +11,19 @@ import (
 )
 
 type Querier interface {
-	// Mengajukan bukti. Indeks unik parsial (quest_id, user_id) WHERE status =
-	// 'pending' menolak pengajuan kembar, jadi menekan tombol dua kali tidak
-	// menumpuk antrean di meja admin.
+	// Mengajukan bukti ke antrean tinjauan admin. Bukti TIDAK dinilai AI dan
+	// TIDAK memberi XP di sini: barisnya lahir berstatus 'pending' dan hanya
+	// PutuskanPengajuan (khusus admin) yang bisa mengubahnya.
+	//
+	// Seluruh syarat ditulis di WHERE, bukan diperiksa di Go saja, supaya tidak
+	// bisa ditembus permintaan yang disunting atau yang datang bersamaan:
+	// misi harus ada, berjenis spesial, aktif, dan level pengguna mencukupi;
+	// pengguna tidak boleh punya pengajuan yang masih menunggu (anti antrean
+	// kembar) maupun yang sudah disetujui (hadiahnya sudah cair sekali —
+	// mengajukan lagi berarti memanen XP yang sama dua kali). Pengajuan yang
+	// DITOLAK tidak menghalangi: pengguna boleh mencoba lagi dengan bukti yang
+	// lebih baik. Indeks unik parsial 'pending' dan 'approved' menjadi pagar
+	// terakhirnya lewat ON CONFLICT DO NOTHING.
 	AjukanMisiSpesial(ctx context.Context, arg AjukanMisiSpesialParams) (AjukanMisiSpesialRow, error)
 	BacaSemuaSurat(ctx context.Context, userID pgtype.UUID) error
 	// Menandai satu surat sudah dibaca. user_id ikut di WHERE supaya surat milik
@@ -145,6 +155,12 @@ type Querier interface {
 	// Laporan yang isinya sama persis dengan laporan pengguna ini pada misi lain
 	// ditolak — mencegah pengguna menempelkan catatan yang sama berkali-kali.
 	CekLaporanSerupa(ctx context.Context, arg CekLaporanSerupaParams) (bool, error)
+	// Keadaan misi + pengguna sebelum pengajuan dikirim, untuk membedakan pesan
+	// galatnya: tidak ada/nonaktif, level belum cukup, masih menunggu, atau
+	// sudah disetujui. Ini hanya untuk pesan yang jelas — penjaga yang
+	// sesungguhnya ada di WHERE AjukanMisiSpesial, jadi perlombaan dua
+	// permintaan tetap aman walau pemeriksaan ini dilewati.
+	CekMisiSpesialPengajuan(ctx context.Context, arg CekMisiSpesialPengajuanParams) (CekMisiSpesialPengajuanRow, error)
 	// Misi selesai hanya setelah bukti tersimpan. Bukti diperiksa The Arbiter
 	// lebih dulu; bila catatannya tidak masuk akal, handler menolak permintaan
 	// ini sehingga misi tetap aktif.
@@ -248,9 +264,6 @@ type Querier interface {
 	JatahMisiAi(ctx context.Context, userID pgtype.UUID) (JatahMisiAiRow, error)
 	// ── Pengajuan misi spesial (ACC manual oleh admin) ────────
 	JumlahMenungguTinjauan(ctx context.Context) (int32, error)
-	// Mengosongkan avatar_url yang persis menunjuk berkas unggahan yang sudah
-	// terbukti tidak ada lagi di penyimpanan (avatar yatim).
-	KosongkanAvatarYatim(ctx context.Context, avatarUrl string) (int64, error)
 	// Pemberitahuan otomatis bahwa data pengguna baru diubah admin.
 	//
 	// Dibuat terpisah dari KirimSuratAdmin karena asalnya berbeda: surat ditulis
@@ -271,6 +284,11 @@ type Querier interface {
 	// supaya perhitungan hadiah (XP, level, buff rasi bintang) tidak perlu
 	// perjalanan tambahan ke database.
 	KlaimMisiLengkap(ctx context.Context, arg KlaimMisiLengkapParams) (KlaimMisiLengkapRow, error)
+	// Mengosongkan avatar_url yang persis menunjuk berkas unggahan yang sudah
+	// terbukti tidak ada lagi di penyimpanan (avatar yatim dari sebelum Supabase
+	// Storage). Hanya kolom avatar yang disentuh dan hanya baris yang alamatnya
+	// sama persis, jadi referensi bukti misi tidak pernah ikut terhapus.
+	KosongkanAvatarYatim(ctx context.Context, dollar_1 string) (int64, error)
 	LaporanHariIni(ctx context.Context, arg LaporanHariIniParams) (bool, error)
 	// Menyambungkan akun Google ke akun yang sudah ada (email sama).
 	LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) (AruthaUser, error)
@@ -289,10 +307,17 @@ type Querier interface {
 	// disimpan supaya jawaban `GET /me` yang lama (`tutorial_done`) tetap benar.
 	MarkTutorialDone(ctx context.Context, id pgtype.UUID) (AruthaUser, error)
 	// ── Sisi pengguna: misi spesial & mengajukan bukti ────────
-	// Misi yang sedang dibuka, beserta keadaan pengajuan pengguna ini (bila ada).
-	// Misi yang sudah diajukan atau sudah disetujui tetap tampil supaya pengguna
-	// tahu hasilnya, tetapi misi di bawah tingkatnya disembunyikan.
-	MisiSpesialUntukPengguna(ctx context.Context, arg MisiSpesialUntukPenggunaParams) ([]MisiSpesialUntukPenggunaRow, error)
+	// SEMUA misi spesial yang aktif, beserta keadaan pengajuan TERAKHIR pengguna
+	// ini (bila ada). Misi yang syarat levelnya belum terpenuhi TETAP dikirim
+	// dengan penanda `terkunci` — pengguna berhak tahu misi itu ada dan level
+	// berapa yang harus dicapai; yang dikunci hanya pengiriman buktinya (dijaga
+	// di AjukanMisiSpesial), bukan keberadaan misinya. Misi nonaktif tidak
+	// dikirim sama sekali.
+	//
+	// Pengajuan terakhir diambil lewat LATERAL satu baris: pengguna yang pernah
+	// ditolak lalu mengajukan ulang punya dua baris pengajuan, dan JOIN biasa
+	// akan menggandakan misinya di daftar.
+	MisiSpesialUntukPengguna(ctx context.Context, penggunaID pgtype.UUID) ([]MisiSpesialUntukPenggunaRow, error)
 	// Papan peringkat untuk satu kategori, dalam SATU perjalanan ke database.
 	//
 	// Kategori "level" mengurutkan total XP (level mengikuti XP, jadi urutannya
@@ -325,18 +350,45 @@ type Querier interface {
 	// urutannya berada di atas pengguna, jadi angkanya tidak mungkin berbeda dari
 	// daftar yang dilihat pengguna.
 	PeringkatSaya(ctx context.Context, arg PeringkatSayaParams) (PeringkatSayaRow, error)
-	// Satu-satunya jalan sebuah pengajuan berubah status. Bila barisnya sudah
-	// diputus admin lain, WHERE tidak menemukan apa pun dan kueri mengembalikan
-	// nol baris — pemanggil membacanya sebagai "sudah diputus".
+	// Satu-satunya jalan sebuah pengajuan berubah status, SEKALIGUS satu-satunya
+	// jalan XP misi spesial cair. Keputusan, penambahan XP, kenaikan dimensi, dan
+	// riwayat statistik ditulis dalam SATU pernyataan, jadi tidak ada keadaan
+	// "disetujui tetapi hadiahnya hilang" (proses mati di tengah) dan tidak ada
+	// hadiah ganda: WHERE status = 'pending' adalah pintunya, hanya pemanggil
+	// yang memenangkan transisi itu yang lanjut menerapkan hadiah. Bila barisnya
+	// sudah diputus admin lain, kueri mengembalikan nol baris dan pemanggil
+	// membacanya sebagai "sudah diputus" (idempoten, bukan hadiah kedua).
+	//
+	// Hadiah dibaca dari misi, bukan dari badan permintaan, dan penolakan selalu
+	// mencatat xp_awarded = 0. XP ditambah di tempat (`xp + hadiah`), bukan
+	// ditulis sebagai nilai mutlak hasil baca-di-Go, supaya keputusan yang
+	// bersamaan dengan pemberian XP lain tidak saling menimpa.
+	//
+	// Level dihitung dari XP akhir dengan rumus yang sama seperti levelForXP di
+	// handlers/helpers.go: mencapai level L butuh 750*(L-1) + 125*(L-1)*(L-2) XP.
+	// Rumusnya terpaksa ditulis juga di sini karena level harus berubah dalam
+	// pernyataan yang sama dengan XP-nya; bila rumus di Go berubah, ubah juga di
+	// sini (tes integrasi misi spesial memeriksa keduanya sepakat).
 	PutuskanPengajuan(ctx context.Context, arg PutuskanPengajuanParams) (PutuskanPengajuanRow, error)
 	// Mengembalikan akun ke keadaan "baru mulai" TANPA menghapus akunnya: riwayat
 	// misi, laporan, pengajuan, jurnal, obrolan, statistik, refleksi, undian bakat,
-	// surat pribadi, tarot, catatan ganti nama, dan penanda tutorial dibuang; lima
-	// dimensi kembali ke 50; XP, level, dan rentetan kembali ke nol.
+	// surat pribadi, tarot, catatan ganti nama, dan penanda tutorial dibuang; XP,
+	// level, dan rentetan kembali ke nol; jatah tukar bakat kembali ke jatah awal
+	// (1); penanda aktivitas terakhir dan tutorial dikosongkan.
+	//
+	// Lima dimensi TIDAK ditulis 50 di sini. 50 adalah batas MAKSIMUM statistik
+	// awal (lihat clampDimensiAwal di onboarding.go), jadi menulis 50 untuk
+	// semuanya berarti reset justru menghadiahkan statistik awal tertinggi yang
+	// mungkin — itulah bug curangnya. Nilai awal yang benar dihitung pemanggil
+	// dari jawaban perkenalan + zodiak pengguna (skorOnboarding, dasar 35 per
+	// dimensi) lalu dikirim sebagai parameter, dan tetap dibatasi 5–50 di sini
+	// sebagai pagar terakhir.
 	//
 	// Yang TIDAK disentuh: email, kata sandi, nama, tanggal lahir, jawaban
-	// perkenalan, arketipe, dan zodiak. Itu identitas akun, bukan kemajuan.
-	ResetProgresAdmin(ctx context.Context, penggunaID pgtype.UUID) error
+	// perkenalan, arketipe, zodiak, bio, foto profil, perangkat, sesi — dan
+	// username_changed_at: mengosongkannya berarti reset bisa dipakai melewati
+	// batas ganti pegangan 7 hari. Itu identitas/keamanan akun, bukan kemajuan.
+	ResetProgresAdmin(ctx context.Context, arg ResetProgresAdminParams) error
 	// Kueri untuk dasbor admin (khusus role 'admin').
 	//
 	// Semua angka diambil dalam SATU perjalanan ke database memakai sub-query
@@ -427,10 +479,6 @@ type Querier interface {
 	// perjalanan ke database (satu transaksi). Level dihitung di Go supaya rumusnya
 	// tetap satu sumber kebenaran, lalu dikirim sebagai $3.
 	TerapkanHadiahMisi(ctx context.Context, arg TerapkanHadiahMisiParams) (TerapkanHadiahMisiRow, error)
-	// Menaikkan satu dimensi sebesar 1 dan mencatat nilainya ke stat_history, sama
-	// seperti jalur hadiah misi harian. Bila misinya tidak menunjuk dimensi, tidak
-	// ada yang berubah.
-	TerapkanHadiahSpesial(ctx context.Context, arg TerapkanHadiahSpesialParams) error
 	// Token satu akun — bisa lebih dari satu bila pengguna punya beberapa perangkat.
 	TokenPengguna(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	// Daftar halaman yang tutorialnya sudah dilihat pengguna ini.
@@ -447,6 +495,15 @@ type Querier interface {
 	UpdateProfilKarakter(ctx context.Context, arg UpdateProfilKarakterParams) (AruthaUser, error)
 	// Hanya username yang diubah di sini. Nama panggilan punya jalur sendiri
 	// (GantiNamaBersyarat) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
+	//
+	// Pegangan hanya boleh diganti sekali per 7 hari, dan syaratnya ditulis di
+	// WHERE perintah ini sendiri — bukan diperiksa lebih dulu di Go — supaya dua
+	// permintaan yang datang bersamaan tidak bisa sama-sama lolos memakai jatah
+	// yang sama. username_changed_at NULL berarti belum pernah diganti, jadi
+	// pergantian pertama selalu boleh. Mengirim pegangan yang sama dengan yang
+	// sekarang bukan pergantian: barisnya tetap kembali (berhasil, tanpa
+	// menggeser penanda waktunya), jadi menyimpan formulir tanpa mengubah apa
+	// pun tidak menghabiskan jatah.
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (AruthaUser, error)
 	UpsertAICache(ctx context.Context, arg UpsertAICacheParams) error
 }

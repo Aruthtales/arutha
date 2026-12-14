@@ -40,6 +40,7 @@ import type {
   TarotHariIni,
   TutorialPerHalaman,
   User,
+  UsernameChangeInfo,
 } from "./types";
 
 /** Error dari API (dipakai di sisi klien). */
@@ -291,11 +292,21 @@ export const api = {
   /**
    * Ubah pegangan (username) akun.
    *
+   * Pegangan hanya boleh diganti sekali per 7 hari dan aturan itu
+   * ditegakkan server — antarmuka tidak membuat aturan sendiri, ia hanya
+   * menampilkan jedanya dan meneruskan pesan galat server apa adanya.
    * Nama panggilan tidak diubah lewat sini — jumlah pergantiannya dibatasi
    * 3 kali per 7 hari, jadi ia punya jalur sendiri: `gantiNama`.
    */
   updateMe: (body: { username: string }) =>
-    request<{ id: string; name: string; username: string }>("/me", {
+    request<{
+      id: string;
+      name: string;
+      username: string;
+      username_change?: UsernameChangeInfo;
+      pegangan_change?: UsernameChangeInfo;
+      message?: string;
+    }>("/me", {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
@@ -632,14 +643,24 @@ export const api = {
   /** Jejak tindakan admin — siapa melakukan apa kepada siapa. */
   adminRiwayat: () => request<AdminDaftarTindakan>("/admin/riwayat"),
 
-  /** Misi spesial yang cocok untuk pengguna yang sedang masuk. */
+  /**
+   * Semua misi spesial aktif untuk pengguna yang sedang masuk — termasuk yang
+   * syarat levelnya belum terpenuhi (tampil terkunci, bukan disembunyikan).
+   */
   misiSpesialSaya: () => request<DaftarMisiSpesialPengguna>("/misi-spesial"),
 
-  /** Kirim pengajuan penyelesaian satu misi spesial. Diputus admin, bukan AI. */
-  ajukanMisiSpesial: (id: string, bukti: string) =>
+  /**
+   * Kirim pengajuan penyelesaian satu misi spesial. Diputus admin, bukan AI.
+   *
+   * `buktiFotoUrl` adalah alamat hasil `unggahGambar` (kosong bila misi
+   * tidak mewajibkan foto atau pengguna tidak melampirkannya). Server yang
+   * menegakkan kewajiban fotonya per misi (`kewajiban_foto`); antarmuka
+   * hanya mencegah pengiriman yang sudah pasti ditolak.
+   */
+  ajukanMisiSpesial: (id: string, bukti: string, buktiFotoUrl = "") =>
     request<{ terkirim: boolean }>(`/misi-spesial/${id}/ajukan`, {
       method: "POST",
-      body: JSON.stringify({ bukti }),
+      body: JSON.stringify({ bukti, foto_bukti: buktiFotoUrl, proof_image_url: buktiFotoUrl }),
     }),
 
   /** Ngobrol dengan Soul Arbiter — seluruh AI dijalankan di server. */

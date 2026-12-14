@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { TombolKembaliAndroid } from "./tombol-kembali-android";
 import { useToast } from "./toast-store";
 
 /**
@@ -43,6 +44,9 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
+      {/* Khusus Android: tombol kembali bertahap. Di browser tidak
+          memasang penangan apa pun. */}
+      <TombolKembaliAndroid />
       <ToasterMalas />
     </QueryClientProvider>
   );

@@ -167,9 +167,11 @@ func main() {
 	admin.Get("/riwayat", h.RiwayatTindakan)
 	admin.Post("/broadcast", h.SiarkanSurat)
 
-	// Sisi pengguna untuk misi spesial: melihat misi yang cocok dengan
-	// tingkatnya, lalu mengirim pengajuan. Keputusannya tetap di tangan admin —
-	// tidak ada jalur AI yang menyetujui di sini.
+	// Sisi pengguna untuk misi spesial: melihat SEMUA misi aktif (yang syarat
+	// levelnya belum terpenuhi tampil terkunci, bukan disembunyikan), lalu
+	// mengirim bukti ke antrean tinjauan. Keputusannya tetap di tangan admin —
+	// tidak ada jalur AI atau persetujuan otomatis di sini, dan XP hanya cair
+	// sesudah admin menyetujui.
 	api.Get("/misi-spesial", h.MisiSpesialSaya)
 	api.Post("/misi-spesial/:id/ajukan", h.AjukanMisiSpesial)
 

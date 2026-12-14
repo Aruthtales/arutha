@@ -5,6 +5,11 @@ import { useQuests } from "@/hooks/use-quests";
 import { QUEST_TYPES, type Quest, type QuestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BuatMisiAI } from "./buat-misi-ai";
+import {
+  MisiSpesialPengguna,
+  misiSpesialPerluDikerjakan,
+  useMisiSpesial,
+} from "./misi-spesial-pengguna";
 import { QuestBoard } from "./quest-board";
 import { Memuat } from "../ui/memuat";
 
@@ -23,7 +28,18 @@ const FILTERS: { value: Filter; label: string }[] = [
  *  riwayat) — lihat `QuestBoard`. */
 export function QuestsView({ initial }: { initial?: Quest[] }) {
   const { data: quests } = useQuests(initial);
+  const { data: misiSpesial } = useMisiSpesial();
   const [filter, setFilter] = useState<Filter>("all");
+
+  // Misi spesial buatan admin hidup di jalur sendiri (`/misi-spesial`), bukan
+  // di daftar misi biasa — tetapi bagi pengguna ia tetap misi "Spesial", jadi
+  // ia ikut angka tab dan tampil di tab Spesial maupun Semua. Yang masih
+  // terkunci level pun ikut dihitung: tab tidak boleh terlihat kosong padahal
+  // ada misi aktif yang menunggu dibuka.
+  const jumlahSpesialAdmin = (misiSpesial?.misi ?? []).filter(
+    misiSpesialPerluDikerjakan,
+  ).length;
+  const adaSpesialAdmin = (misiSpesial?.misi ?? []).some((m) => m.aktif !== false);
 
   // Angka tab hanya misi yang masih perlu dikerjakan. Hadiah terklaim
   // otomatis begitu misi selesai, jadi tidak ada lagi kelompok menunggu
@@ -41,8 +57,10 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
       base.all += 1;
       base[quest.type] += 1;
     }
+    base.all += jumlahSpesialAdmin;
+    base.special += jumlahSpesialAdmin;
     return base;
-  }, [quests]);
+  }, [quests, jumlahSpesialAdmin]);
 
   if (!quests) return <Memuat label="Menyiapkan misimu…" />;
 
@@ -93,7 +111,19 @@ export function QuestsView({ initial }: { initial?: Quest[] }) {
         <BuatMisiAI className="hidden sm:inline-flex" tour="misi-ai" />
       </div>
 
-      <QuestBoard initial={initial} filter={filter} />
+      <QuestBoard
+        initial={initial}
+        filter={filter}
+        sembunyikanKosong={filter === "special" || (filter === "all" && adaSpesialAdmin)}
+      />
+
+      {/* Misi buatan admin — alur terpisah dari misi biasa karena
+          penyelesaiannya diputus manusia, bukan AI. Tampil di tab Semua dan
+          Spesial (termasuk yang masih terkunci level); tab lain tidak
+          memuatnya supaya saringan jenis tetap berarti. */}
+      {filter === "all" || filter === "special" ? (
+        <MisiSpesialPengguna tampilkanKosong={filter === "special"} />
+      ) : null}
     </div>
   );
 }

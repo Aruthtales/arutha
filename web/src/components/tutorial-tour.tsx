@@ -402,6 +402,17 @@ export function TutorialGate({ halaman }: { halaman: HalamanTutorial }) {
     return () => window.removeEventListener("arutha:tutup-tutorial", tutup);
   }, [mode, lewati]);
 
+  // Khusus Android: tombol kembali melewati tutorial yang sedang tampil
+  // (diteruskan sebagai Escape), bukan keluar aplikasi di tengahnya.
+  useEffect(() => {
+    if (!NATIVE || mode === "tutup") return;
+    const tutup = (e: KeyboardEvent) => {
+      if (e.key === "Escape") lewati();
+    };
+    document.addEventListener("keydown", tutup);
+    return () => document.removeEventListener("keydown", tutup);
+  }, [mode, lewati]);
+
   const lanjut = useCallback(() => {
     if (tahap >= langkahHalaman.length - 1) {
       lewati();

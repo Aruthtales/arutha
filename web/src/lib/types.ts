@@ -81,6 +81,20 @@ export interface User {
   tutorial_done?: boolean;
   /** Sisa jatah ganti nama panggilan (3 kali per 7 hari). */
   name_change?: NameChangeQuota;
+  /**
+   * Jeda ganti pegangan akun (username): sekali per 7 hari, ditegakkan
+   * server. Semua field-nya opsional — antarmuka hanya menampilkan
+   * "bisa ganti lagi pada …" bila server benar-benar mengirimnya, dan
+   * tidak pernah mengarang tanggal sendiri.
+   */
+  username_change?: UsernameChangeInfo;
+  /** Alias defensif bila server menamai bloknya `pegangan_change`. */
+  pegangan_change?: UsernameChangeInfo;
+  /** Alias datar defensif: waktu (ISO) pegangan boleh diganti lagi. */
+  username_bisa_diganti_lagi_pada?: string;
+  bisa_ganti_username_pada?: string;
+  /** Alias datar defensif: waktu (ISO) pegangan terakhir diganti. */
+  username_terakhir_diganti_pada?: string;
   /** Jumlah surat yang belum dibaca di kotak surat (penanda di kepala halaman). */
   mail_belum_dibaca?: number;
 }
@@ -92,6 +106,20 @@ export interface NameChangeQuota {
   sisa: number;
   /** Waktu (ISO) jatah mulai kembali, hanya ada bila jatah sudah habis. */
   bisa_ganti_lagi_pada?: string;
+}
+
+/** Keadaan jeda ganti pegangan akun menurut server (sekali per 7 hari). */
+export interface UsernameChangeInfo {
+  /** `false` = masih dalam masa jeda 7 hari. */
+  bisa_ganti?: boolean;
+  boleh_ganti?: boolean;
+  /** Waktu (ISO) pegangan boleh diganti lagi, bila masih jeda. */
+  bisa_ganti_lagi_pada?: string;
+  /** Waktu (ISO) pegangan terakhir diganti. */
+  terakhir_diganti_pada?: string;
+  terakhir_ganti?: string;
+  /** Panjang jeda menurut server (hari); bawaan aturan: 7. */
+  jeda_hari?: number;
 }
 
 /** Satu rasi bintang (12 tanda) — dikirim server, tidak digandakan di klien. */
@@ -696,6 +724,67 @@ export interface AdminDashboard {
   batas: number;
 }
 
+/**
+ * Kewajiban bukti foto pada misi spesial — dipilih admin per misi:
+ *
+ * - `wajib` — pengajuan harus melampirkan foto; tanpa foto tidak bisa kirim.
+ * - `opsional` — foto boleh dilampirkan, boleh tidak (bawaan misi lama).
+ * - `tidak_perlu` — unggahan foto disembunyikan; cukup bukti tulisan.
+ *
+ * Aturannya ditegakkan server saat pengajuan masuk; antarmuka hanya
+ * mencerminkannya supaya pengguna tidak mengirim pengajuan yang pasti
+ * ditolak. Keputusan akhir tetap persetujuan admin, bukan AI.
+ */
+export type KewajibanFoto = "wajib" | "opsional" | "tidak_perlu";
+
+/** Pilihan kewajiban foto untuk panel admin dan label untuk pengguna. */
+export const KEWAJIBAN_FOTO: {
+  nilai: KewajibanFoto;
+  labelAdmin: string;
+  keteranganAdmin: string;
+  labelPengguna: string;
+}[] = [
+  {
+    nilai: "wajib",
+    labelAdmin: "Foto wajib",
+    keteranganAdmin: "Pengguna harus melampirkan foto bukti sebelum bisa mengirim.",
+    labelPengguna: "bukti foto wajib",
+  },
+  {
+    nilai: "opsional",
+    labelAdmin: "Foto opsional",
+    keteranganAdmin: "Pengguna boleh melampirkan foto, boleh juga hanya tulisan.",
+    labelPengguna: "bukti foto opsional",
+  },
+  {
+    nilai: "tidak_perlu",
+    labelAdmin: "Tanpa foto",
+    keteranganAdmin: "Unggahan foto disembunyikan; cukup bukti tulisan.",
+    labelPengguna: "tanpa bukti foto",
+  },
+];
+
+/**
+ * Baca kewajiban foto dari jawaban server secara defensif. Misi lama yang
+ * belum punya field ini (atau nilainya tidak dikenal) dianggap `opsional` —
+ * perilaku sebelum pilihan ini ada — bukan tiba-tiba mewajibkan foto.
+ */
+export function normalisasiKewajibanFoto(
+  nilai: string | null | undefined,
+): KewajibanFoto {
+  const bersih = (nilai ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (bersih === "wajib" || bersih === "required") return "wajib";
+  if (
+    bersih === "tidak_perlu" ||
+    bersih === "tanpa_foto" ||
+    bersih === "tidak" ||
+    bersih === "none"
+  ) {
+    return "tidak_perlu";
+  }
+  return "opsional";
+}
+
 /** Isi formulir misi spesial — dipakai untuk membuat dan menyunting. */
 export interface AdminMisiBody {
   judul: string;
@@ -704,6 +793,7 @@ export interface AdminMisiBody {
   xp_reward: number;
   min_level: number;
   aktif: boolean;
+  kewajiban_foto: KewajibanFoto;
 }
 
 /** Satu misi spesial yang dibuat admin. */
@@ -716,6 +806,8 @@ export interface AdminMisiSpesial {
   xp_reward: number;
   min_level: number;
   aktif: boolean;
+  /** Kewajiban bukti foto; kosong pada misi lama = `opsional`. */
+  kewajiban_foto?: KewajibanFoto | string;
   dibuat: string | null;
   menunggu: number;
   disetujui: number;
@@ -731,6 +823,13 @@ export interface AdminPengajuan {
   id: string;
   status: string;
   bukti: string;
+  /** Alamat foto bukti bila pengguna melampirkannya (mis. `/uploads/…`). */
+  bukti_foto_url?: string;
+  foto_bukti?: string;
+  /** Alias defensif nama field foto bukti dari server. */
+  proof_image_url?: string;
+  /** Kewajiban foto misi ini saat pengajuan masuk, bila server mengirimnya. */
+  kewajiban_foto?: KewajibanFoto | string;
   dikirim: string | null;
   diputus: string | null;
   catatan_admin: string;
@@ -785,7 +884,16 @@ export interface AdminHasilXP {
   turun: boolean;
 }
 
-/** Misi spesial seperti yang dilihat pengguna (GET /misi-spesial). */
+/**
+ * Misi spesial seperti yang dilihat pengguna (GET /misi-spesial).
+ *
+ * Kontrak yang diharapkan antarmuka: server mengirim SEMUA misi spesial yang
+ * aktif, termasuk yang syarat levelnya belum terpenuhi pengguna — misi seperti
+ * itu tampil terkunci di tab Spesial, bukan disembunyikan. Keadaan terkunci
+ * diturunkan antarmuka dari `min_level` dibanding level pengguna (`GET /me`);
+ * field opsional di bawah hanya dihormati bila server kelak mengirimnya,
+ * supaya antarmuka tidak bergantung pada satu bentuk jawaban saja.
+ */
 export interface MisiSpesialPengguna {
   id: string;
   judul: string;
@@ -793,9 +901,20 @@ export interface MisiSpesialPengguna {
   dimension: string;
   xp_reward: number;
   min_level: number;
+  /** Kewajiban bukti foto misi ini; kosong pada misi lama = `opsional`. */
+  kewajiban_foto?: KewajibanFoto | string;
+  /** `""` belum diajukan · `pending` menunggu persetujuan admin · `approved` · `rejected`. */
   status_pengajuan: string;
   catatan_admin: string;
   diajukan_pada: string | null;
+  /** Opsional dari server: `true` bila syarat level belum terpenuhi. */
+  terkunci?: boolean;
+  /** Opsional dari server: `false` bila syarat level belum terpenuhi. */
+  memenuhi_level?: boolean;
+  /** Opsional dari server: level pengguna saat daftar ini dibuat. */
+  level_pengguna?: number;
+  /** Opsional dari server: misi nonaktif tidak ditampilkan ke pengguna. */
+  aktif?: boolean;
 }
 
 /** Respons GET /misi-spesial */

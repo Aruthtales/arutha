@@ -1,20 +1,56 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, AtSign, BookOpen, Check, LogOut, ShieldCheck, UserRound } from "lucide-react";
-import Link from "next/link";
+import { AtSign, Check, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
 import type { Me } from "@/lib/types";
-import { formatNumber } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 import { AdminBroadcast } from "@/components/admin/admin-broadcast";
 import { PembaruanAplikasi } from "@/components/pembaruan-aplikasi";
 import { useToast } from "./toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Lipat } from "./ui/lipat";
+
+/**
+ * Keadaan jeda pegangan akun menurut API, dibaca defensif dari beberapa
+ * nama field yang mungkin dikirim server. Tanggal hanya ditampilkan bila
+ * server mengirimnya — antarmuka tidak mengarang tanggal dari aturan
+ * "7 hari" saja, dan aturan itu sendiri ditegakkan server, bukan di sini.
+ */
+function infoPegangan(me: Me): {
+  jedaHari: number;
+  bisaGantiLagiPada: Date | null;
+  adaInfoServer: boolean;
+} {
+  const blok = me.username_change ?? me.pegangan_change;
+  const mentah =
+    blok?.bisa_ganti_lagi_pada ??
+    me.username_bisa_diganti_lagi_pada ??
+    me.bisa_ganti_username_pada;
+  const tanggal = mentah ? new Date(mentah) : null;
+  return {
+    jedaHari: blok?.jeda_hari && blok.jeda_hari > 0 ? blok.jeda_hari : 7,
+    bisaGantiLagiPada: tanggal && !Number.isNaN(tanggal.getTime()) ? tanggal : null,
+    adaInfoServer: Boolean(blok || mentah || me.username_terakhir_diganti_pada),
+  };
+}
+
+/** Pesan galat pegangan dalam Bahasa Indonesia, utamakan pesan server. */
+function pesanGalatPegangan(error: unknown, jedaHari: number): string {
+  if (!(error instanceof ApiError)) return "Periksa koneksi lalu coba lagi.";
+  const pesan = error.message.trim();
+  if (/already (taken|exists|in use)|username.*taken/i.test(pesan)) {
+    return "Pegangan itu sudah dipakai akun lain. Coba pegangan lain.";
+  }
+  if (/7 days|once a week|too soon|wait.*days/i.test(pesan)) {
+    return `Pegangan hanya bisa diganti sekali per ${jedaHari} hari. Coba lagi setelah masa jedanya selesai.`;
+  }
+  return pesan || "Pegangan belum bisa diganti. Coba lagi sebentar lagi.";
+}
 
 export function SettingsForm() {
   const me = useMe();
@@ -39,6 +75,13 @@ export function SettingsForm() {
   const jatahNamaHabis = sisaGantiNama <= 0;
   const namaBerubah = nama.trim() !== (me.data.name ?? "") && nama.trim().length >= 2;
   const usernameBerubah = username.trim() !== me.data.username;
+  const pegangan = infoPegangan(me.data);
+  const [sekarang] = useState(() => Date.now());
+  const peganganTerkunci =
+    pegangan.bisaGantiLagiPada !== null && pegangan.bisaGantiLagiPada.getTime() > sekarang;
+  const bisaGantiLagiTeks = pegangan.bisaGantiLagiPada
+    ? formatDateTime(pegangan.bisaGantiLagiPada.toISOString())
+    : null;
 
   /** Ubah kata sandi akun pengguna terautentikasi. */
   async function handleGantiPassword(event: FormEvent) {
@@ -123,14 +166,38 @@ export function SettingsForm() {
 
     setSaving(true);
     try {
-      await api.updateMe({ username: next });
+      const hasil = await api.updateMe({ username: next });
+      queryClient.setQueryData<Me>(meKey, (lama) =>
+        lama
+          ? {
+              ...lama,
+              username: hasil.username,
+              username_change: hasil.username_change ?? lama.username_change,
+              pegangan_change: hasil.pegangan_change ?? lama.pegangan_change,
+            }
+          : lama,
+      );
       queryClient.invalidateQueries({ queryKey: meKey });
-      push({ kind: "success", title: "Profil tersimpan", desc: "Username akunmu berhasil diperbarui." });
+      const infoBaru = hasil.username_change ?? hasil.pegangan_change;
+      const tanggalBerikutnya = infoBaru?.bisa_ganti_lagi_pada
+        ? formatDateTime(infoBaru.bisa_ganti_lagi_pada)
+        : null;
+      push({
+        kind: "success",
+        title: "Pegangan akun diperbarui",
+        desc: tanggalBerikutnya
+          ? `Username akunmu sekarang @${hasil.username}. Berikutnya bisa diganti lagi pada ${tanggalBerikutnya}.`
+          : `Username akunmu sekarang @${hasil.username}. Pegangan berikutnya baru bisa diganti ${pegangan.jedaHari} hari lagi.`,
+      });
     } catch (error) {
+      // Server yang menegakkan jeda 7 hari; pesannya ditampilkan apa adanya
+      // (Bahasa Indonesia) dan data akun dimuat ulang supaya keterangan
+      // "bisa ganti lagi pada …" ikut segar bila server mengirimnya.
+      queryClient.invalidateQueries({ queryKey: meKey });
       push({
         kind: "error",
-        title: "Gagal menyimpan",
-        desc: error instanceof ApiError ? error.message : "Coba lagi sebentar lagi.",
+        title: "Pegangan belum bisa diganti",
+        desc: pesanGalatPegangan(error, pegangan.jedaHari),
       });
     } finally {
       setSaving(false);
@@ -230,23 +297,53 @@ export function SettingsForm() {
 
         <Lipat
           judul="Pegangan Akun"
-          ringkas={`@${me.data.username} · boleh diganti kapan saja`}
+          ringkas={
+            peganganTerkunci && bisaGantiLagiTeks
+              ? `@${me.data.username} · bisa ganti lagi ${bisaGantiLagiTeks}`
+              : `@${me.data.username} · ganti sekali per ${pegangan.jedaHari} hari`
+          }
           ikon={<AtSign className="h-4 w-4" aria-hidden />}
         >
-          <p className="text-xs text-mist">
-            Username dipakai untuk mengenali akunmu. Bagian ini tidak dibatasi.
+          <p className="text-xs leading-relaxed text-mist">
+            Username dipakai untuk mengenali akunmu. Pegangan hanya bisa diganti{" "}
+            <span className="font-semibold text-white">
+              sekali per {pegangan.jedaHari} hari
+            </span>
+            , jadi pilih yang benar-benar kamu inginkan — sesudah diganti, pegangan
+            berikutnya harus menunggu masa jeda selesai.
           </p>
+
+          {peganganTerkunci && bisaGantiLagiTeks ? (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-void2/50 px-3.5 py-2.5">
+              <span className="text-xs text-mist">Bisa diganti lagi pada</span>
+              <span className="ml-auto text-sm font-bold text-white">{bisaGantiLagiTeks}</span>
+            </div>
+          ) : pegangan.adaInfoServer ? (
+            <p className="mt-3 text-xs text-mist">
+              Kamu sudah bisa mengganti pegangan sekarang.
+            </p>
+          ) : null}
 
           <form onSubmit={handleSave} className="mt-4 space-y-3">
             <Input
               label="Username"
               value={username}
+              maxLength={30}
+              disabled={peganganTerkunci}
               onChange={(e) => setUsername(e.target.value)}
-              hint="Pegangan unik akunmu, 3–30 karakter."
+              hint={
+                peganganTerkunci && bisaGantiLagiTeks
+                  ? `Masih masa jeda — pegangan bisa diganti lagi pada ${bisaGantiLagiTeks}.`
+                  : `Pegangan unik akunmu, 3–30 karakter. Sekali diganti, berikutnya menunggu ${pegangan.jedaHari} hari.`
+              }
             />
-            <Button type="submit" loading={saving} disabled={!usernameBerubah}>
+            <Button
+              type="submit"
+              loading={saving}
+              disabled={!usernameBerubah || peganganTerkunci}
+            >
               <Check className="h-4 w-4" />
-              Simpan
+              Ganti pegangan
             </Button>
           </form>
         </Lipat>
@@ -349,26 +446,6 @@ export function SettingsForm() {
           perlu melihat daftar penyedia, kunci, dan cache. Datanya tetap bisa
           diperiksa lewat `GET /ai/status` bila diperlukan. */}
       {me.data.role === "admin" ? <AdminBroadcast /> : null}
-
-      <Link
-        href="/codex?bagian=glosarium"
-        className="panel group flex items-center justify-between gap-4 p-5 transition hover:border-arcana/50 sm:p-6"
-      >
-        <span className="min-w-0">
-          <span className="flex items-center gap-2 text-sm font-semibold text-white">
-            <BookOpen className="h-4 w-4 text-ilmu" aria-hidden />
-            Kamus Istilah
-          </span>
-          <span className="mt-1 block text-xs text-mist">
-            Arti istilah bernuansa game — XP, rentetan hari, bukti misi, dan lainnya — ada di Kodex
-            bagian Istilah.
-          </span>
-        </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface2/60 px-3.5 py-2 text-sm font-medium text-white transition group-hover:border-arcana/60 group-hover:bg-surface2">
-          Buka di Kodex
-          <ArrowRight className="h-4 w-4" aria-hidden />
-        </span>
-      </Link>
     </div>
   );
 }

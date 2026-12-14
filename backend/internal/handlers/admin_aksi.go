@@ -414,7 +414,15 @@ func (h *Handler) ResetProgresPengguna(c *fiber.Ctx) error {
 			"konfirmasi tidak cocok — ketik username akun itu persis untuk melanjutkan")
 	}
 
-	if err := h.Q.ResetProgresAdmin(c.Context(), sasaran); err != nil {
+	awal := h.dimensiAwalPengguna(c, sasaran)
+	if err := h.Q.ResetProgresAdmin(c.Context(), db.ResetProgresAdminParams{
+		PenggunaID: sasaran,
+		Jiwa:       awal["jiwa"],
+		Raga:       awal["raga"],
+		Harta:      awal["harta"],
+		Ilmu:       awal["ilmu"],
+		Karma:      awal["karma"],
+	}); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengatur ulang progres")
 	}
 
@@ -422,6 +430,10 @@ func (h *Handler) ResetProgresPengguna(c *fiber.Ctx) error {
 		"username":   sebelum.Username,
 		"xp_sebelum": sebelum.Xp,
 		"level":      sebelum.Level,
+		"dimensi_awal": map[string]int32{
+			"jiwa": awal["jiwa"], "raga": awal["raga"], "harta": awal["harta"],
+			"ilmu": awal["ilmu"], "karma": awal["karma"],
+		},
 	})
 
 	// Dikirim SESUDAH reset. ResetProgresAdmin membuang seluruh surat milik
@@ -434,7 +446,46 @@ func (h *Handler) ResetProgresPengguna(c *fiber.Ctx) error {
 			"Yang tetap: nama, email, kata sandi, tanggal lahir, jawaban perkenalan, arketipe, dan zodiakmu.\n\n"+
 			"Kalau kamu merasa ini keliru, balas surat ini supaya admin bisa memeriksa.")
 
-	return c.JSON(fiber.Map{"diatur_ulang": true})
+	return c.JSON(fiber.Map{
+		"diatur_ulang": true,
+		"xp":           0,
+		"level":        1,
+		"dimensi_awal": fiber.Map{
+			"jiwa": awal["jiwa"], "raga": awal["raga"], "harta": awal["harta"],
+			"ilmu": awal["ilmu"], "karma": awal["karma"],
+		},
+	})
+}
+
+// dimensiAwalPengguna menghitung lima dimensi AWAL akun ini — nilai yang
+// sama dengan yang diterimanya sesudah perkenalan — untuk dipakai reset.
+//
+// Dulu reset menulis 50 untuk semua dimensi. Itu bug curang: 50 adalah batas
+// MAKSIMUM statistik awal (clampDimensiAwal), sedangkan nilai awal sebenarnya
+// berangkat dari dasar 35 lalu ditambah bonus jawaban/zodiak, jadi hampir
+// semua akun awalnya di bawah 50 pada hampir semua dimensi. Reset ke 50
+// berarti menghadiahkan statistik awal tertinggi, dan mengulang reset tidak
+// pernah menurunkannya.
+//
+// Di sini nilainya dihitung ulang dari jawaban perkenalan yang tersimpan +
+// zodiak profil memakai rumus cadangan onboarding yang sama
+// (skorOnboarding). Jawaban dan zodiak adalah identitas yang memang tidak
+// dibuang reset, jadi hitungan ini stabil: reset berulang menghasilkan
+// angka yang sama persis, tidak pernah naik. Akun tanpa jawaban perkenalan
+// (belum selesai onboarding) kembali ke dasar 35 semua dimensi.
+func (h *Handler) dimensiAwalPengguna(c *fiber.Ctx, sasaran pgtype.UUID) map[string]int32 {
+	jawaban := map[string]string{}
+	if baris, err := h.Q.ListOnboardingAnswers(c.Context(), sasaran); err == nil {
+		for _, a := range baris {
+			jawaban[a.QuestionID] = a.Answer
+		}
+	}
+	var zodiak content.Zodiac
+	if profil, err := h.Q.GetCharacterProfile(c.Context(), sasaran); err == nil && profil.Zodiac.Valid {
+		zodiak, _ = content.ZodiacByID(profil.Zodiac.String)
+	}
+	_, dimensi := skorOnboarding(zodiak, jawaban)
+	return dimensi
 }
 
 // HapusPenggunaAdmin — DELETE /admin/pengguna/:id
@@ -494,6 +545,12 @@ func rapikanMisi(req *models.MisiSpesialRequest) error {
 	req.Judul = strings.TrimSpace(req.Judul)
 	req.Deskripsi = strings.TrimSpace(req.Deskripsi)
 	req.Dimension = strings.ToLower(strings.TrimSpace(req.Dimension))
+	req.KewajibanFoto = strings.ToLower(strings.TrimSpace(req.KewajibanFoto))
+	if req.KewajibanFoto == "" {
+		// Klien lama tidak mengirim field ini; perilaku lama (foto tidak
+		// diminta, boleh dilampirkan) adalah "opsional".
+		req.KewajibanFoto = "opsional"
+	}
 
 	if len([]rune(req.Judul)) < 4 {
 		return fiber.NewError(fiber.StatusBadRequest, "judul misi minimal 4 huruf")
@@ -515,6 +572,12 @@ func rapikanMisi(req *models.MisiSpesialRequest) error {
 	if req.MinLevel < 1 || req.MinLevel > 99 {
 		return fiber.NewError(fiber.StatusBadRequest, "tingkat minimum harus antara 1 dan 99")
 	}
+	switch req.KewajibanFoto {
+	case "wajib", "opsional", "tidak_perlu":
+	default:
+		return fiber.NewError(fiber.StatusBadRequest,
+			"kewajiban foto harus 'wajib', 'opsional', atau 'tidak_perlu'")
+	}
 	return nil
 }
 
@@ -533,24 +596,26 @@ func (h *Handler) BuatMisiSpesial(c *fiber.Ctx) error {
 	}
 
 	misi, err := h.Q.BuatMisiSpesial(c.Context(), db.BuatMisiSpesialParams{
-		Judul:      req.Judul,
-		Deskripsi:  teksOpsional(req.Deskripsi),
-		Dimension:  teksOpsional(req.Dimension),
-		XpReward:   req.XPReward,
-		MinLevel:   req.MinLevel,
-		Aktif:      req.Aktif,
-		DibuatOleh: aktor,
+		Judul:         req.Judul,
+		Deskripsi:     teksOpsional(req.Deskripsi),
+		Dimension:     teksOpsional(req.Dimension),
+		XpReward:      req.XPReward,
+		MinLevel:      req.MinLevel,
+		Aktif:         req.Aktif,
+		KewajibanFoto: req.KewajibanFoto,
+		DibuatOleh:    aktor,
 	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal membuat misi")
 	}
 
 	h.catatTindakan(c, aktor, pgtype.UUID{}, "buat_misi", map[string]any{
-		"misi_id":   uuidString(misi.ID),
-		"judul":     req.Judul,
-		"xp_reward": req.XPReward,
+		"misi_id":        uuidString(misi.ID),
+		"judul":          req.Judul,
+		"xp_reward":      req.XPReward,
+		"kewajiban_foto": misi.KewajibanFoto,
 	})
-	return c.JSON(fiber.Map{"id": uuidString(misi.ID)})
+	return c.JSON(fiber.Map{"id": uuidString(misi.ID), "kewajiban_foto": misi.KewajibanFoto})
 }
 
 // UbahMisiSpesial — POST /admin/misi-spesial/:id
@@ -572,24 +637,29 @@ func (h *Handler) UbahMisiSpesial(c *fiber.Ctx) error {
 	}
 
 	misi, err := h.Q.UbahMisiSpesial(c.Context(), db.UbahMisiSpesialParams{
-		Judul:     req.Judul,
-		Deskripsi: teksOpsional(req.Deskripsi),
-		Dimension: teksOpsional(req.Dimension),
-		XpReward:  req.XPReward,
-		MinLevel:  req.MinLevel,
-		Aktif:     req.Aktif,
-		MisiID:    misiID,
+		Judul:         req.Judul,
+		Deskripsi:     teksOpsional(req.Deskripsi),
+		Dimension:     teksOpsional(req.Dimension),
+		XpReward:      req.XPReward,
+		MinLevel:      req.MinLevel,
+		Aktif:         req.Aktif,
+		KewajibanFoto: req.KewajibanFoto,
+		MisiID:        misiID,
 	})
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "misi tidak ditemukan")
 	}
 
 	h.catatTindakan(c, aktor, pgtype.UUID{}, "ubah_misi", map[string]any{
-		"misi_id": uuidString(misi.ID),
-		"judul":   req.Judul,
-		"aktif":   misi.IsActive,
+		"misi_id":        uuidString(misi.ID),
+		"judul":          req.Judul,
+		"aktif":          misi.IsActive,
+		"kewajiban_foto": misi.KewajibanFoto,
 	})
-	return c.JSON(fiber.Map{"id": uuidString(misi.ID), "aktif": misi.IsActive})
+	return c.JSON(fiber.Map{
+		"id": uuidString(misi.ID), "aktif": misi.IsActive,
+		"kewajiban_foto": misi.KewajibanFoto,
+	})
 }
 
 // HapusMisiSpesial — DELETE /admin/misi-spesial/:id
@@ -623,16 +693,17 @@ func (h *Handler) DaftarMisiSpesial(c *fiber.Ctx) error {
 	hasil := make([]fiber.Map, 0, len(baris))
 	for _, g := range baris {
 		hasil = append(hasil, fiber.Map{
-			"id":        uuidString(g.ID),
-			"judul":     g.Title,
-			"deskripsi": g.Deskripsi,
-			"dimension": g.Dimension,
-			"xp_reward": g.XpReward,
-			"min_level": g.MinLevel,
-			"aktif":     g.IsActive,
-			"dibuat":    waktuRFC3339(g.CreatedAt),
-			"menunggu":  g.Menunggu,
-			"disetujui": g.Disetujui,
+			"id":             uuidString(g.ID),
+			"judul":          g.Title,
+			"deskripsi":      g.Deskripsi,
+			"dimension":      g.Dimension,
+			"xp_reward":      g.XpReward,
+			"min_level":      g.MinLevel,
+			"aktif":          g.IsActive,
+			"kewajiban_foto": g.KewajibanFoto,
+			"dibuat":         waktuRFC3339(g.CreatedAt),
+			"menunggu":       g.Menunggu,
+			"disetujui":      g.Disetujui,
 		})
 	}
 	return c.JSON(fiber.Map{"misi": hasil})
@@ -658,20 +729,25 @@ func (h *Handler) DaftarPengajuanSpesial(c *fiber.Ctx) error {
 	hasil := make([]fiber.Map, 0, len(baris))
 	for _, s := range baris {
 		hasil = append(hasil, fiber.Map{
-			"id":             uuidString(s.ID),
-			"status":         s.Status,
-			"bukti":          s.Bukti,
-			"dikirim":        waktuRFC3339(s.CreatedAt),
-			"diputus":        waktuRFC3339Opsional(s.ReviewedAt),
-			"catatan_admin":  s.CatatanAdmin,
-			"xp_awarded":     s.XpAwarded,
-			"user_id":        uuidString(s.UserID),
-			"username":       s.Username,
-			"nama":           s.Nama,
-			"level_pengguna": s.LevelPengguna,
-			"misi_id":        uuidString(s.QuestID),
-			"judul_misi":     s.JudulMisi,
-			"hadiah_misi":    s.HadiahMisi,
+			"id":              uuidString(s.ID),
+			"status":          s.Status,
+			"bukti":           s.Bukti,
+			"foto_bukti":      s.FotoBukti,
+			"proof_image_url": s.FotoBukti,
+			"dikirim":         waktuRFC3339(s.CreatedAt),
+			"diputus":         waktuRFC3339Opsional(s.ReviewedAt),
+			"catatan_admin":   s.CatatanAdmin,
+			"xp_awarded":      s.XpAwarded,
+			"user_id":         uuidString(s.UserID),
+			"username":        s.Username,
+			"nama":            s.Nama,
+			"level_pengguna":  s.LevelPengguna,
+			"misi_id":         uuidString(s.QuestID),
+			"judul_misi":      s.JudulMisi,
+			"hadiah_misi":     s.HadiahMisi,
+			"dimension":       s.Dimension,
+			"min_level_misi":  s.MinLevelMisi,
+			"kewajiban_foto":  s.KewajibanFoto,
 		})
 	}
 	return c.JSON(fiber.Map{"pengajuan": hasil, "saring": saring})
@@ -680,8 +756,21 @@ func (h *Handler) DaftarPengajuanSpesial(c *fiber.Ctx) error {
 // PutuskanPengajuan — POST /admin/pengajuan/:id
 //
 // Inilah satu-satunya jalan sebuah pengajuan berubah status, dan hanya admin
-// yang bisa memanggilnya. Hadiahnya dibaca dari misi, bukan dari badan
-// permintaan.
+// yang bisa memanggilnya: rutenya dijaga middleware.RequireAdmin, lalu peran
+// aktor diperiksa ULANG dari basis data di sini — klaim peran di token bisa
+// basi (akun yang baru diturunkan dari admin masih memegang token lama),
+// sedangkan keputusan ini mencairkan XP orang lain. Pengguna biasa tidak
+// punya jalan menyetujui pengajuannya sendiri lewat API.
+//
+// Hadiahnya dibaca dari misi, bukan dari badan permintaan, dan keputusan +
+// XP + dimensi ditulis dalam satu pernyataan SQL (lihat PutuskanPengajuan di
+// queries/admin_aksi.sql), jadi XP cair tepat satu kali dan hanya sesudah
+// admin menyetujui. Penolakan tidak mencairkan apa pun.
+//
+// Idempoten: mengulang keputusan yang SAMA (klik ganda, jaringan putus lalu
+// dicoba lagi, dua admin bersamaan) mengembalikan hasil keputusan pertama
+// tanpa memberi XP kedua kali. Keputusan yang BERLAWANAN sesudah diputus
+// ditolak 409 — status akhir tidak bisa dibalik dari endpoint ini.
 func (h *Handler) PutuskanPengajuan(c *fiber.Ctx) error {
 	aktor, err := currentUserID(c)
 	if err != nil {
@@ -690,6 +779,12 @@ func (h *Handler) PutuskanPengajuan(c *fiber.Ctx) error {
 	pengajuanID, err := idDariParam(c, "id")
 	if err != nil {
 		return err
+	}
+
+	// Otorisasi dari basis data, bukan hanya klaim token.
+	akunAktor, err := h.Q.GetUserByID(c.Context(), aktor)
+	if err != nil || akunAktor.Role != "admin" {
+		return fiber.NewError(fiber.StatusForbidden, "akses khusus admin")
 	}
 
 	var req models.PutuskanPengajuanRequest
@@ -705,76 +800,93 @@ func (h *Handler) PutuskanPengajuan(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "catatan terlalu panjang")
 	}
 
-	hadiah, err := h.Q.HadiahPengajuan(c.Context(), pengajuanID)
+	// Keadaan sekarang, untuk membedakan "belum ada", "sudah diputus dengan
+	// keputusan yang sama" (idempoten), dan "sudah diputus berlawanan" (409).
+	// Pemeriksaan ini bukan penjaga hadiahnya — penjaganya WHERE
+	// status = 'pending' di kueri keputusan — jadi perlombaan tetap aman.
+	sekarang, err := h.Q.HadiahPengajuan(c.Context(), pengajuanID)
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "pengajuan tidak ditemukan")
 	}
-	if hadiah.Status != "pending" {
-		return fiber.NewError(fiber.StatusConflict, "pengajuan itu sudah diputus sebelumnya")
-	}
-
-	// Hadiah hanya diberikan bila disetujui. Misi tanpa hadiah XP tetap sah.
-	xpDiberikan := int32(0)
-	if req.Status == "approved" {
-		xpDiberikan = hadiah.XpReward
+	if sekarang.Status != "pending" {
+		return hasilKeputusanLama(c, sekarang.Status, sekarang.XpAwarded, req.Status)
 	}
 
 	diputus, err := h.Q.PutuskanPengajuan(c.Context(), db.PutuskanPengajuanParams{
 		Status:      req.Status,
 		Catatan:     teksOpsional(req.Catatan),
-		XpAwarded:   xpDiberikan,
 		ReviewedBy:  aktor,
 		PengajuanID: pengajuanID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Admin lain memutus lebih dulu. Kueri hanya mengubah baris berstatus
-		// 'pending', jadi perlombaan ini berakhir tanpa hadiah ganda.
-		return fiber.NewError(fiber.StatusConflict, "pengajuan itu baru saja diputus admin lain")
+		// Admin lain memutus di antara pemeriksaan dan penulisan di atas.
+		// Baca ulang keadaannya: keputusan yang sama berarti permintaan ini
+		// adalah pengulangan (idempoten), yang berlawanan berarti 409.
+		terbaru, e := h.Q.HadiahPengajuan(c.Context(), pengajuanID)
+		if e != nil {
+			return fiber.NewError(fiber.StatusNotFound, "pengajuan tidak ditemukan")
+		}
+		return hasilKeputusanLama(c, terbaru.Status, terbaru.XpAwarded, req.Status)
 	}
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal menyimpan keputusan")
 	}
 
-	if req.Status == "approved" && diputus.XpAwarded > 0 {
-		if err := h.beriHadiahMisi(c, diputus.UserID, diputus.XpAwarded, hadiah.Dimension); err != nil {
-			return fiber.NewError(fiber.StatusInternalServerError, "keputusan tersimpan tetapi hadiah gagal diberikan")
-		}
-	}
-
 	h.catatTindakan(c, aktor, diputus.UserID, "putus_pengajuan", map[string]any{
 		"pengajuan_id": uuidString(diputus.ID),
-		"misi":         hadiah.JudulMisi,
+		"misi":         diputus.JudulMisi,
 		"keputusan":    req.Status,
 		"xp_diberikan": diputus.XpAwarded,
 		"catatan":      req.Catatan,
 	})
-	return c.JSON(fiber.Map{"status": req.Status, "xp_diberikan": diputus.XpAwarded})
+
+	// Kabari pengguna hasilnya. Kegagalan surat tidak menggagalkan keputusan
+	// (lihat beriTahuPengguna): keputusan dan XP-nya sudah tersimpan atomik,
+	// dan statusnya tetap terlihat di daftar misi spesial pengguna.
+	if req.Status == "approved" {
+		isi := fmt.Sprintf("Admin menyetujui bukti kamu untuk misi spesial \"%s\".", diputus.JudulMisi)
+		if diputus.XpAwarded > 0 {
+			isi += fmt.Sprintf("\n\n%d XP sudah masuk ke akunmu. Sekarang kamu punya %d XP (tingkat %d).",
+				diputus.XpAwarded, diputus.XpPengguna, diputus.LevelPengguna)
+		}
+		if req.Catatan != "" {
+			isi += "\n\nCatatan dari admin: " + req.Catatan
+		}
+		h.beriTahuPengguna(c, diputus.UserID, "Misi spesial disetujui", isi)
+		h.kabari(diputus.UserID, notifikasi{Jenis: "xp", XP: diputus.XpPengguna, Level: diputus.LevelPengguna})
+	} else {
+		isi := fmt.Sprintf("Admin belum bisa menyetujui bukti kamu untuk misi spesial \"%s\", jadi XP-nya belum cair.", diputus.JudulMisi)
+		if req.Catatan != "" {
+			isi += "\n\nCatatan dari admin: " + req.Catatan
+		}
+		isi += "\n\nKamu boleh mengirim bukti lagi untuk misi ini dengan penjelasan yang lebih jelas."
+		h.beriTahuPengguna(c, diputus.UserID, "Misi spesial belum disetujui", isi)
+	}
+
+	return c.JSON(fiber.Map{
+		"status":        req.Status,
+		"xp_diberikan":  diputus.XpAwarded,
+		"pengajuan_id":  uuidString(diputus.ID),
+		"sudah_diputus": false,
+		"user":          fiber.Map{"xp": diputus.XpPengguna, "level": diputus.LevelPengguna},
+	})
 }
 
-// beriHadiahMisi menambahkan XP (dan satu kenaikan dimensi bila misinya
-// menunjuk dimensi) kepada pengguna yang pengajuannya disetujui.
-func (h *Handler) beriHadiahMisi(c *fiber.Ctx, pengguna pgtype.UUID, xpTambah int32, dimension string) error {
-	sebelum, err := h.Q.DetailPenggunaAdmin(c.Context(), pengguna)
-	if err != nil {
-		return err
+// hasilKeputusanLama menjawab pengulangan keputusan atas pengajuan yang
+// sudah diputus: keputusan yang sama dikembalikan apa adanya (idempoten,
+// tanpa XP kedua), keputusan yang berlawanan ditolak 409.
+func hasilKeputusanLama(c *fiber.Ctx, statusTersimpan string, xpAwarded int32, statusDiminta string) error {
+	if statusTersimpan != statusDiminta {
+		return fiber.NewError(fiber.StatusConflict, "pengajuan itu sudah diputus sebelumnya")
 	}
-	xpBaru := sebelum.Xp + xpTambah
-	if _, err := h.Q.SetXPAdmin(c.Context(), db.SetXPAdminParams{
-		Xp:         xpBaru,
-		Level:      levelForXP(xpBaru),
-		PenggunaID: pengguna,
-	}); err != nil {
-		return err
-	}
-	if dimension != "" {
-		if err := h.Q.TerapkanHadiahSpesial(c.Context(), db.TerapkanHadiahSpesialParams{
-			PenggunaID: pengguna,
-			Dimension:  dimension,
-		}); err != nil {
-			return err
-		}
-	}
-	return nil
+	// Bentuk jawabannya sama seperti keputusan pertama; yang membedakan hanya
+	// penanda sudah_diputus. XP yang dilaporkan adalah yang benar-benar cair
+	// pada keputusan pertama (0 untuk penolakan).
+	return c.JSON(fiber.Map{
+		"status":        statusTersimpan,
+		"xp_diberikan":  xpAwarded,
+		"sudah_diputus": true,
+	})
 }
 
 // RiwayatTindakan — GET /admin/riwayat
@@ -805,28 +917,31 @@ func (h *Handler) RiwayatTindakan(c *fiber.Ctx) error {
 
 // MisiSpesialSaya — GET /misi-spesial
 //
-// Hanya misi yang aktif dan sesuai tingkat pengguna. Misi yang sudah diajukan
-// tetap ikut tampil supaya pengguna tahu keputusannya.
+// SEMUA misi spesial yang aktif dikirim, termasuk yang syarat levelnya
+// belum terpenuhi pengguna: misi seperti itu tampil terkunci (penanda
+// `terkunci`, `memenuhi_level`, `min_level`, `level_pengguna`), bukan
+// disembunyikan. Yang dikunci hanya pengiriman buktinya — dan itu dijaga
+// server di AjukanMisiSpesial, bukan sekadar tombol nonaktif di antarmuka.
+//
+// `status_pengajuan` adalah keadaan pengajuan TERAKHIR pengguna untuk misi
+// itu: "" belum pernah mengajukan, "pending" menunggu persetujuan admin,
+// "approved" disetujui (XP sudah cair), "rejected" ditolak (boleh
+// mengajukan ulang).
 func (h *Handler) MisiSpesialSaya(c *fiber.Ctx) error {
 	uid, err := currentUserID(c)
 	if err != nil {
 		return err
 	}
-	profil, err := h.Q.GetUserByID(c.Context(), uid)
-	if err != nil {
-		return fiber.NewError(fiber.StatusUnauthorized, "akun tidak ditemukan")
-	}
 
-	baris, err := h.Q.MisiSpesialUntukPengguna(c.Context(), db.MisiSpesialUntukPenggunaParams{
-		PenggunaID: uid,
-		Level:      profil.Level,
-	})
+	baris, err := h.Q.MisiSpesialUntukPengguna(c.Context(), uid)
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal membaca misi spesial")
 	}
 
 	hasil := make([]fiber.Map, 0, len(baris))
+	levelPengguna := int32(0)
 	for _, g := range baris {
+		levelPengguna = g.LevelPengguna
 		hasil = append(hasil, fiber.Map{
 			"id":               uuidString(g.ID),
 			"judul":            g.Title,
@@ -834,15 +949,36 @@ func (h *Handler) MisiSpesialSaya(c *fiber.Ctx) error {
 			"dimension":        g.Dimension,
 			"xp_reward":        g.XpReward,
 			"min_level":        g.MinLevel,
+			"kewajiban_foto":   g.KewajibanFoto,
+			"aktif":            true,
+			"terkunci":         g.Terkunci,
+			"memenuhi_level":   !g.Terkunci,
+			"level_pengguna":   g.LevelPengguna,
+			"pengajuan_id":     uuidString(g.PengajuanID),
 			"status_pengajuan": g.StatusPengajuan,
 			"catatan_admin":    g.CatatanAdmin,
+			"xp_awarded":       g.XpAwarded,
 			"diajukan_pada":    waktuRFC3339Opsional(g.DiajukanPada),
+			"diputus_pada":     waktuRFC3339Opsional(g.DiputusPada),
+			"foto_bukti":       g.FotoBukti,
+			"proof_image_url":  g.FotoBukti,
 		})
 	}
-	return c.JSON(fiber.Map{"misi": hasil})
+	return c.JSON(fiber.Map{"misi": hasil, "level_pengguna": levelPengguna})
 }
 
 // AjukanMisiSpesial — POST /misi-spesial/:id/ajukan
+//
+// Mengirim bukti penyelesaian ke antrean tinjauan admin. Di sini TIDAK ada
+// penilaian AI, TIDAK ada persetujuan otomatis, dan TIDAK ada XP yang cair:
+// pengajuan lahir berstatus "pending" dan hanya admin yang bisa
+// menyetujui/menolaknya dari panel admin (POST /admin/pengajuan/:id).
+//
+// Syaratnya dijaga server, bukan antarmuka: misi harus aktif dan level
+// pengguna harus mencukupi (misi terkunci tidak bisa diajukan lewat API
+// yang disunting sekalipun), tidak boleh ada pengajuan yang masih menunggu,
+// dan misi yang sudah disetujui tidak bisa diajukan lagi. Sesudah ditolak,
+// pengguna boleh mengirim bukti baru.
 func (h *Handler) AjukanMisiSpesial(c *fiber.Ctx) error {
 	uid, err := currentUserID(c)
 	if err != nil {
@@ -857,23 +993,83 @@ func (h *Handler) AjukanMisiSpesial(c *fiber.Ctx) error {
 	if err := c.BodyParser(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "data tidak valid")
 	}
-	req.Bukti = strings.TrimSpace(req.Bukti)
-	if len([]rune(req.Bukti)) < 10 {
+	bukti := strings.TrimSpace(req.Bukti)
+	if bukti == "" {
+		bukti = strings.TrimSpace(req.Proof)
+	}
+	if len([]rune(bukti)) < 10 {
 		return fiber.NewError(fiber.StatusBadRequest, "tulis bukti minimal 10 huruf supaya admin bisa menilai")
 	}
-	if len([]rune(req.Bukti)) > 2000 {
+	if len([]rune(bukti)) > 2000 {
 		return fiber.NewError(fiber.StatusBadRequest, "bukti terlalu panjang")
 	}
+	foto := strings.TrimSpace(req.FotoBukti)
+	if foto == "" {
+		foto = strings.TrimSpace(req.ProofImageURL)
+	}
+	if foto != "" {
+		// Foto hanya boleh berasal dari endpoint unggah Arutha sendiri
+		// (POST /uploads menghasilkan /uploads/<uuid>.<ext>). Alamat lain
+		// ditolak supaya kolom foto tidak bisa dipakai menempelkan gambar
+		// dari situs luar ke antrean admin.
+		nama, ok := strings.CutPrefix(foto, "/uploads/")
+		if !ok || !polaNamaGambar.MatchString(nama) {
+			return fiber.NewError(fiber.StatusBadRequest, "alamat foto bukti tidak dikenal — unggah fotonya dulu")
+		}
+	}
 
-	if _, err := h.Q.AjukanMisiSpesial(c.Context(), db.AjukanMisiSpesialParams{
+	// Pemeriksaan awal hanya untuk pesan galat yang tepat; penjaga
+	// sesungguhnya ada di WHERE kueri pengajuan, jadi dua permintaan yang
+	// datang bersamaan tetap tidak bisa menembusnya.
+	cek, err := h.Q.CekMisiSpesialPengajuan(c.Context(), db.CekMisiSpesialPengajuanParams{
+		PenggunaID: uid,
+		QuestID:    misiID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(fiber.StatusNotFound, "misi spesial tidak ditemukan")
+	}
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, "gagal memeriksa misi spesial")
+	}
+	switch {
+	case cek.KewajibanFoto == "wajib" && foto == "":
+		return fiber.NewError(fiber.StatusBadRequest,
+			"misi ini wajib foto bukti — lampirkan foto pengerjaanmu dulu, lalu ajukan lagi")
+	case !cek.IsActive:
+		return fiber.NewError(fiber.StatusConflict, "misi spesial ini sudah ditutup admin")
+	case cek.LevelPengguna < cek.MinLevel:
+		return fiber.NewError(fiber.StatusForbidden, fmt.Sprintf(
+			"misi ini terkunci: butuh level %d, level kamu sekarang %d", cek.MinLevel, cek.LevelPengguna))
+	case cek.AdaMenunggu:
+		return fiber.NewError(fiber.StatusConflict, "kamu sudah mengajukan misi ini dan masih menunggu persetujuan admin")
+	case cek.AdaDisetujui:
+		return fiber.NewError(fiber.StatusConflict, "misi ini sudah disetujui admin dan hadiahnya sudah masuk")
+	}
+
+	terkirim, err := h.Q.AjukanMisiSpesial(c.Context(), db.AjukanMisiSpesialParams{
 		QuestID:    misiID,
 		PenggunaID: uid,
-		Bukti:      teksOpsional(req.Bukti),
-	}); errors.Is(err, pgx.ErrNoRows) {
-		return fiber.NewError(fiber.StatusConflict, "kamu sudah mengajukan misi ini dan masih menunggu tinjauan")
-	} else if err != nil {
+		Bukti:      teksOpsional(bukti),
+		FotoBukti:  foto,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Syaratnya berubah di antara pemeriksaan dan penulisan (mis. tombol
+		// ditekan dua kali, atau admin baru menutup misinya).
+		return fiber.NewError(fiber.StatusConflict, "pengajuan tidak bisa dikirim sekarang — muat ulang daftar misi spesial")
+	}
+	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal mengirim pengajuan")
 	}
 
-	return c.JSON(fiber.Map{"terkirim": true, "menunggu": true})
+	return c.JSON(fiber.Map{
+		"terkirim":         true,
+		"menunggu":         true,
+		"status":           terkirim.Status,
+		"status_pengajuan": terkirim.Status,
+		"pengajuan_id":     uuidString(terkirim.ID),
+		"diajukan_pada":    waktuRFC3339(terkirim.CreatedAt),
+		"kewajiban_foto":   cek.KewajibanFoto,
+		"foto_bukti":       terkirim.FotoBukti,
+		"proof_image_url":  terkirim.FotoBukti,
+	})
 }

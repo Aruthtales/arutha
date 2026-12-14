@@ -28,11 +28,18 @@ export function QuestBoard({
   limit,
   filter = "all",
   layout = "grid",
+  sembunyikanKosong = false,
 }: {
   initial?: Quest[];
   /** Jumlah kartu paling banyak yang ditampilkan (tanpa batas bila kosong). */
   limit?: number;
   filter?: QuestType | "all";
+  /**
+   * Sembunyikan panel "tidak ada misi" — dipakai halaman Misi bila bagian lain
+   * (misi spesial dari admin) sudah menjelaskan keadaan tab ini, supaya dua
+   * pesan kosong tidak bertabrakan.
+   */
+  sembunyikanKosong?: boolean;
   /**
    * `grid`  — misi aktif tampil sebagai kartu berjajar (halaman Misi).
    * `cincin` — misi aktif tampil pada **cincin yang bisa diputar** (dashboard):
@@ -78,6 +85,7 @@ export function QuestBoard({
   const jumlahKelompok = [aktif, menunggu, riwayat].filter((g) => g.length > 0).length;
 
   if (jumlahKelompok === 0) {
+    if (sembunyikanKosong) return null;
     return (
       <div className="panel px-6 py-10 text-center">
         <p className="text-sm font-semibold text-white">

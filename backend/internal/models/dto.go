@@ -166,6 +166,9 @@ type MisiSpesialRequest struct {
 	XPReward  int32  `json:"xp_reward"`
 	MinLevel  int32  `json:"min_level"`
 	Aktif     bool   `json:"aktif"`
+	// KewajibanFoto adalah mode foto bukti: "wajib", "opsional", atau
+	// "tidak_perlu". Kosong (klien lama) dibaca sebagai "opsional".
+	KewajibanFoto string `json:"kewajiban_foto"`
 }
 
 // PutuskanPengajuanRequest — keputusan admin atas satu pengajuan misi spesial.
@@ -176,6 +179,16 @@ type PutuskanPengajuanRequest struct {
 }
 
 // AjukanMisiSpesialRequest — bukti yang dikirim pengguna untuk satu misi.
+// `proof` diterima sebagai alias `bukti` supaya klien lama yang memakai nama
+// Inggris tetap bisa mengajukan; bila keduanya terisi, `bukti` yang dipakai.
+//
+// Foto bukti dilampirkan lewat `foto_bukti` (alias `proof_image_url`, nama
+// yang sama dengan bukti misi biasa): isinya jalur hasil POST /uploads,
+// bukan berkasnya. Wajib atau tidaknya ditentukan mode kewajiban_foto misi
+// di server, bukan oleh klien.
 type AjukanMisiSpesialRequest struct {
-	Bukti string `json:"bukti"`
+	Bukti         string `json:"bukti"`
+	Proof         string `json:"proof"`
+	FotoBukti     string `json:"foto_bukti"`
+	ProofImageURL string `json:"proof_image_url"`
 }

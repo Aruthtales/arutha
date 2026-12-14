@@ -2,9 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
-import { DIMENSION_LABEL, DIMENSIONS, type AdminMisiBody, type AdminMisiSpesial } from "@/lib/types";
+import {
+  DIMENSION_LABEL,
+  DIMENSIONS,
+  KEWAJIBAN_FOTO,
+  normalisasiKewajibanFoto,
+  type AdminMisiBody,
+  type AdminMisiSpesial,
+} from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { useToast } from "../toast";
 import { Button } from "../ui/button";
@@ -26,6 +33,7 @@ const MISI_KOSONG: AdminMisiBody = {
   xp_reward: 100,
   min_level: 1,
   aktif: true,
+  kewajiban_foto: "opsional",
 };
 
 /**
@@ -100,7 +108,7 @@ export function KelolaMisi() {
 
       <Kelompok
         judul="Buat misi baru"
-        keterangan="Misi muncul ke pengguna yang tingkatnya sudah memenuhi syarat minimum."
+        keterangan="Misi aktif tampil ke semua pengguna di tab Spesial. Yang tingkatnya belum memenuhi syarat minimum melihatnya terkunci dan belum bisa mengirim bukti; XP hanya masuk setelah kamu menyetujui pengajuannya di antrean di atas."
       >
         <Kotak>
           <div className="p-4 sm:p-5">
@@ -169,7 +177,10 @@ function BarisMisi({ m }: { m: AdminMisiSpesial }) {
           {m.menunggu > 0 ? <Lencana tone="arcana">{m.menunggu} menunggu</Lencana> : null}
         </span>
       }
-      ringkas={`${formatNumber(m.xp_reward)} XP · min Lv ${m.min_level}${
+      ringkas={`${formatNumber(m.xp_reward)} XP · min Lv ${m.min_level} · ${
+        KEWAJIBAN_FOTO.find((k) => k.nilai === normalisasiKewajibanFoto(m.kewajiban_foto))
+          ?.labelPengguna ?? "bukti foto opsional"
+      }${
         m.dimension ? ` · ${DIMENSION_LABEL[m.dimension as keyof typeof DIMENSION_LABEL] ?? m.dimension}` : ""
       } · dibuat ${tanggal(m.dibuat)}`}
       label={`Sunting misi ${m.judul}`}
@@ -199,6 +210,7 @@ function BarisMisi({ m }: { m: AdminMisiSpesial }) {
             xp_reward: m.xp_reward,
             min_level: m.min_level,
             aktif: m.aktif,
+            kewajiban_foto: normalisasiKewajibanFoto(m.kewajiban_foto),
           }}
           labelTombol="Simpan perubahan"
           buat={(body) => api.adminUbahMisi(m.id, body)}
@@ -245,6 +257,10 @@ function FormMisi({
   const push = useToast((s) => s.push);
   const queryClient = useQueryClient();
   const [form, setForm] = useState<AdminMisiBody>(awal);
+  // Nama grup radio harus unik per formulir: formulir buat dan formulir
+  // sunting bisa sama-sama terpasang, dan radio se-nama akan saling
+  // mematikan pilihan formulir sebelahnya.
+  const namaGrupFoto = useId();
 
   const simpan = useMutation({
     mutationFn: () => buat(form),
@@ -321,6 +337,44 @@ function FormMisi({
           onChange={(e) => setForm({ ...form, min_level: Number(e.target.value) })}
         />
       </div>
+
+      {/* Kewajiban bukti foto dipilih per misi. Server menegakkannya saat
+          pengajuan masuk; keputusan menyetujui tetap di tangan admin. */}
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-mist">Bukti foto</legend>
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Kewajiban bukti foto">
+          {KEWAJIBAN_FOTO.map((pilihan) => {
+            const terpilih = form.kewajiban_foto === pilihan.nilai;
+            return (
+              <label
+                key={pilihan.nilai}
+                className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition ${
+                  terpilih
+                    ? "border-arcana/60 bg-arcana/10"
+                    : "border-line bg-void2/40 hover:border-arcana/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={namaGrupFoto}
+                  value={pilihan.nilai}
+                  checked={terpilih}
+                  onChange={() => setForm({ ...form, kewajiban_foto: pilihan.nilai })}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-arcana-kuat"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-white">
+                    {pilihan.labelAdmin}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-relaxed text-mist">
+                    {pilihan.keteranganAdmin}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <label className="flex items-center gap-2.5 text-sm text-mist">
         <input

@@ -3,9 +3,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Flame, HeartHandshake, Mail, Settings, Sparkles, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMe } from "@/hooks/use-me";
-import { PREFETCH_NAV } from "@/lib/platform";
+import { NATIVE, PREFETCH_NAV } from "@/lib/platform";
 import type { ChatLog } from "@/lib/types";
 import { NAMA_PENDAMPING } from "@/lib/types";
 import { CompanionChat } from "./companion-chat";
@@ -28,6 +28,18 @@ import { MentalCheck } from "./mental-check";
 export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
   const [cekTerbuka, setCekTerbuka] = useState(false);
   const me = useMe();
+
+  // Khusus Android: tombol kembali menutup lembar cek suasana hati dulu
+  // (diteruskan sebagai Escape oleh penangan tombol kembali), bukan
+  // langsung keluar dari Pendamping. Di browser tidak ada yang berubah.
+  useEffect(() => {
+    if (!NATIVE || !cekTerbuka) return;
+    const tutup = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCekTerbuka(false);
+    };
+    document.addEventListener("keydown", tutup);
+    return () => document.removeEventListener("keydown", tutup);
+  }, [cekTerbuka]);
   const belumDibaca = me.data.mail_belum_dibaca ?? 0;
 
   return (

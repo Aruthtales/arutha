@@ -12,30 +12,63 @@ import (
 )
 
 const ajukanMisiSpesial = `-- name: AjukanMisiSpesial :one
-INSERT INTO arutha_global_quest_submissions AS s (quest_id, user_id, proof)
-VALUES ($1, $2, $3)
+INSERT INTO arutha_global_quest_submissions AS s (quest_id, user_id, proof, proof_image_url)
+SELECT g.id, u.id, $1, NULLIF($2::text, '')
+FROM arutha_global_quests g
+JOIN arutha_user u ON u.id = $3
+WHERE g.id = $4
+  AND g.type = 'special'
+  AND g.is_active
+  AND g.min_level <= u.level
+  AND (g.kewajiban_foto <> 'wajib' OR $2::text <> '')
+  AND NOT EXISTS (SELECT 1 FROM arutha_global_quest_submissions s2
+                  WHERE s2.quest_id = g.id AND s2.user_id = u.id
+                    AND s2.status IN ('pending', 'approved'))
 ON CONFLICT DO NOTHING
-RETURNING s.id, s.created_at
+RETURNING s.id, s.status, s.created_at, COALESCE(s.proof_image_url, '')::text AS foto_bukti
 `
 
 type AjukanMisiSpesialParams struct {
-	QuestID    pgtype.UUID `json:"quest_id"`
-	PenggunaID pgtype.UUID `json:"pengguna_id"`
 	Bukti      pgtype.Text `json:"bukti"`
+	FotoBukti  string      `json:"foto_bukti"`
+	PenggunaID pgtype.UUID `json:"pengguna_id"`
+	QuestID    pgtype.UUID `json:"quest_id"`
 }
 
 type AjukanMisiSpesialRow struct {
 	ID        pgtype.UUID        `json:"id"`
+	Status    string             `json:"status"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	FotoBukti string             `json:"foto_bukti"`
 }
 
-// Mengajukan bukti. Indeks unik parsial (quest_id, user_id) WHERE status =
-// 'pending' menolak pengajuan kembar, jadi menekan tombol dua kali tidak
-// menumpuk antrean di meja admin.
+// Mengajukan bukti ke antrean tinjauan admin. Bukti TIDAK dinilai AI dan
+// TIDAK memberi XP di sini: barisnya lahir berstatus 'pending' dan hanya
+// PutuskanPengajuan (khusus admin) yang bisa mengubahnya.
+//
+// Seluruh syarat ditulis di WHERE, bukan diperiksa di Go saja, supaya tidak
+// bisa ditembus permintaan yang disunting atau yang datang bersamaan:
+// misi harus ada, berjenis spesial, aktif, dan level pengguna mencukupi;
+// pengguna tidak boleh punya pengajuan yang masih menunggu (anti antrean
+// kembar) maupun yang sudah disetujui (hadiahnya sudah cair sekali —
+// mengajukan lagi berarti memanen XP yang sama dua kali). Pengajuan yang
+// DITOLAK tidak menghalangi: pengguna boleh mencoba lagi dengan bukti yang
+// lebih baik. Indeks unik parsial 'pending' dan 'approved' menjadi pagar
+// terakhirnya lewat ON CONFLICT DO NOTHING.
 func (q *Queries) AjukanMisiSpesial(ctx context.Context, arg AjukanMisiSpesialParams) (AjukanMisiSpesialRow, error) {
-	row := q.db.QueryRow(ctx, ajukanMisiSpesial, arg.QuestID, arg.PenggunaID, arg.Bukti)
+	row := q.db.QueryRow(ctx, ajukanMisiSpesial,
+		arg.Bukti,
+		arg.FotoBukti,
+		arg.PenggunaID,
+		arg.QuestID,
+	)
 	var i AjukanMisiSpesialRow
-	err := row.Scan(&i.ID, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.FotoBukti,
+	)
 	return i, err
 }
 
@@ -76,27 +109,30 @@ func (q *Queries) BeriBakatAdmin(ctx context.Context, arg BeriBakatAdminParams) 
 const buatMisiSpesial = `-- name: BuatMisiSpesial :one
 
 INSERT INTO arutha_global_quests AS g
-    (title, description, type, dimension, xp_reward, min_level, is_active, created_by)
+    (title, description, type, dimension, xp_reward, min_level, is_active,
+     kewajiban_foto, created_by)
 VALUES
     ($1, $2, 'special', $3,
      $4::int, $5::int, $6::bool,
-     $7)
-RETURNING g.id, g.created_at
+     $7, $8)
+RETURNING g.id, g.created_at, g.kewajiban_foto
 `
 
 type BuatMisiSpesialParams struct {
-	Judul      string      `json:"judul"`
-	Deskripsi  pgtype.Text `json:"deskripsi"`
-	Dimension  pgtype.Text `json:"dimension"`
-	XpReward   int32       `json:"xp_reward"`
-	MinLevel   int32       `json:"min_level"`
-	Aktif      bool        `json:"aktif"`
-	DibuatOleh pgtype.UUID `json:"dibuat_oleh"`
+	Judul         string      `json:"judul"`
+	Deskripsi     pgtype.Text `json:"deskripsi"`
+	Dimension     pgtype.Text `json:"dimension"`
+	XpReward      int32       `json:"xp_reward"`
+	MinLevel      int32       `json:"min_level"`
+	Aktif         bool        `json:"aktif"`
+	KewajibanFoto string      `json:"kewajiban_foto"`
+	DibuatOleh    pgtype.UUID `json:"dibuat_oleh"`
 }
 
 type BuatMisiSpesialRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	ID            pgtype.UUID        `json:"id"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	KewajibanFoto string             `json:"kewajiban_foto"`
 }
 
 // ── Misi spesial ──────────────────────────────────────────
@@ -108,10 +144,11 @@ func (q *Queries) BuatMisiSpesial(ctx context.Context, arg BuatMisiSpesialParams
 		arg.XpReward,
 		arg.MinLevel,
 		arg.Aktif,
+		arg.KewajibanFoto,
 		arg.DibuatOleh,
 	)
 	var i BuatMisiSpesialRow
-	err := row.Scan(&i.ID, &i.CreatedAt)
+	err := row.Scan(&i.ID, &i.CreatedAt, &i.KewajibanFoto)
 	return i, err
 }
 
@@ -256,6 +293,56 @@ func (q *Queries) CatatTindakanAdmin(ctx context.Context, arg CatatTindakanAdmin
 	return err
 }
 
+const cekMisiSpesialPengajuan = `-- name: CekMisiSpesialPengajuan :one
+SELECT
+    g.is_active,
+    g.min_level,
+    g.kewajiban_foto,
+    u.level AS level_pengguna,
+    EXISTS (SELECT 1 FROM arutha_global_quest_submissions s
+            WHERE s.quest_id = g.id AND s.user_id = u.id
+              AND s.status = 'pending')::bool  AS ada_menunggu,
+    EXISTS (SELECT 1 FROM arutha_global_quest_submissions s
+            WHERE s.quest_id = g.id AND s.user_id = u.id
+              AND s.status = 'approved')::bool AS ada_disetujui
+FROM arutha_global_quests g
+JOIN arutha_user u ON u.id = $1
+WHERE g.id = $2 AND g.type = 'special'
+`
+
+type CekMisiSpesialPengajuanParams struct {
+	PenggunaID pgtype.UUID `json:"pengguna_id"`
+	QuestID    pgtype.UUID `json:"quest_id"`
+}
+
+type CekMisiSpesialPengajuanRow struct {
+	IsActive      bool   `json:"is_active"`
+	MinLevel      int32  `json:"min_level"`
+	KewajibanFoto string `json:"kewajiban_foto"`
+	LevelPengguna int32  `json:"level_pengguna"`
+	AdaMenunggu   bool   `json:"ada_menunggu"`
+	AdaDisetujui  bool   `json:"ada_disetujui"`
+}
+
+// Keadaan misi + pengguna sebelum pengajuan dikirim, untuk membedakan pesan
+// galatnya: tidak ada/nonaktif, level belum cukup, masih menunggu, atau
+// sudah disetujui. Ini hanya untuk pesan yang jelas — penjaga yang
+// sesungguhnya ada di WHERE AjukanMisiSpesial, jadi perlombaan dua
+// permintaan tetap aman walau pemeriksaan ini dilewati.
+func (q *Queries) CekMisiSpesialPengajuan(ctx context.Context, arg CekMisiSpesialPengajuanParams) (CekMisiSpesialPengajuanRow, error) {
+	row := q.db.QueryRow(ctx, cekMisiSpesialPengajuan, arg.PenggunaID, arg.QuestID)
+	var i CekMisiSpesialPengajuanRow
+	err := row.Scan(
+		&i.IsActive,
+		&i.MinLevel,
+		&i.KewajibanFoto,
+		&i.LevelPengguna,
+		&i.AdaMenunggu,
+		&i.AdaDisetujui,
+	)
+	return i, err
+}
+
 const daftarMisiSpesial = `-- name: DaftarMisiSpesial :many
 SELECT
     g.id,
@@ -265,6 +352,7 @@ SELECT
     g.xp_reward,
     g.min_level,
     g.is_active,
+    g.kewajiban_foto,
     g.created_at,
     (SELECT COUNT(*) FROM arutha_global_quest_submissions s
       WHERE s.quest_id = g.id AND s.status = 'pending')::int  AS menunggu,
@@ -276,16 +364,17 @@ ORDER BY g.is_active DESC, g.created_at DESC
 `
 
 type DaftarMisiSpesialRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Title     string             `json:"title"`
-	Deskripsi string             `json:"deskripsi"`
-	Dimension string             `json:"dimension"`
-	XpReward  int32              `json:"xp_reward"`
-	MinLevel  int32              `json:"min_level"`
-	IsActive  bool               `json:"is_active"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	Menunggu  int32              `json:"menunggu"`
-	Disetujui int32              `json:"disetujui"`
+	ID            pgtype.UUID        `json:"id"`
+	Title         string             `json:"title"`
+	Deskripsi     string             `json:"deskripsi"`
+	Dimension     string             `json:"dimension"`
+	XpReward      int32              `json:"xp_reward"`
+	MinLevel      int32              `json:"min_level"`
+	IsActive      bool               `json:"is_active"`
+	KewajibanFoto string             `json:"kewajiban_foto"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	Menunggu      int32              `json:"menunggu"`
+	Disetujui     int32              `json:"disetujui"`
 }
 
 // Daftar misi untuk meja admin, lengkap dengan berapa pengajuan yang menunggu.
@@ -306,6 +395,7 @@ func (q *Queries) DaftarMisiSpesial(ctx context.Context) ([]DaftarMisiSpesialRow
 			&i.XpReward,
 			&i.MinLevel,
 			&i.IsActive,
+			&i.KewajibanFoto,
 			&i.CreatedAt,
 			&i.Menunggu,
 			&i.Disetujui,
@@ -325,6 +415,7 @@ SELECT
     s.id,
     s.status,
     COALESCE(s.proof, '')::text      AS bukti,
+    COALESCE(s.proof_image_url, '')::text AS foto_bukti,
     s.created_at,
     s.reviewed_at,
     COALESCE(s.admin_note, '')::text AS catatan_admin,
@@ -335,7 +426,10 @@ SELECT
     u.level                          AS level_pengguna,
     s.quest_id,
     g.title                          AS judul_misi,
-    g.xp_reward                      AS hadiah_misi
+    g.xp_reward                      AS hadiah_misi,
+    COALESCE(g.dimension, '')::text  AS dimension,
+    g.min_level                      AS min_level_misi,
+    g.kewajiban_foto                 AS kewajiban_foto
 FROM arutha_global_quest_submissions s
 JOIN arutha_user u          ON u.id = s.user_id
 JOIN arutha_global_quests g ON g.id = s.quest_id
@@ -353,6 +447,7 @@ type DaftarPengajuanSpesialRow struct {
 	ID            pgtype.UUID        `json:"id"`
 	Status        string             `json:"status"`
 	Bukti         string             `json:"bukti"`
+	FotoBukti     string             `json:"foto_bukti"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 	ReviewedAt    pgtype.Timestamptz `json:"reviewed_at"`
 	CatatanAdmin  string             `json:"catatan_admin"`
@@ -364,6 +459,9 @@ type DaftarPengajuanSpesialRow struct {
 	QuestID       pgtype.UUID        `json:"quest_id"`
 	JudulMisi     string             `json:"judul_misi"`
 	HadiahMisi    int32              `json:"hadiah_misi"`
+	Dimension     string             `json:"dimension"`
+	MinLevelMisi  int32              `json:"min_level_misi"`
+	KewajibanFoto string             `json:"kewajiban_foto"`
 }
 
 // Antrean tinjauan. `saring` kosong = semua status; selain itu salah satu dari
@@ -381,6 +479,7 @@ func (q *Queries) DaftarPengajuanSpesial(ctx context.Context, arg DaftarPengajua
 			&i.ID,
 			&i.Status,
 			&i.Bukti,
+			&i.FotoBukti,
 			&i.CreatedAt,
 			&i.ReviewedAt,
 			&i.CatatanAdmin,
@@ -392,6 +491,9 @@ func (q *Queries) DaftarPengajuanSpesial(ctx context.Context, arg DaftarPengajua
 			&i.QuestID,
 			&i.JudulMisi,
 			&i.HadiahMisi,
+			&i.Dimension,
+			&i.MinLevelMisi,
+			&i.KewajibanFoto,
 		); err != nil {
 			return nil, err
 		}
@@ -469,6 +571,7 @@ const hadiahPengajuan = `-- name: HadiahPengajuan :one
 SELECT
     s.user_id,
     s.status,
+    s.xp_awarded,
     g.xp_reward,
     COALESCE(g.dimension, '')::text AS dimension,
     g.title                         AS judul_misi
@@ -480,6 +583,7 @@ WHERE s.id = $1
 type HadiahPengajuanRow struct {
 	UserID    pgtype.UUID `json:"user_id"`
 	Status    string      `json:"status"`
+	XpAwarded int32       `json:"xp_awarded"`
 	XpReward  int32       `json:"xp_reward"`
 	Dimension string      `json:"dimension"`
 	JudulMisi string      `json:"judul_misi"`
@@ -494,6 +598,7 @@ func (q *Queries) HadiahPengajuan(ctx context.Context, pengajuanID pgtype.UUID) 
 	err := row.Scan(
 		&i.UserID,
 		&i.Status,
+		&i.XpAwarded,
 		&i.XpReward,
 		&i.Dimension,
 		&i.JudulMisi,
@@ -591,22 +696,32 @@ SELECT
     COALESCE(g.dimension, '')::text   AS dimension,
     g.xp_reward,
     g.min_level,
+    g.kewajiban_foto,
+    u.level                           AS level_pengguna,
+    (g.min_level > u.level)::bool     AS terkunci,
+    s.id                              AS pengajuan_id,
     COALESCE(s.status, '')::text      AS status_pengajuan,
     COALESCE(s.admin_note, '')::text  AS catatan_admin,
-    s.created_at                      AS diajukan_pada
+    COALESCE(s.xp_awarded, 0)::int    AS xp_awarded,
+    s.created_at                      AS diajukan_pada,
+    s.reviewed_at                     AS diputus_pada,
+    COALESCE(s.proof_image_url, '')::text AS foto_bukti
 FROM arutha_global_quests g
-LEFT JOIN arutha_global_quest_submissions s
-       ON s.quest_id = g.id AND s.user_id = $1
+JOIN arutha_user u ON u.id = $1
+LEFT JOIN LATERAL (
+    SELECT s2.id, s2.status, s2.admin_note, s2.xp_awarded,
+           s2.created_at, s2.reviewed_at, s2.proof_image_url
+    FROM arutha_global_quest_submissions s2
+    WHERE s2.quest_id = g.id AND s2.user_id = $1
+    ORDER BY s2.created_at DESC, s2.id DESC
+    LIMIT 1
+) s ON true
 WHERE g.type = 'special'
   AND g.is_active
-  AND g.min_level <= $2::int
-ORDER BY (COALESCE(s.status, '') = '') DESC, g.created_at DESC
+ORDER BY terkunci ASC,
+         (COALESCE(s.status, '') IN ('pending', 'approved')) ASC,
+         g.created_at DESC
 `
-
-type MisiSpesialUntukPenggunaParams struct {
-	PenggunaID pgtype.UUID `json:"pengguna_id"`
-	Level      int32       `json:"level"`
-}
 
 type MisiSpesialUntukPenggunaRow struct {
 	ID              pgtype.UUID        `json:"id"`
@@ -615,17 +730,31 @@ type MisiSpesialUntukPenggunaRow struct {
 	Dimension       string             `json:"dimension"`
 	XpReward        int32              `json:"xp_reward"`
 	MinLevel        int32              `json:"min_level"`
+	KewajibanFoto   string             `json:"kewajiban_foto"`
+	LevelPengguna   int32              `json:"level_pengguna"`
+	Terkunci        bool               `json:"terkunci"`
+	PengajuanID     pgtype.UUID        `json:"pengajuan_id"`
 	StatusPengajuan string             `json:"status_pengajuan"`
 	CatatanAdmin    string             `json:"catatan_admin"`
+	XpAwarded       int32              `json:"xp_awarded"`
 	DiajukanPada    pgtype.Timestamptz `json:"diajukan_pada"`
+	DiputusPada     pgtype.Timestamptz `json:"diputus_pada"`
+	FotoBukti       string             `json:"foto_bukti"`
 }
 
 // ── Sisi pengguna: misi spesial & mengajukan bukti ────────
-// Misi yang sedang dibuka, beserta keadaan pengajuan pengguna ini (bila ada).
-// Misi yang sudah diajukan atau sudah disetujui tetap tampil supaya pengguna
-// tahu hasilnya, tetapi misi di bawah tingkatnya disembunyikan.
-func (q *Queries) MisiSpesialUntukPengguna(ctx context.Context, arg MisiSpesialUntukPenggunaParams) ([]MisiSpesialUntukPenggunaRow, error) {
-	rows, err := q.db.Query(ctx, misiSpesialUntukPengguna, arg.PenggunaID, arg.Level)
+// SEMUA misi spesial yang aktif, beserta keadaan pengajuan TERAKHIR pengguna
+// ini (bila ada). Misi yang syarat levelnya belum terpenuhi TETAP dikirim
+// dengan penanda `terkunci` — pengguna berhak tahu misi itu ada dan level
+// berapa yang harus dicapai; yang dikunci hanya pengiriman buktinya (dijaga
+// di AjukanMisiSpesial), bukan keberadaan misinya. Misi nonaktif tidak
+// dikirim sama sekali.
+//
+// Pengajuan terakhir diambil lewat LATERAL satu baris: pengguna yang pernah
+// ditolak lalu mengajukan ulang punya dua baris pengajuan, dan JOIN biasa
+// akan menggandakan misinya di daftar.
+func (q *Queries) MisiSpesialUntukPengguna(ctx context.Context, penggunaID pgtype.UUID) ([]MisiSpesialUntukPenggunaRow, error) {
+	rows, err := q.db.Query(ctx, misiSpesialUntukPengguna, penggunaID)
 	if err != nil {
 		return nil, err
 	}
@@ -640,9 +769,16 @@ func (q *Queries) MisiSpesialUntukPengguna(ctx context.Context, arg MisiSpesialU
 			&i.Dimension,
 			&i.XpReward,
 			&i.MinLevel,
+			&i.KewajibanFoto,
+			&i.LevelPengguna,
+			&i.Terkunci,
+			&i.PengajuanID,
 			&i.StatusPengajuan,
 			&i.CatatanAdmin,
+			&i.XpAwarded,
 			&i.DiajukanPada,
+			&i.DiputusPada,
+			&i.FotoBukti,
 		); err != nil {
 			return nil, err
 		}
@@ -655,48 +791,130 @@ func (q *Queries) MisiSpesialUntukPengguna(ctx context.Context, arg MisiSpesialU
 }
 
 const putuskanPengajuan = `-- name: PutuskanPengajuan :one
-UPDATE arutha_global_quest_submissions s
-SET status      = $1,
-    admin_note  = $2,
-    xp_awarded  = $3::int,
-    reviewed_at = now(),
-    reviewed_by = $4
-WHERE s.id = $5 AND s.status = 'pending'
-RETURNING s.id, s.user_id, s.xp_awarded, s.quest_id
+WITH misi AS (
+    SELECT s.id, s.user_id, g.title AS judul_misi,
+           GREATEST(g.xp_reward, 0) AS xp_reward,
+           COALESCE(g.dimension, '')::text AS dimension
+    FROM arutha_global_quest_submissions s
+    JOIN arutha_global_quests g ON g.id = s.quest_id
+    WHERE s.id = $1 AND s.status = 'pending'
+),
+diputus AS (
+    UPDATE arutha_global_quest_submissions s
+    SET status      = $2,
+        admin_note  = $3,
+        xp_awarded  = CASE WHEN $2::text = 'approved'
+                           THEN (SELECT m.xp_reward FROM misi m) ELSE 0 END,
+        reviewed_at = now(),
+        reviewed_by = $4
+    WHERE s.id IN (SELECT m.id FROM misi m) AND s.status = 'pending'
+    RETURNING s.id, s.user_id, s.status, s.xp_awarded, s.quest_id
+),
+hadiah AS (
+    UPDATE arutha_user u
+    SET xp = u.xp + d.xp_awarded,
+        level = (SELECT MAX(l)::int FROM generate_series(1, 1000) AS l
+                 WHERE 750 * (l - 1) + 125 * (l - 1) * (l - 2) <= u.xp + d.xp_awarded),
+        updated_at = now()
+    FROM diputus d
+    WHERE u.id = d.user_id AND d.status = 'approved'
+    RETURNING u.id, u.xp, u.level
+),
+dimensi AS (
+    UPDATE character_profile cp
+    SET jiwa  = LEAST(100, cp.jiwa  + CASE WHEN m.dimension = 'jiwa'  THEN 1 ELSE 0 END),
+        raga  = LEAST(100, cp.raga  + CASE WHEN m.dimension = 'raga'  THEN 1 ELSE 0 END),
+        harta = LEAST(100, cp.harta + CASE WHEN m.dimension = 'harta' THEN 1 ELSE 0 END),
+        ilmu  = LEAST(100, cp.ilmu  + CASE WHEN m.dimension = 'ilmu'  THEN 1 ELSE 0 END),
+        karma = LEAST(100, cp.karma + CASE WHEN m.dimension = 'karma' THEN 1 ELSE 0 END),
+        updated_at = now()
+    FROM diputus d
+    JOIN misi m ON m.id = d.id
+    WHERE cp.user_id = d.user_id AND d.status = 'approved' AND m.dimension <> ''
+    RETURNING cp.user_id, cp.jiwa, cp.raga, cp.harta, cp.ilmu, cp.karma
+),
+riwayat AS (
+    INSERT INTO stat_history (user_id, dimension, value)
+    SELECT d.user_id, m.dimension,
+           CASE m.dimension
+                WHEN 'jiwa'  THEN dim.jiwa
+                WHEN 'raga'  THEN dim.raga
+                WHEN 'harta' THEN dim.harta
+                WHEN 'ilmu'  THEN dim.ilmu
+                WHEN 'karma' THEN dim.karma
+           END
+    FROM dimensi dim
+    JOIN diputus d ON d.user_id = dim.user_id
+    JOIN misi m ON m.id = d.id
+    RETURNING id
+)
+SELECT d.id, d.user_id, d.status, d.xp_awarded, d.quest_id,
+       COALESCE((SELECT h.xp FROM hadiah h), 0)::int    AS xp_pengguna,
+       COALESCE((SELECT h.level FROM hadiah h), 0)::int AS level_pengguna,
+       (SELECT m.judul_misi FROM misi m)                 AS judul_misi,
+       (SELECT m.dimension FROM misi m)                  AS dimension,
+       (SELECT COUNT(*)::int FROM riwayat)               AS riwayat_tercatat
+FROM diputus d
 `
 
 type PutuskanPengajuanParams struct {
+	PengajuanID pgtype.UUID `json:"pengajuan_id"`
 	Status      string      `json:"status"`
 	Catatan     pgtype.Text `json:"catatan"`
-	XpAwarded   int32       `json:"xp_awarded"`
 	ReviewedBy  pgtype.UUID `json:"reviewed_by"`
-	PengajuanID pgtype.UUID `json:"pengajuan_id"`
 }
 
 type PutuskanPengajuanRow struct {
-	ID        pgtype.UUID `json:"id"`
-	UserID    pgtype.UUID `json:"user_id"`
-	XpAwarded int32       `json:"xp_awarded"`
-	QuestID   pgtype.UUID `json:"quest_id"`
+	ID              pgtype.UUID `json:"id"`
+	UserID          pgtype.UUID `json:"user_id"`
+	Status          string      `json:"status"`
+	XpAwarded       int32       `json:"xp_awarded"`
+	QuestID         pgtype.UUID `json:"quest_id"`
+	XpPengguna      int32       `json:"xp_pengguna"`
+	LevelPengguna   int32       `json:"level_pengguna"`
+	JudulMisi       string      `json:"judul_misi"`
+	Dimension       string      `json:"dimension"`
+	RiwayatTercatat int32       `json:"riwayat_tercatat"`
 }
 
-// Satu-satunya jalan sebuah pengajuan berubah status. Bila barisnya sudah
-// diputus admin lain, WHERE tidak menemukan apa pun dan kueri mengembalikan
-// nol baris — pemanggil membacanya sebagai "sudah diputus".
+// Satu-satunya jalan sebuah pengajuan berubah status, SEKALIGUS satu-satunya
+// jalan XP misi spesial cair. Keputusan, penambahan XP, kenaikan dimensi, dan
+// riwayat statistik ditulis dalam SATU pernyataan, jadi tidak ada keadaan
+// "disetujui tetapi hadiahnya hilang" (proses mati di tengah) dan tidak ada
+// hadiah ganda: WHERE status = 'pending' adalah pintunya, hanya pemanggil
+// yang memenangkan transisi itu yang lanjut menerapkan hadiah. Bila barisnya
+// sudah diputus admin lain, kueri mengembalikan nol baris dan pemanggil
+// membacanya sebagai "sudah diputus" (idempoten, bukan hadiah kedua).
+//
+// Hadiah dibaca dari misi, bukan dari badan permintaan, dan penolakan selalu
+// mencatat xp_awarded = 0. XP ditambah di tempat (`xp + hadiah`), bukan
+// ditulis sebagai nilai mutlak hasil baca-di-Go, supaya keputusan yang
+// bersamaan dengan pemberian XP lain tidak saling menimpa.
+//
+// Level dihitung dari XP akhir dengan rumus yang sama seperti levelForXP di
+// handlers/helpers.go: mencapai level L butuh 750*(L-1) + 125*(L-1)*(L-2) XP.
+// Rumusnya terpaksa ditulis juga di sini karena level harus berubah dalam
+// pernyataan yang sama dengan XP-nya; bila rumus di Go berubah, ubah juga di
+// sini (tes integrasi misi spesial memeriksa keduanya sepakat).
 func (q *Queries) PutuskanPengajuan(ctx context.Context, arg PutuskanPengajuanParams) (PutuskanPengajuanRow, error) {
 	row := q.db.QueryRow(ctx, putuskanPengajuan,
+		arg.PengajuanID,
 		arg.Status,
 		arg.Catatan,
-		arg.XpAwarded,
 		arg.ReviewedBy,
-		arg.PengajuanID,
 	)
 	var i PutuskanPengajuanRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
+		&i.Status,
 		&i.XpAwarded,
 		&i.QuestID,
+		&i.XpPengguna,
+		&i.LevelPengguna,
+		&i.JudulMisi,
+		&i.Dimension,
+		&i.RiwayatTercatat,
 	)
 	return i, err
 }
@@ -715,23 +933,60 @@ WITH
     hapus_tarot AS (DELETE FROM arutha_tarot_draw td WHERE td.user_id = $1 RETURNING 1),
     hapus_ganti_nama AS (DELETE FROM arutha_name_change nc WHERE nc.user_id = $1 RETURNING 1),
     hapus_tutorial AS (DELETE FROM arutha_tutorial tu WHERE tu.user_id = $1 RETURNING 1),
-    setel_dimensi AS (UPDATE character_profile cp
-          SET jiwa = 50, raga = 50, harta = 50, ilmu = 50, karma = 50, updated_at = now()
-          WHERE cp.user_id = $1 RETURNING 1)
+    setel_dimensi AS (
+        INSERT INTO character_profile AS cp (user_id, jiwa, raga, harta, ilmu, karma)
+        VALUES ($1,
+                LEAST(50, GREATEST(5, $2::int)),
+                LEAST(50, GREATEST(5, $3::int)),
+                LEAST(50, GREATEST(5, $4::int)),
+                LEAST(50, GREATEST(5, $5::int)),
+                LEAST(50, GREATEST(5, $6::int)))
+        ON CONFLICT (user_id) DO UPDATE
+          SET jiwa = EXCLUDED.jiwa, raga = EXCLUDED.raga, harta = EXCLUDED.harta,
+              ilmu = EXCLUDED.ilmu, karma = EXCLUDED.karma, updated_at = now()
+        RETURNING 1)
 UPDATE arutha_user u
-SET xp = 0, level = 1, streak = 0, updated_at = now()
+SET xp = 0, level = 1, streak = 0, last_active = NULL, tutorial_at = NULL,
+    reroll_bakat = 1, updated_at = now()
 WHERE u.id = $1
 `
 
+type ResetProgresAdminParams struct {
+	PenggunaID pgtype.UUID `json:"pengguna_id"`
+	Jiwa       int32       `json:"jiwa"`
+	Raga       int32       `json:"raga"`
+	Harta      int32       `json:"harta"`
+	Ilmu       int32       `json:"ilmu"`
+	Karma      int32       `json:"karma"`
+}
+
 // Mengembalikan akun ke keadaan "baru mulai" TANPA menghapus akunnya: riwayat
 // misi, laporan, pengajuan, jurnal, obrolan, statistik, refleksi, undian bakat,
-// surat pribadi, tarot, catatan ganti nama, dan penanda tutorial dibuang; lima
-// dimensi kembali ke 50; XP, level, dan rentetan kembali ke nol.
+// surat pribadi, tarot, catatan ganti nama, dan penanda tutorial dibuang; XP,
+// level, dan rentetan kembali ke nol; jatah tukar bakat kembali ke jatah awal
+// (1); penanda aktivitas terakhir dan tutorial dikosongkan.
+//
+// Lima dimensi TIDAK ditulis 50 di sini. 50 adalah batas MAKSIMUM statistik
+// awal (lihat clampDimensiAwal di onboarding.go), jadi menulis 50 untuk
+// semuanya berarti reset justru menghadiahkan statistik awal tertinggi yang
+// mungkin — itulah bug curangnya. Nilai awal yang benar dihitung pemanggil
+// dari jawaban perkenalan + zodiak pengguna (skorOnboarding, dasar 35 per
+// dimensi) lalu dikirim sebagai parameter, dan tetap dibatasi 5–50 di sini
+// sebagai pagar terakhir.
 //
 // Yang TIDAK disentuh: email, kata sandi, nama, tanggal lahir, jawaban
-// perkenalan, arketipe, dan zodiak. Itu identitas akun, bukan kemajuan.
-func (q *Queries) ResetProgresAdmin(ctx context.Context, penggunaID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, resetProgresAdmin, penggunaID)
+// perkenalan, arketipe, zodiak, bio, foto profil, perangkat, sesi — dan
+// username_changed_at: mengosongkannya berarti reset bisa dipakai melewati
+// batas ganti pegangan 7 hari. Itu identitas/keamanan akun, bukan kemajuan.
+func (q *Queries) ResetProgresAdmin(ctx context.Context, arg ResetProgresAdminParams) error {
+	_, err := q.db.Exec(ctx, resetProgresAdmin,
+		arg.PenggunaID,
+		arg.Jiwa,
+		arg.Raga,
+		arg.Harta,
+		arg.Ilmu,
+		arg.Karma,
+	)
 	return err
 }
 
@@ -825,44 +1080,6 @@ func (q *Queries) SetXPAdmin(ctx context.Context, arg SetXPAdminParams) (SetXPAd
 	return i, err
 }
 
-const terapkanHadiahSpesial = `-- name: TerapkanHadiahSpesial :exec
-WITH d AS (
-    UPDATE character_profile cp
-    SET jiwa  = LEAST(100, cp.jiwa  + CASE WHEN $2::text = 'jiwa'  THEN 1 ELSE 0 END),
-        raga  = LEAST(100, cp.raga  + CASE WHEN $2::text = 'raga'  THEN 1 ELSE 0 END),
-        harta = LEAST(100, cp.harta + CASE WHEN $2::text = 'harta' THEN 1 ELSE 0 END),
-        ilmu  = LEAST(100, cp.ilmu  + CASE WHEN $2::text = 'ilmu'  THEN 1 ELSE 0 END),
-        karma = LEAST(100, cp.karma + CASE WHEN $2::text = 'karma' THEN 1 ELSE 0 END),
-        updated_at = now()
-    WHERE cp.user_id = $1
-      AND $2::text <> ''
-    RETURNING cp.jiwa, cp.raga, cp.harta, cp.ilmu, cp.karma
-)
-INSERT INTO stat_history (user_id, dimension, value)
-SELECT $1, $2::text,
-       CASE $2::text
-            WHEN 'jiwa'  THEN d.jiwa
-            WHEN 'raga'  THEN d.raga
-            WHEN 'harta' THEN d.harta
-            WHEN 'ilmu'  THEN d.ilmu
-            WHEN 'karma' THEN d.karma
-       END
-FROM d
-`
-
-type TerapkanHadiahSpesialParams struct {
-	PenggunaID pgtype.UUID `json:"pengguna_id"`
-	Dimension  string      `json:"dimension"`
-}
-
-// Menaikkan satu dimensi sebesar 1 dan mencatat nilainya ke stat_history, sama
-// seperti jalur hadiah misi harian. Bila misinya tidak menunjuk dimensi, tidak
-// ada yang berubah.
-func (q *Queries) TerapkanHadiahSpesial(ctx context.Context, arg TerapkanHadiahSpesialParams) error {
-	_, err := q.db.Exec(ctx, terapkanHadiahSpesial, arg.PenggunaID, arg.Dimension)
-	return err
-}
-
 const ubahMisiSpesial = `-- name: UbahMisiSpesial :one
 UPDATE arutha_global_quests g
 SET title       = $1,
@@ -870,24 +1087,27 @@ SET title       = $1,
     dimension   = $3,
     xp_reward   = $4::int,
     min_level   = $5::int,
-    is_active   = $6::bool
-WHERE g.id = $7
-RETURNING g.id, g.is_active
+    is_active   = $6::bool,
+    kewajiban_foto = $7
+WHERE g.id = $8
+RETURNING g.id, g.is_active, g.kewajiban_foto
 `
 
 type UbahMisiSpesialParams struct {
-	Judul     string      `json:"judul"`
-	Deskripsi pgtype.Text `json:"deskripsi"`
-	Dimension pgtype.Text `json:"dimension"`
-	XpReward  int32       `json:"xp_reward"`
-	MinLevel  int32       `json:"min_level"`
-	Aktif     bool        `json:"aktif"`
-	MisiID    pgtype.UUID `json:"misi_id"`
+	Judul         string      `json:"judul"`
+	Deskripsi     pgtype.Text `json:"deskripsi"`
+	Dimension     pgtype.Text `json:"dimension"`
+	XpReward      int32       `json:"xp_reward"`
+	MinLevel      int32       `json:"min_level"`
+	Aktif         bool        `json:"aktif"`
+	KewajibanFoto string      `json:"kewajiban_foto"`
+	MisiID        pgtype.UUID `json:"misi_id"`
 }
 
 type UbahMisiSpesialRow struct {
-	ID       pgtype.UUID `json:"id"`
-	IsActive bool        `json:"is_active"`
+	ID            pgtype.UUID `json:"id"`
+	IsActive      bool        `json:"is_active"`
+	KewajibanFoto string      `json:"kewajiban_foto"`
 }
 
 // Menyunting misi sekaligus tombol aktif/nonaktif. Misi yang dinonaktifkan
@@ -900,9 +1120,10 @@ func (q *Queries) UbahMisiSpesial(ctx context.Context, arg UbahMisiSpesialParams
 		arg.XpReward,
 		arg.MinLevel,
 		arg.Aktif,
+		arg.KewajibanFoto,
 		arg.MisiID,
 	)
 	var i UbahMisiSpesialRow
-	err := row.Scan(&i.ID, &i.IsActive)
+	err := row.Scan(&i.ID, &i.IsActive, &i.KewajibanFoto)
 	return i, err
 }

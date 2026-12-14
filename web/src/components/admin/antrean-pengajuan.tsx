@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useState } from "react";
+import { useSumberFoto } from "@/hooks/use-foto";
 import { api, ApiError } from "@/lib/api-client";
 import type { AdminPengajuan } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
@@ -99,6 +100,8 @@ export function BarisPengajuan({ p }: { p: AdminPengajuan }) {
         {p.bukti || "—"}
       </p>
 
+      <FotoBuktiPengajuan alamat={p.foto_bukti || p.bukti_foto_url || p.proof_image_url} />
+
       <p className="text-[11px] text-mist">
         Dikirim {tanggalJam(p.dikirim)}
         {p.diputus ? ` · diputus ${tanggalJam(p.diputus)}` : ""}
@@ -126,6 +129,7 @@ export function BarisPengajuan({ p }: { p: AdminPengajuan }) {
               size="sm"
               className="h-11 flex-1 sm:flex-none"
               loading={putus.isPending && putus.variables === "approved"}
+              disabled={putus.isPending}
               onClick={() => putus.mutate("approved")}
             >
               <Check className="h-4 w-4" />
@@ -136,6 +140,7 @@ export function BarisPengajuan({ p }: { p: AdminPengajuan }) {
               variant="danger"
               className="h-11 flex-1 sm:flex-none"
               loading={putus.isPending && putus.variables === "rejected"}
+              disabled={putus.isPending}
               onClick={() => putus.mutate("rejected")}
             >
               <X className="h-4 w-4" />
@@ -145,5 +150,45 @@ export function BarisPengajuan({ p }: { p: AdminPengajuan }) {
         </div>
       ) : null}
     </Baris>
+  );
+}
+
+/**
+ * Foto bukti pengajuan, bila pengguna melampirkannya.
+ *
+ * Admin memutuskan dari bukti ini, jadi fotonya harus terlihat di antrean —
+ * bukan hanya tersimpan di server. Alamat `/uploads/…` diambil lewat
+ * `useSumberFoto` (bertoken di Android); ketuk untuk membuka ukuran penuh.
+ */
+function FotoBuktiPengajuan({ alamat }: { alamat?: string }) {
+  const { sumber, gagal, tandaiGagal } = useSumberFoto(alamat);
+  if (!alamat) return null;
+  if (!sumber || gagal) {
+    return (
+      <p className="text-[11px] text-mist">
+        Pengguna melampirkan foto bukti, tetapi fotonya belum bisa dimuat.
+      </p>
+    );
+  }
+  return (
+    <a
+      href={sumber}
+      target="_blank"
+      rel="noreferrer"
+      className="block w-fit"
+      aria-label="Buka foto bukti ukuran penuh"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={sumber}
+        alt="Foto bukti pengajuan misi spesial"
+        width={320}
+        height={200}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={tandaiGagal}
+        className="max-h-48 w-auto max-w-full rounded-xl border border-line object-cover"
+      />
+    </a>
   );
 }

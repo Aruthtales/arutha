@@ -99,7 +99,11 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 				"bulanan":  content.AwalBulanBerikutnya(time.Now()).Format(time.RFC3339),
 			},
 		},
-		"name_change":       kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
+		"name_change": kuotaGantiNamaDari(row.NameChangeTerpakai, pgtype.Timestamptz{}),
+		// Keadaan batas ganti pegangan (sekali per 7 hari) dikirim bersama
+		// profil supaya antarmuka bisa menonaktifkan tombolnya dan menyebut
+		// kapan boleh ganti lagi tanpa menebak.
+		"username_change":   infoGantiPegangan(row.UsernameChangedAt),
 		"mail_belum_dibaca": row.MailBelumDibaca,
 		"zodiac":            zodiac,
 		"archetype":         arketipe,
@@ -148,10 +152,51 @@ func halamanTutorialDikenal(h string) bool {
 	return false
 }
 
+// jendelaGantiPegangan adalah jarak minimum antarpergantian pegangan akun.
+const jendelaGantiPegangan = 7 * 24 * time.Hour
+
+// infoGantiPegangan menyusun keterangan batas ganti pegangan untuk klien:
+// kapan terakhir diganti, apakah sekarang boleh ganti, dan kapan boleh lagi.
+// Bentuknya sama di GET /me, jawaban berhasil, dan pesan penolakan.
+func infoGantiPegangan(terakhir pgtype.Timestamptz) fiber.Map {
+	hasil := fiber.Map{"boleh_ganti": true}
+	if !terakhir.Valid {
+		// Belum pernah diganti: pergantian pertama selalu boleh.
+		hasil["terakhir_ganti"] = nil
+		hasil["bisa_ganti_lagi_pada"] = nil
+		return hasil
+	}
+	bolehLagi := terakhir.Time.Add(jendelaGantiPegangan)
+	hasil["terakhir_ganti"] = terakhir.Time.UTC().Format(time.RFC3339)
+	hasil["bisa_ganti_lagi_pada"] = bolehLagi.UTC().Format(time.RFC3339)
+	hasil["boleh_ganti"] = !time.Now().Before(bolehLagi)
+	return hasil
+}
+
+var namaBulanIndonesia = []string{
+	"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+	"Agustus", "September", "Oktober", "November", "Desember",
+}
+
+// tanggalIndonesia menulis waktu dalam Bahasa Indonesia zona WIB, untuk
+// pesan galat yang dibaca pengguna (bukan format mesin).
+func tanggalIndonesia(t time.Time) string {
+	wib := t.In(time.FixedZone("WIB", 7*60*60))
+	return fmt.Sprintf("%d %s %d pukul %02d.%02d WIB",
+		wib.Day(), namaBulanIndonesia[int(wib.Month())], wib.Year(),
+		wib.Hour(), wib.Minute())
+}
+
 // UpdateMe — ubah pegangan (username) akun.
 //
 // Hanya username yang bisa diubah di sini. Nama panggilan punya jalur sendiri
 // (GantiNama) karena jumlah pergantiannya dibatasi 3 kali per 7 hari.
+//
+// Pegangan hanya boleh diganti SEKALI per 7 hari, ditegakkan server di WHERE
+// UpdateProfile (bukan sekadar tombol nonaktif di antarmuka): pergantian
+// pertama selalu boleh, sesudah itu permintaan berikutnya sebelum 7 hari
+// ditolak 429 dengan keterangan kapan boleh ganti lagi. Mengirim pegangan
+// yang sama bukan pergantian dan tidak menghabiskan jatah.
 func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 	id, err := currentUserID(c)
 	if err != nil {
@@ -169,6 +214,26 @@ func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 		ID:       id,
 		Username: req.Username,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Syarat 7 hari di WHERE tidak terpenuhi. Baca penanda terakhirnya
+		// supaya pesannya menyebut tanggal yang pasti, bukan sekadar
+		// "coba lagi nanti".
+		sekarang, e := h.Q.GetUserByID(c.Context(), id)
+		if e != nil {
+			return fiber.NewError(fiber.StatusNotFound, "pengguna tidak ditemukan")
+		}
+		info := infoGantiPegangan(sekarang.UsernameChangedAt)
+		pesan := "pegangan akun hanya bisa diganti sekali per 7 hari"
+		if sekarang.UsernameChangedAt.Valid {
+			pesan += " — kamu bisa menggantinya lagi pada " +
+				tanggalIndonesia(sekarang.UsernameChangedAt.Time.Add(jendelaGantiPegangan))
+		}
+		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+			"error":           pesan,
+			"username":        sekarang.Username,
+			"username_change": info,
+		})
+	}
 	if err != nil {
 		if isUniqueViolation(err) {
 			return fiber.NewError(fiber.StatusConflict, "username sudah dipakai")
@@ -176,9 +241,10 @@ func (h *Handler) UpdateMe(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "gagal memperbarui profil")
 	}
 	return c.JSON(fiber.Map{
-		"id":       uuidString(user.ID),
-		"name":     user.Name.String,
-		"username": user.Username,
+		"id":              uuidString(user.ID),
+		"name":            user.Name.String,
+		"username":        user.Username,
+		"username_change": infoGantiPegangan(user.UsernameChangedAt),
 	})
 }
 

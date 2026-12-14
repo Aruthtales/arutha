@@ -9,6 +9,8 @@ export interface ToastItem {
   kind: ToastKind;
   title: string;
   desc?: string;
+  /** Lama tampil (ms). Kosong = bawaan menurut jenisnya. */
+  durasiMs?: number;
 }
 
 interface ToastStore {
@@ -31,8 +33,16 @@ export const useToast = create<ToastStore>((set) => ({
   items: [],
   push: (toast) => {
     const id = ++seq;
-    set((state) => ({ items: [...state.items, { ...toast, id }] }));
-    setTimeout(() => set((state) => ({ items: state.items.filter((t) => t.id !== id) })), 4000);
+    // Paling banyak tiga sekaligus: di ponsel toast kini menempel di atas,
+    // jadi tumpukan panjang akan menutupi isi halaman terlalu lama. Yang
+    // tertua dilepas lebih dulu; galat diberi waktu baca lebih panjang
+    // daripada kabar baik, tetapi tetap tidak menggantung di layar.
+    set((state) => ({ items: [...state.items, { ...toast, id }].slice(-3) }));
+    const durasi = toast.durasiMs ?? (toast.kind === "error" ? 4500 : 3000);
+    setTimeout(
+      () => set((state) => ({ items: state.items.filter((t) => t.id !== id) })),
+      durasi,
+    );
   },
   dismiss: (id) => set((state) => ({ items: state.items.filter((t) => t.id !== id) })),
 }));

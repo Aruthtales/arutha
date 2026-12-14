@@ -40,17 +40,17 @@ function Avatar({ entry }: { entry: LeaderboardEntry }) {
       <img
         src={sumber}
         alt=""
-        width={40}
-        height={40}
+        width={44}
+        height={44}
         loading="lazy"
-        className="h-10 w-10 shrink-0 rounded-full object-cover"
+        className="h-11 w-11 shrink-0 rounded-full object-cover"
         referrerPolicy="no-referrer"
         onError={tandaiGagal}
       />
     );
   }
   return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/5 text-xs font-bold text-mist">
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/5 text-[13px] font-bold text-mist">
       {initials(entry.nama || entry.username)}
     </span>
   );
@@ -77,13 +77,17 @@ function Baris({
       // sendiri, sehingga sepuluh baris berarti sepuluh kotak yang bersaing
       // dengan isinya. Barismu sendiri tetap ditandai warna, bukan garis.
       className={cn(
-        "flex items-center gap-3 px-3 py-2.5",
-        entry.saya ? "bg-aurum-lembut/10" : juara ? "bg-aurum-lembut/[.06]" : "",
+        "flex items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-4",
+        entry.saya
+          ? "bg-aurum-lembut/10 shadow-[inset_3px_0_0_var(--color-aurum)]"
+          : juara
+            ? "bg-aurum-lembut/[.06]"
+            : "",
       )}
     >
       <span
         className={cn(
-          "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-black",
+          "grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-sm font-black tabular-nums",
           MEDAL[entry.peringkat] ?? "bg-white/5 text-mist",
         )}
         role="img"
@@ -97,7 +101,7 @@ function Baris({
       <div className="min-w-0 flex-1">
         {/* `truncate` hanya dipasang pada namanya, bukan pada barisnya —
             kalau barisnya yang dipotong, penanda "KAMU" ikut hilang. */}
-        <p className="flex items-center gap-2 text-sm font-semibold text-white">
+        <p className="flex items-center gap-2 text-[15px] leading-tight font-semibold text-white">
           <span className="truncate">{entry.nama || entry.username}</span>
           {entry.saya ? (
             <span className="shrink-0 rounded-md bg-aurum-lembut/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-aurum-lembut">
@@ -106,7 +110,7 @@ function Baris({
           ) : null}
         </p>
         {/* Nama pengguna boleh dipotong, tetapi levelnya selalu terlihat. */}
-        <p className="flex items-center gap-1 text-[11px] text-mist">
+        <p className="mt-0.5 flex items-center gap-1 text-xs leading-tight text-mist">
           <span className="truncate">@{entry.username}</span>
           <span className="shrink-0">
             · <Term name="level" /> {entry.level}
@@ -114,18 +118,18 @@ function Baris({
         </p>
       </div>
 
-      <span className="hidden items-center gap-1 text-xs font-medium text-streak sm:inline-flex">
+      <span className="hidden w-14 shrink-0 items-center justify-end gap-1 text-[13px] font-medium text-streak tabular-nums sm:inline-flex">
         <Flame className="h-3.5 w-3.5" />
         {entry.streak}
       </span>
 
       {/* Angka nilainya memakai warna kategorinya sendiri, jadi dari warnanya
           saja sudah kelihatan halaman ini sedang mengurutkan ukuran apa. */}
-      <span className="w-16 shrink-0 text-right leading-tight">
-        <span className={cn("block text-sm font-bold", warna.teks)}>
+      <span className="w-[4.5rem] shrink-0 text-right leading-tight sm:w-20">
+        <span className={cn("block text-[15px] font-bold tabular-nums", warna.teks)}>
           {formatNumber(entry.nilai)}
         </span>
-        <span className="block text-[10px] font-medium text-mist">
+        <span className="mt-0.5 block text-[11px] font-medium text-mist">
           {LEADERBOARD_VALUE_LABEL[kategori]}
         </span>
       </span>
@@ -174,15 +178,15 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
   const selisih = diAtas && saya ? diAtas.nilai - saya.nilai : 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       {/* Kategori di kiri, pilihan jumlah baris di kanan. Di layar sempit
           keduanya turun ke baris masing-masing supaya tidak ada yang terpotong. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         {/* Enam kategori duduk di dalam SATU kontrol bersegmen, bukan enam
             kotak berbingkai sendiri-sendiri. Warna tiap kategori tetap terbaca
             dari titiknya, jadi tidak ada pilihan yang tampak kembar. */}
         <div
-          className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-surface2/50 p-1"
+          className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-line bg-surface2/50 p-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:rounded-xl"
           role="tablist"
           aria-label="Pilih kategori papan peringkat"
           data-tour="peringkat-kategori"
@@ -199,7 +203,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
                 onClick={() => setKategori(item.value)}
                 title={item.hint}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold whitespace-nowrap transition sm:justify-start sm:gap-2 sm:px-3 sm:text-xs",
                   active ? "bg-arcana/25 text-white" : "text-mist hover:text-white",
                 )}
               >
@@ -214,7 +218,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
         </div>
 
         <div
-          className="inline-flex shrink-0 rounded-xl border border-line bg-surface2/50 p-1"
+          className="grid w-full shrink-0 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface2/50 p-1 sm:inline-flex sm:w-auto sm:rounded-xl"
           role="radiogroup"
           data-tour="peringkat-mode"
           aria-label="Berapa baris yang ditampilkan"
@@ -230,7 +234,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
                 onClick={() => setMode(m.value)}
                 title={m.hint}
                 className={cn(
-                  "min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  "min-h-11 rounded-lg px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition sm:text-xs",
                   active ? "bg-arcana/25 text-white" : "text-mist hover:text-white",
                 )}
               >
@@ -252,18 +256,18 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
         aria-label="Posisimu di papan peringkat"
         data-tour="peringkat-saya"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 text-aurum-lembut">
+        <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-aurum-lembut">
               <Trophy className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-sm font-semibold text-white">
+              <p className="text-[15px] leading-snug font-semibold text-white sm:text-base">
                 {data.peringkat_saya > 0
                   ? `Kamu peringkat ${data.peringkat_saya} dari ${data.total_peserta} peserta`
                   : `Kamu belum masuk ${batas} besar dari ${data.total_peserta} peserta`}
               </p>
-              <p className="text-xs text-mist">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-mist">
                 {aktif?.hint ?? "Papan peringkat"} ·{" "}
                 <span className={warna.teks}>
                   {saya
@@ -273,9 +277,6 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1.5 text-xs font-medium text-mist">
-            {data.total_peserta} peserta
-          </span>
         </div>
 
         {/* Satu baris yang menjawab "berapa lagi?" — jarak ke orang tepat di
@@ -283,7 +284,7 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
             muncul kalau kamu memang ada di daftar yang sedang tampil dan bukan
             yang teratas. */}
         {diAtas && selisih > 0 ? (
-          <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-mist">
+          <p className="mt-3.5 border-t border-line pt-3 text-[13px] leading-relaxed text-mist">
             <span className="font-medium text-white">
               {formatNumber(selisih)} {LEADERBOARD_VALUE_LABEL[kategori]}
             </span>{" "}
@@ -299,13 +300,15 @@ export function LeaderboardView({ initial }: { initial?: Leaderboard | null }) {
         </section>
       ) : (
         <div className={cn("panel overflow-hidden", isPlaceholderData && "opacity-45")}>
-          <div className="flex items-center justify-between border-b border-line px-3 py-2.5 text-[11px] font-semibold tracking-wide text-mist uppercase">
+          <div className="flex items-center justify-between border-b border-line px-3 py-2.5 text-[11px] font-semibold tracking-[.08em] text-mist uppercase sm:px-4">
             <span>Peserta</span>
-            <span className="flex items-center gap-3">
-              <span className="hidden sm:inline">
+            <span className="flex items-center gap-2.5 sm:gap-3">
+              <span className="hidden w-14 text-right sm:inline">
                 <Term name="streak" />
               </span>
-              <span>{LEADERBOARD_VALUE_LABEL[kategori]}</span>
+              <span className="w-[4.5rem] text-right sm:w-20">
+                {LEADERBOARD_VALUE_LABEL[kategori]}
+              </span>
             </span>
           </div>
 

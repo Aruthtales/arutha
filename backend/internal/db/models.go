@@ -32,29 +32,31 @@ type AruthaDeviceToken struct {
 }
 
 type AruthaGlobalQuest struct {
-	ID          pgtype.UUID        `json:"id"`
-	Title       string             `json:"title"`
-	Description pgtype.Text        `json:"description"`
-	Type        string             `json:"type"`
-	XpReward    int32              `json:"xp_reward"`
-	IsActive    bool               `json:"is_active"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	Dimension   pgtype.Text        `json:"dimension"`
-	MinLevel    int32              `json:"min_level"`
-	CreatedBy   pgtype.UUID        `json:"created_by"`
+	ID            pgtype.UUID        `json:"id"`
+	Title         string             `json:"title"`
+	Description   pgtype.Text        `json:"description"`
+	Type          string             `json:"type"`
+	XpReward      int32              `json:"xp_reward"`
+	IsActive      bool               `json:"is_active"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	Dimension     pgtype.Text        `json:"dimension"`
+	MinLevel      int32              `json:"min_level"`
+	CreatedBy     pgtype.UUID        `json:"created_by"`
+	KewajibanFoto string             `json:"kewajiban_foto"`
 }
 
 type AruthaGlobalQuestSubmission struct {
-	ID         pgtype.UUID        `json:"id"`
-	QuestID    pgtype.UUID        `json:"quest_id"`
-	UserID     pgtype.UUID        `json:"user_id"`
-	Proof      pgtype.Text        `json:"proof"`
-	Status     string             `json:"status"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	ReviewedAt pgtype.Timestamptz `json:"reviewed_at"`
-	ReviewedBy pgtype.UUID        `json:"reviewed_by"`
-	AdminNote  pgtype.Text        `json:"admin_note"`
-	XpAwarded  int32              `json:"xp_awarded"`
+	ID            pgtype.UUID        `json:"id"`
+	QuestID       pgtype.UUID        `json:"quest_id"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	Proof         pgtype.Text        `json:"proof"`
+	Status        string             `json:"status"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	ReviewedAt    pgtype.Timestamptz `json:"reviewed_at"`
+	ReviewedBy    pgtype.UUID        `json:"reviewed_by"`
+	AdminNote     pgtype.Text        `json:"admin_note"`
+	XpAwarded     int32              `json:"xp_awarded"`
+	ProofImageUrl pgtype.Text        `json:"proof_image_url"`
 }
 
 type AruthaMail struct {
@@ -148,25 +150,26 @@ type AruthaTutorial struct {
 }
 
 type AruthaUser struct {
-	ID           pgtype.UUID        `json:"id"`
-	Username     string             `json:"username"`
-	Email        string             `json:"email"`
-	PasswordHash pgtype.Text        `json:"password_hash"`
-	Role         string             `json:"role"`
-	Level        int32              `json:"level"`
-	Xp           int32              `json:"xp"`
-	Streak       int32              `json:"streak"`
-	LastActive   pgtype.Date        `json:"last_active"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-	Name         pgtype.Text        `json:"name"`
-	BirthDate    pgtype.Date        `json:"birth_date"`
-	GoogleID     pgtype.Text        `json:"google_id"`
-	AvatarUrl    pgtype.Text        `json:"avatar_url"`
-	OnboardedAt  pgtype.Timestamptz `json:"onboarded_at"`
-	TutorialAt   pgtype.Timestamptz `json:"tutorial_at"`
-	Bio          pgtype.Text        `json:"bio"`
-	RerollBakat  int32              `json:"reroll_bakat"`
+	ID                pgtype.UUID        `json:"id"`
+	Username          string             `json:"username"`
+	Email             string             `json:"email"`
+	PasswordHash      pgtype.Text        `json:"password_hash"`
+	Role              string             `json:"role"`
+	Level             int32              `json:"level"`
+	Xp                int32              `json:"xp"`
+	Streak            int32              `json:"streak"`
+	LastActive        pgtype.Date        `json:"last_active"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Name              pgtype.Text        `json:"name"`
+	BirthDate         pgtype.Date        `json:"birth_date"`
+	GoogleID          pgtype.Text        `json:"google_id"`
+	AvatarUrl         pgtype.Text        `json:"avatar_url"`
+	OnboardedAt       pgtype.Timestamptz `json:"onboarded_at"`
+	TutorialAt        pgtype.Timestamptz `json:"tutorial_at"`
+	Bio               pgtype.Text        `json:"bio"`
+	RerollBakat       int32              `json:"reroll_bakat"`
+	UsernameChangedAt pgtype.Timestamptz `json:"username_changed_at"`
 }
 
 type CharacterProfile struct {
