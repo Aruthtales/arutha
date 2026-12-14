@@ -82,6 +82,40 @@ func TestPoolSelaluMemberiJawaban(t *testing.T) {
 	}
 }
 
+// flakyProvider gagal pada panggilan pertama lalu berhasil, meniru penyedia
+// yang menolak seketika (429/503 sesaat) lalu pulih.
+type flakyProvider struct {
+	calls atomic.Int64
+}
+
+func (f *flakyProvider) Name() string    { return "flaky" }
+func (f *flakyProvider) Available() bool { return true }
+func (f *flakyProvider) Generate(_ context.Context, _ Request) (Response, error) {
+	if f.calls.Add(1) == 1 {
+		return Response{}, errors.New("status 503 sesaat")
+	}
+	return Response{Text: "pulih", Provider: "flaky", Model: "uji"}, nil
+}
+
+func TestPoolMengulangSekaliSaatGagalCepat(t *testing.T) {
+	flaky := &flakyProvider{}
+	p := newTestPool(t, 1, flaky)
+
+	resp, err := p.Generate(context.Background(), Request{
+		Messages: []Message{{Role: RoleUser, Content: "hai"}},
+		Fallback: "jawaban cadangan",
+	})
+	if err != nil {
+		t.Fatalf("tidak mengharapkan galat: %v", err)
+	}
+	if resp.Text != "pulih" || resp.Fallback {
+		t.Fatalf("ingin jawaban asli sesudah pengulangan, dapat %q fallback=%v", resp.Text, resp.Fallback)
+	}
+	if got := flaky.calls.Load(); got != 2 {
+		t.Fatalf("penyedia harus dipanggil dua kali, ternyata %d kali", got)
+	}
+}
+
 func TestPoolTanpaPenyediaTetapMenjawab(t *testing.T) {
 	p := NewPool(nil, NewCache(time.Minute, nil), 2, time.Second, 2*time.Second, nil)
 	resp, err := p.Generate(context.Background(), Request{Messages: []Message{{Role: RoleUser, Content: "hai"}}})

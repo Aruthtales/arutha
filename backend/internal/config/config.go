@@ -128,7 +128,11 @@ func Load() Config {
 			RaceTimeout:      getdur("AI_RACE_TIMEOUT", 25*time.Second),
 			TotalTimeout:     getdur("AI_TOTAL_TIMEOUT", 35*time.Second),
 			CacheTTL:         getdur("AI_CACHE_TTL", 24*time.Hour),
-			RaceWidth:        2,
+			// Tiga penyedia (Gemini, OpenRouter, Grok) ditembak serentak:
+			// bila dua teratas menggantung sampai batas balapan, penyedia
+			// ketiga yang sehat tidak lagi kebagian sisa waktu yang sempit
+			// di tahap berurutan lalu ikut gagal karena kehabisan waktu.
+			RaceWidth: 3,
 		},
 	}
 }

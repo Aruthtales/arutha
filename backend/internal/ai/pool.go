@@ -136,38 +136,69 @@ func (p *Pool) Generate(ctx context.Context, req Request) (Response, error) {
 		}
 	}
 
-	order := p.rotatedOrder()
-	group := p.raceGroup(order)
+	// Dua putaran: putaran kedua hanya berjalan bila putaran pertama gagal
+	// dengan cepat (penyedia menolak seketika, misalnya 429/503 sesaat) dan
+	// masih ada sisa waktu yang layak. Kegagalan secepat itu sering pulih
+	// dalam hitungan detik; mengulang sekali jauh lebih baik daripada
+	// langsung menyerah ke jawaban cadangan. Bila putaran pertama sudah
+	// memakan waktu lama (penyedia menggantung), tidak diulang supaya
+	// pengguna tidak menunggu lebih lama lagi.
+	mulai := time.Now()
+	for putaran := 0; putaran < 2; putaran++ {
+		if putaran > 0 {
+			if time.Since(mulai) > 15*time.Second {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				return p.fallback(req), nil
+			case <-time.After(1500 * time.Millisecond):
+			}
+			p.log.Warn("seluruh penyedia AI gagal cepat, mencoba sekali lagi")
+		}
 
-	// Tahap 1 — balapan penyedia teratas; yang tercepat menang.
-	if len(group) > 0 {
-		raceCtx, cancel := context.WithTimeout(ctx, p.timeout)
-		resp, ok := p.race(raceCtx, req, group)
-		cancel()
-		if ok {
-			p.save(ctx, req, resp)
-			return resp, nil
+		order := p.rotatedOrder()
+		group := p.raceGroup(order)
+
+		// Tahap 1 — balapan penyedia teratas; yang tercepat menang.
+		if len(group) > 0 {
+			raceCtx, cancel := context.WithTimeout(ctx, p.timeout)
+			resp, ok := p.race(raceCtx, req, group)
+			cancel()
+			if ok {
+				p.save(ctx, req, resp)
+				return resp, nil
+			}
+		}
+
+		// Tahap 2 — sisanya dicoba berurutan.
+		for _, idx := range p.restOrder(order, group) {
+			if ctx.Err() != nil {
+				break
+			}
+			resp, err := p.providers[idx].Generate(ctx, req)
+			if err == nil && resp.Text != "" {
+				p.breakers[idx].ok()
+				p.save(ctx, req, resp)
+				return resp, nil
+			}
+			p.breakers[idx].fail()
+			if err != nil {
+				p.log.Warn("penyedia AI gagal", "penyedia", p.providers[idx].Name(), "galat", err)
+			}
 		}
 	}
 
-	// Tahap 2 — sisanya dicoba berurutan.
-	for _, idx := range p.restOrder(order, group) {
-		if ctx.Err() != nil {
-			break
-		}
-		resp, err := p.providers[idx].Generate(ctx, req)
-		if err == nil && resp.Text != "" {
-			p.breakers[idx].ok()
-			p.save(ctx, req, resp)
-			return resp, nil
-		}
-		p.breakers[idx].fail()
-		if err != nil {
-			p.log.Warn("penyedia AI gagal", "penyedia", p.providers[idx].Name(), "galat", err)
-		}
+	// Tahap 3 — jawaban bawaan supaya aplikasi tetap berjalan. Dicatat
+	// sebagai satu baris ringkas supaya kejadian seperti ini bisa ditelusuri
+	// di log Railway tanpa menebak: penyedia apa saja yang terpasang dan
+	// berapa lama permintaan berjalan sebelum menyerah.
+	nama := make([]string, 0, len(p.providers))
+	for _, prov := range p.providers {
+		nama = append(nama, prov.Name())
 	}
-
-	// Tahap 3 — jawaban bawaan supaya aplikasi tetap berjalan.
+	p.log.Error("seluruh penyedia AI gagal, memakai jawaban cadangan",
+		"penyedia", nama, "lama", time.Since(mulai).Round(time.Millisecond).String())
 	return p.fallback(req), nil
 }
 
