@@ -124,6 +124,53 @@
     border: 1px solid color-mix(in oklab, var(--color-line) 42%, transparent);
     border-radius: var(--radius-xl2);
   }
+
+  /* ── Halaman auth (masuk, daftar, lupa/atur ulang kata sandi) ──
+     Bahasa visual yang sama dengan landing: indigo gelap tenang, kaca
+     matte tanpa glow, judul serif gading, isi Plus Jakarta Sans, aksen
+     violet redup dan emas redup. Nilainya meniru variabel `.arutha-landing`
+     di landing.css supaya kedua permukaan terasa satu keluarga. */
+  .font-cormorant {
+    font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  }
+  .font-jakarta {
+    font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+  .latar-auth {
+    background:
+      radial-gradient(1000px 560px at 85% -10%, rgba(106, 91, 181, 0.22), transparent 62%),
+      radial-gradient(820px 520px at 2% 18%, rgba(198, 164, 99, 0.09), transparent 60%),
+      radial-gradient(900px 640px at 108% 55%, rgba(80, 66, 150, 0.16), transparent 64%),
+      radial-gradient(1100px 760px at 50% 118%, rgba(60, 58, 120, 0.18), transparent 66%),
+      linear-gradient(180deg, #12142b, #0b0d1c 40%, #090b17);
+  }
+  /* Kartu formulir kaca: gradasi putih sangat tipis di atas indigo, garis
+     rambut, bayangan lembut — sama seperti `.glass` di landing. Tanpa
+     backdrop-filter: latar di belakangnya sudah gelap dan halus, jadi
+     pengaburan tidak menambah apa-apa selain lapisan kompositor. */
+  .kaca-auth {
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.075),
+      rgba(255, 255, 255, 0.045) 55%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  /* Langit bintang auth digambar sekali ke kanvas; geraknya hanya geseran
+     transform pelan oleh compositor, bukan repaint. */
+  .bintang-auth {
+    animation: arutha-bintang-geser 36s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+}
+
+@keyframes arutha-bintang-geser {
+  from { transform: translate3d(-10px, -6px, 0); }
+  to { transform: translate3d(10px, 8px, 0); }
 }
 
 /* ── Animasi ───────────────────────────────────────────────── */
@@ -146,7 +193,7 @@
 .anim-sheet { animation: arutha-sheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-fade, .anim-sheet { animation: none !important; }
+  .anim-rise, .anim-fade, .anim-sheet, .bintang-auth { animation: none !important; }
   /* Bilah dimensi dan bilah kemajuan level juga tidak perlu beranimasi. */
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

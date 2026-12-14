@@ -1,0 +1,299 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, type ReactNode } from "react";
+import { LogoArutha } from "./logo-arutha";
+
+/**
+ * Kerangka halaman auth (masuk, daftar, lupa & atur ulang kata sandi).
+ *
+ * Tujuannya satu: halaman auth terasa sekeluarga dengan landing — indigo
+ * gelap tenang, bintang halus, kaca matte, judul serif gading — bukan
+ * halaman terpisah bergaya lama. Di desktop ada panel merek di samping
+ * formulir; di HP panel itu menyusut jadi baris merek ringkas di atas
+ * supaya formulir langsung terlihat tanpa scroll panjang.
+ *
+ * Langit bintangnya versi ringan dari latar landing: digambar SEKALI ke
+ * kanvas 2D (nebula, garis rasi, awan bintang emas/violet/gading), lalu
+ * hanya digeser pelan dengan animasi transform CSS. Tidak ada loop
+ * requestAnimationFrame, tidak ada Three.js. Animasi berhenti saat tab
+ * tersembunyi dan mati sama sekali pada prefers-reduced-motion; konten
+ * formulir tidak pernah menunggu animasi apa pun.
+ */
+
+/** Lima dimensi dengan warna pastel landing (lihat landing.css). */
+const DIMENSI = [
+  { label: "JIWA", warna: "#a99bc9" },
+  { label: "RAGA", warna: "#8fb3a2" },
+  { label: "HARTA", warna: "#c6a463" },
+  { label: "ILMU", warna: "#8aa3bf" },
+  { label: "KARMA", warna: "#c09a8a" },
+] as const;
+
+/** Acak berbenih: susunan bintang sama di tiap kunjungan, tidak melompat. */
+function acakBerbenih(benih: number) {
+  let s = benih >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function LangitBintang() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d") ?? null;
+    if (!canvas || !ctx) return;
+
+    const PAD = 48;
+    const gambar = () => {
+      const lebar = window.innerWidth;
+      const tinggi = window.innerHeight;
+      /* DPR dibatasi 1,25 seperti landing: dekorasi lembut tidak butuh
+         ketajaman retina penuh. */
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      canvas.width = Math.round((lebar + PAD * 2) * dpr);
+      canvas.height = Math.round((tinggi + PAD * 2) * dpr);
+      const g = ctx;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, lebar + PAD * 2, tinggi + PAD * 2);
+      g.translate(PAD, PAD);
+      const acak = acakBerbenih(20261214);
+
+      const nebula: [string, number, number, number][] = [
+        ["106,91,181", 0.16, 0.16, 0.18],
+        ["198,164,99", 0.1, 0.86, 0.3],
+        ["74,63,138", 0.14, 0.78, 0.82],
+        ["141,127,196", 0.11, 0.1, 0.9],
+      ];
+      for (const [rgb, alfa, fx, fy] of nebula) {
+        const r = Math.max(lebar, tinggi) * 0.55;
+        const grad = g.createRadialGradient(lebar * fx, tinggi * fy, 0, lebar * fx, tinggi * fy, r);
+        grad.addColorStop(0, `rgba(${rgb},${alfa})`);
+        grad.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grad;
+        g.fillRect(-PAD, -PAD, lebar + PAD * 2, tinggi + PAD * 2);
+      }
+
+      const titik = Array.from({ length: 40 }, () => ({ x: acak() * lebar, y: acak() * tinggi }));
+      g.strokeStyle = "rgba(169,155,201,.13)";
+      g.lineWidth = 1;
+      g.beginPath();
+      titik.forEach((a, i) => {
+        let best: { x: number; y: number } | null = null;
+        let bd = Infinity;
+        titik.forEach((b, j) => {
+          if (i === j) return;
+          const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+          if (d < bd) {
+            bd = d;
+            best = b;
+          }
+        });
+        if (best && bd < (lebar * 0.19) ** 2) {
+          const b = best as { x: number; y: number };
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+        }
+      });
+      g.stroke();
+
+      const skala = Math.min(1, (lebar * tinggi) / (1440 * 900));
+      const awan: [number, string, number, number][] = [
+        [360, "198,164,99", 1.5, 0.6],
+        [260, "141,127,196", 1.9, 0.38],
+        [190, "232,226,210", 1.1, 0.55],
+      ];
+      for (const [jumlah, rgb, rMaks, alfaMaks] of awan) {
+        const n = Math.round(jumlah * Math.max(0.35, skala));
+        for (let i = 0; i < n; i++) {
+          const x = acak() * lebar;
+          const y = acak() * tinggi;
+          const r = 0.4 + acak() * rMaks;
+          const alfa = alfaMaks * (0.35 + acak() * 0.65);
+          g.beginPath();
+          g.arc(x, y, r, 0, Math.PI * 2);
+          g.fillStyle = `rgba(${rgb},${alfa.toFixed(3)})`;
+          g.fill();
+          if (acak() < 0.06) {
+            g.beginPath();
+            g.arc(x, y, r * 3.2, 0, Math.PI * 2);
+            g.fillStyle = `rgba(${rgb},${(alfa * 0.16).toFixed(3)})`;
+            g.fill();
+          }
+        }
+      }
+    };
+
+    gambar();
+
+    let timerResize = 0;
+    const onResize = () => {
+      window.clearTimeout(timerResize);
+      timerResize = window.setTimeout(gambar, 160);
+    };
+    /* Geseran bintang berhenti saat tab tersembunyi. */
+    const onVisibilitas = () => {
+      canvas.style.animationPlayState = document.hidden ? "paused" : "";
+    };
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibilitas);
+    return () => {
+      window.clearTimeout(timerResize);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibilitas);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="bintang-auth pointer-events-none fixed -top-12 -left-12 z-0 h-[calc(100%+96px)] w-[calc(100%+96px)]"
+    />
+  );
+}
+
+/** Kartu tarot motif CSS kecil untuk panel merek desktop — dekorasi saja. */
+function TarotKecil() {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative hidden h-[168px] w-[98px] shrink-0 -rotate-[5deg] rounded-[10px] border border-[rgba(198,164,99,.55)] shadow-[0_14px_30px_rgba(0,0,0,.45)] xl:block"
+      style={{
+        background:
+          "radial-gradient(125% 72% at 50% 0%, rgba(169,155,201,.2), transparent 62%), linear-gradient(168deg,#1c1f3c,#12142b 58%,#0e1024)",
+      }}
+    >
+      <div className="absolute inset-[7px] flex flex-col items-center rounded-[6px] border border-[rgba(198,164,99,.34)] px-1.5 py-2 text-center">
+        <span className="font-cormorant text-[13px] leading-none font-semibold tracking-[.18em] text-[#c6a463]">
+          XVII
+        </span>
+        <span className="my-1.5 h-px w-[26px] bg-[linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent)]" />
+        <svg
+          viewBox="0 0 64 64"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="my-auto h-11 w-11 text-[#cfc4e4]"
+          aria-hidden="true"
+        >
+          <path d="M32 8l5.6 15.4L54 25l-13 9.6 4.6 15.9L32 40.6 18.4 50.5 23 34.6 10 25l16.4-1.6z" />
+          <circle cx="32" cy="32" r="3" />
+        </svg>
+        <span className="my-1.5 h-px w-[26px] bg-[linear-gradient(90deg,transparent,rgba(198,164,99,.7),transparent)]" />
+        <span className="font-cormorant text-[10.5px] leading-tight font-semibold tracking-[.09em] text-[#e6e0cf] uppercase">
+          The Star
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function AuthShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="latar-auth font-jakarta relative min-h-dvh overflow-x-clip text-[#ede9de] [color-scheme:dark]">
+      <LangitBintang />
+      {/* Bulan redup, sama seperti landing. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-20 right-[5.5%] z-0 hidden h-[76px] w-[76px] rounded-full opacity-55 sm:block"
+        style={{
+          background:
+            "radial-gradient(circle at 36% 34%,#f4ecd8,#d9cba6 58%,#b7a67e)",
+          boxShadow: "0 0 60px 18px rgba(230,214,170,.14), inset -14px -8px 24px rgba(90,76,44,.35)",
+        }}
+      />
+      {/* Grain halus, sama seperti landing. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[1] opacity-[.04]"
+        style={{
+          backgroundImage:
+            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E\")",
+        }}
+      />
+
+      <main className="relative z-10 grid min-h-dvh place-items-center px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:py-12">
+        <div className="w-full min-w-0 max-w-[420px] lg:grid lg:max-w-[940px] lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-14">
+          {/* Baris merek ringkas — hanya HP/tablet, supaya formulir langsung
+              terlihat tanpa panel besar di atasnya. */}
+          <div className="mb-4 flex items-center gap-2.5 lg:hidden">
+            <LogoArutha className="h-10" prioritas />
+            <span className="min-w-0">
+              <span className="block text-[17px] leading-tight font-extrabold tracking-[.02em] text-[#ede9de]">
+                ARUTHA
+              </span>
+              <span className="block text-[10px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
+                RPG Pengembangan Diri
+              </span>
+            </span>
+          </div>
+
+          {/* Panel merek desktop: sambutan serif, lima dimensi pastel, dan
+              satu kartu tarot motif. Tenang, tidak bersaing dengan formulir. */}
+          <section aria-label="Tentang Arutha" className="hidden min-w-0 lg:block">
+            <div className="flex items-center gap-3">
+              <LogoArutha className="h-12" prioritas />
+              <span>
+                <span className="block text-[19px] leading-tight font-extrabold tracking-[.02em]">
+                  ARUTHA
+                </span>
+                <span className="block text-[10.5px] font-semibold tracking-[.14em] text-[#7e8099] uppercase">
+                  RPG Pengembangan Diri
+                </span>
+              </span>
+            </div>
+
+            <div className="mt-10 flex items-start gap-8">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-[.22em] text-[#c6a463] uppercase">
+                  Lima dimensi, satu perjalanan
+                </p>
+                <p className="font-cormorant mt-3 text-[44px] leading-[1.08] font-semibold text-[#ede9de]">
+                  Hidupmu, naik level di lima dimensi sekaligus.
+                </p>
+                <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-[#a9abc0]">
+                  Misi harian kecil, XP yang adil, dan pendamping yang mengenal
+                  ritmemu. Masuk untuk melanjutkan, atau buat karakter barumu.
+                </p>
+                <ul className="mt-6 flex flex-wrap gap-2" aria-label="Lima dimensi Arutha">
+                  {DIMENSI.map((d) => (
+                    <li
+                      key={d.label}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.045] px-3 py-1.5 text-[11px] font-bold tracking-[.14em] text-[#ede9de]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: d.warna }}
+                      />
+                      {d.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <TarotKecil />
+            </div>
+          </section>
+
+          <div className="min-w-0">
+            {children}
+            <p className="mt-6 text-center text-xs text-[#a9abc0]">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center px-2 transition hover:text-[#ede9de]"
+              >
+                ← Kembali ke beranda
+              </Link>
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
