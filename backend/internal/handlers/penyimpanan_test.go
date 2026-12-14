@@ -51,6 +51,12 @@ func serverStoragePalsu(t *testing.T) (*httptest.Server, map[string][]byte) {
 			isi, _ := io.ReadAll(r.Body)
 			objek[nama] = isi
 			w.WriteHeader(http.StatusOK)
+		case http.MethodHead:
+			if _, ada := objek[nama]; !ada {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
 		case http.MethodGet:
 			isi, ada := objek[nama]
 			if !ada {
@@ -164,5 +170,37 @@ func TestHapusGambarMenolakNamaTidakValid(t *testing.T) {
 		if err := h.hapusGambar(context.Background(), nama); err == nil {
 			t.Errorf("nama %q seharusnya ditolak", nama)
 		}
+	}
+}
+
+func TestCekGambarAdaSupabase(t *testing.T) {
+	srv, _ := serverStoragePalsu(t)
+	h := handlerSupabaseUji(srv)
+	ctx := context.Background()
+
+	if err := h.cekGambarAda(ctx, namaGambarUji); !errors.Is(err, errGambarTidakAda) {
+		t.Fatalf("belum ada harus errGambarTidakAda, dapat %v", err)
+	}
+	isi := []byte("isi gambar webp palsu")
+	if err := h.simpanGambar(ctx, namaGambarUji, "image/webp", bytes.NewReader(isi), int64(len(isi))); err != nil {
+		t.Fatalf("simpan: %v", err)
+	}
+	if err := h.cekGambarAda(ctx, namaGambarUji); err != nil {
+		t.Fatalf("sudah ada harus nil, dapat %v", err)
+	}
+}
+
+func TestCekGambarAdaLokal(t *testing.T) {
+	h := &Handler{Cfg: config.Config{UploadDir: t.TempDir()}}
+	ctx := context.Background()
+	if err := h.cekGambarAda(ctx, namaGambarUji); !errors.Is(err, errGambarTidakAda) {
+		t.Fatalf("belum ada harus errGambarTidakAda, dapat %v", err)
+	}
+	isi := []byte("gambar lokal")
+	if err := h.simpanGambar(ctx, namaGambarUji, "image/webp", bytes.NewReader(isi), int64(len(isi))); err != nil {
+		t.Fatalf("simpan lokal: %v", err)
+	}
+	if err := h.cekGambarAda(ctx, namaGambarUji); err != nil {
+		t.Fatalf("sudah ada harus nil, dapat %v", err)
 	}
 }

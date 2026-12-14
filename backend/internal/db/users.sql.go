@@ -345,6 +345,34 @@ func (q *Queries) KosongkanAvatarYatim(ctx context.Context, avatarUrl string) (i
 	return result.RowsAffected(), nil
 }
 
+const daftarAvatarUnggahan = `-- name: DaftarAvatarUnggahan :many
+SELECT DISTINCT avatar_url
+FROM arutha_user
+WHERE avatar_url LIKE '/uploads/%'
+`
+
+// Seluruh alamat avatar unggahan yang berbeda, untuk sapuan pembersihan
+// avatar yatim saat server mulai. Hanya kolom avatar yang dibaca.
+func (q *Queries) DaftarAvatarUnggahan(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, daftarAvatarUnggahan)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var avatar_url string
+		if err := rows.Scan(&avatar_url); err != nil {
+			return nil, err
+		}
+		items = append(items, avatar_url)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const linkGoogleAccount = `-- name: LinkGoogleAccount :one
 UPDATE arutha_user
 SET google_id  = $2,

@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useMe } from "@/hooks/use-me";
 import { useRefreshQuests } from "@/hooks/use-quests";
 import { cn } from "@/lib/utils";
+import { formatTanggalJakarta } from "@/lib/waktu";
 import { Button } from "../ui/button";
 
 /** Waktu jatah kembali, ditulis singkat untuk keterangan tombol. */
@@ -13,7 +14,7 @@ function jatahKembali(iso?: string) {
   if (!iso) return "besok";
   const waktu = new Date(iso);
   if (Number.isNaN(waktu.getTime())) return "besok";
-  return waktu.toLocaleString("id-ID", {
+  return formatTanggalJakarta(waktu, {
     day: "numeric",
     month: "short",
     hour: "2-digit",

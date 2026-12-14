@@ -48,6 +48,15 @@ func main() {
 	aiPool := ai.NewFromConfig(cfg.AI, ai.NewDBStore(queries), slog.Default())
 	h := handlers.New(queries, cfg, aiPool)
 
+	// Sapuan avatar yatim sekali saat mulai, di latar supaya tidak menunda
+	// server menerima permintaan. Batas waktunya longgar untuk penyimpanan
+	// yang lambat bangun, tetapi tetap terbatas.
+	go func() {
+		ctxSapuan, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		h.BersihkanAvatarYatim(ctxSapuan)
+	}()
+
 	app := fiber.New(fiber.Config{
 		AppName:               "Arutha API",
 		DisableStartupMessage: true,

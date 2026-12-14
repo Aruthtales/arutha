@@ -169,6 +169,9 @@ type Querier interface {
 	CreateQuestsBulk(ctx context.Context, arg CreateQuestsBulkParams) error
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (AruthaUser, error)
+	// Seluruh alamat avatar unggahan yang berbeda, untuk sapuan pembersihan
+	// avatar yatim saat server mulai. Hanya kolom avatar yang dibaca.
+	DaftarAvatarUnggahan(ctx context.Context) ([]string, error)
 	DaftarLaporanQuest(ctx context.Context, arg DaftarLaporanQuestParams) ([]AruthaQuestReport, error)
 	// Daftar misi untuk meja admin, lengkap dengan berapa pengajuan yang menunggu.
 	DaftarMisiSpesial(ctx context.Context) ([]DaftarMisiSpesialRow, error)
@@ -245,6 +248,9 @@ type Querier interface {
 	JatahMisiAi(ctx context.Context, userID pgtype.UUID) (JatahMisiAiRow, error)
 	// ── Pengajuan misi spesial (ACC manual oleh admin) ────────
 	JumlahMenungguTinjauan(ctx context.Context) (int32, error)
+	// Mengosongkan avatar_url yang persis menunjuk berkas unggahan yang sudah
+	// terbukti tidak ada lagi di penyimpanan (avatar yatim).
+	KosongkanAvatarYatim(ctx context.Context, avatarUrl string) (int64, error)
 	// Pemberitahuan otomatis bahwa data pengguna baru diubah admin.
 	//
 	// Dibuat terpisah dari KirimSuratAdmin karena asalnya berbeda: surat ditulis

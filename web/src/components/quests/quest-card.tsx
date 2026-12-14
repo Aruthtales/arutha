@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, QUEST_TYPES, type Quest } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { formatTanggalJakarta } from "@/lib/waktu";
 import { DIMENSION_TONE } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
@@ -77,8 +78,8 @@ export function QuestCard({
     if (quest.type === "daily" || !quest.durasi_hari) return null;
     const mulai = new Date(quest.created_at);
     if (Number.isNaN(mulai.getTime())) return null;
-    mulai.setDate(mulai.getDate() + quest.durasi_hari);
-    return mulai.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    const tenggat = new Date(mulai.getTime() + quest.durasi_hari * 86_400_000);
+    return formatTanggalJakarta(tenggat, { day: "numeric", month: "short" });
   }, [quest.created_at, quest.durasi_hari, quest.type]);
 
   // Alamat pratinjau diturunkan dari berkasnya, bukan disimpan sebagai state.

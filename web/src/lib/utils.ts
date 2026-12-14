@@ -56,6 +56,7 @@ export function formatDate(iso?: string | null) {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Jakarta",
   }).format(date);
 }
 
@@ -69,6 +70,7 @@ export function formatDateTime(iso?: string | null) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Asia/Jakarta",
   }).format(date);
 }
 

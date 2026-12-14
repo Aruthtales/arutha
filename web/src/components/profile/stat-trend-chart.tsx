@@ -11,6 +11,7 @@ import {
   type StatHistoryEntry,
 } from "@/lib/types";
 import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
+import { formatTanggalJakarta } from "@/lib/waktu";
 
 /**
  * Ukuran kanvas grafik.
@@ -47,12 +48,12 @@ function buildRows(history: StatHistoryEntry[]): Row[] {
 function shortStamp(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("id-ID", {
+  return formatTanggalJakarta(date, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+  });
 }
 
 /**

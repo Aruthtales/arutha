@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { useQuests } from "@/hooks/use-quests";
 import { useStats } from "@/hooks/use-stats";
 import { namaTampil } from "@/lib/identity";
+import { sapaanJakarta, tanggalHariIniJakarta } from "@/lib/waktu";
 import type {
   CharacterStats,
   Leaderboard,
@@ -24,25 +25,10 @@ import type {
   TarotHariIni,
 } from "@/lib/types";
 
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 11) return "Selamat pagi";
-  if (hour < 15) return "Selamat siang";
-  if (hour < 19) return "Selamat sore";
-  return "Selamat malam";
-}
-
-function tanggalHariIni() {
-  const kini = new Date();
-  return {
-    hari: new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(kini),
-    tanggal: new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(kini),
-  };
-}
+// Sapaan dan tanggal dihitung di zona Asia/Jakarta, sama seperti batas
+// hari misi di backend. Jam lokal tidak boleh dipakai di sini: render
+// server berjalan di UTC, peramban pengguna di WIB, dan teks yang berbeda
+// di antara keduanya memicu hydration mismatch React #418.
 
 /**
  * Isi dashboard. Di web seluruh datanya sudah tersedia dari render server
@@ -108,14 +94,14 @@ export function DashboardView({
   const daftar = quests ?? [];
   const berjalan = daftar.filter((q) => q.status === "active").length;
   const menunggu = daftar.filter((q) => q.status === "completed").length;
-  const { hari, tanggal } = tanggalHariIni();
+  const { hari, tanggal } = tanggalHariIniJakarta();
 
   return (
     <div>
       <header className="anim-rise flex flex-col items-start gap-3 pb-4 min-[880px]:flex-row min-[880px]:items-end min-[880px]:justify-between min-[880px]:gap-6 min-[880px]:pt-3 min-[880px]:pb-6">
         <div className="min-w-0">
           <h1 className="text-[21px] leading-tight font-medium tracking-[-.018em] text-white sm:text-2xl">
-            {greeting()}, {namaTampil(me)}
+            {sapaanJakarta()}, {namaTampil(me)}
           </h1>
           <p className="mt-1.5 max-w-[48ch] text-[13px] text-mist">
             Kerjakan satu misi kecil saja hari ini — itu sudah cukup.

@@ -12,6 +12,7 @@ import {
 } from "@/hooks/use-mail";
 import { MAIL_KIND_LABEL, type Mail, type Mailbox } from "@/lib/types";
 import { cn, formatDateTime, relativeTime } from "@/lib/utils";
+import { selisihHariJakarta } from "@/lib/waktu";
 import { Memuat } from "./ui/memuat";
 import { Panel, PanelHeader } from "./ui/panel";
 
@@ -133,23 +134,14 @@ function BarisSurat({
   );
 }
 
-/** Tengah malam hari ini — dipakai untuk memutuskan "Hari ini" dari tanggalnya,
- *  bukan dari hitungan 24 jam, supaya surat pukul 23.00 kemarin tidak ikut
- *  terbaca sebagai hari ini. */
-function awalHari(zaman: number) {
-  const d = new Date(zaman);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
-/** Umur surat: kelompok yang dipakai untuk memisah daftar. */
+/** Umur surat menurut hari kalender Jakarta: kelompok yang dipakai untuk
+ *  memisah daftar. Zona tetap supaya pengelompokan sama antara render
+ *  server (UTC) dan klien (WIB). */
 function kelompokSurat(dibuat: string): string {
-  const zaman = new Date(dibuat).getTime();
-  if (Number.isNaN(zaman)) return "Lebih lama";
-
-  const hariIni = awalHari(Date.now());
-  if (zaman >= hariIni) return "Hari ini";
-  if (zaman >= hariIni - 6 * 86_400_000) return "Minggu ini";
+  const selisih = selisihHariJakarta(dibuat);
+  if (Number.isNaN(selisih)) return "Lebih lama";
+  if (selisih <= 0) return "Hari ini";
+  if (selisih <= 6) return "Minggu ini";
   return "Lebih lama";
 }
 

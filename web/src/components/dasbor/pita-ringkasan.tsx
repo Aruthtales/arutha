@@ -2,6 +2,7 @@
 
 import type { Quest, StatHistoryEntry } from "@/lib/types";
 import { formatNumber, levelProgress, relativeTime } from "@/lib/utils";
+import { kunciHariJakarta, kunciHariJakartaGeser } from "@/lib/waktu";
 import { useMe } from "@/hooks/use-me";
 import { Term } from "../ui/term";
 
@@ -27,10 +28,9 @@ const ZONA_DASAR = "px-5 py-4 min-[880px]:px-6 min-[880px]:py-[22px]";
 const ZONA_TENGAH = "border-t border-line min-[880px]:border-t-0 min-[880px]:border-l";
 const ZONA_AKHIR = "border-t border-line min-[880px]:border-t-0 min-[880px]:border-l";
 
-/** Kunci hari menurut waktu setempat, bukan UTC — batas harinya tengah malam lokal. */
-function kunciHari(d: Date) {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
+/** Kunci hari kalender Jakarta — batas harinya tengah malam WIB, sama di
+ *  server dan klien supaya hitungan hari aktif tidak memicu hydration
+ *  mismatch. */
 
 /**
  * Berapa hari dalam sepekan terakhir yang punya catatan perubahan dimensi.
@@ -41,18 +41,15 @@ function kunciHari(d: Date) {
  */
 function hariAktifSepekan(history: StatHistoryEntry[]) {
   const batas = new Set<string>();
-  const acuan = new Date();
   for (let i = 0; i < 7; i++) {
-    const d = new Date(acuan);
-    d.setDate(d.getDate() - i);
-    batas.add(kunciHari(d));
+    batas.add(kunciHariJakartaGeser(-i));
   }
 
   const aktif = new Set<string>();
   for (const entri of history) {
     const d = new Date(entri.created_at);
     if (Number.isNaN(d.getTime())) continue;
-    const kunci = kunciHari(d);
+    const kunci = kunciHariJakarta(d);
     if (batas.has(kunci)) aktif.add(kunci);
   }
   return aktif.size;

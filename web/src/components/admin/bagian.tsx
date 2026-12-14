@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { formatTanggalJakarta } from "@/lib/waktu";
 
 /**
  * Potongan kecil yang dipakai berulang di konsol admin.
@@ -164,7 +165,7 @@ export function tanggal(iso?: string | null) {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  return formatTanggalJakarta(d);
 }
 
 /** Tanggal + jam, untuk jejak tindakan yang perlu urutan waktu. */
@@ -172,7 +173,7 @@ export function tanggalJam(iso?: string | null) {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("id-ID", {
+  return formatTanggalJakarta(d, {
     day: "numeric",
     month: "short",
     year: "numeric",

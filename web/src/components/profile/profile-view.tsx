@@ -29,6 +29,7 @@ import {
 import { cn, formatNumber, levelProgress } from "@/lib/utils";
 import { DimensionRadar } from "./dimension-radar";
 import { WARNA_DIMENSI } from "@/lib/warna-dimensi";
+import { formatTanggalJakarta, kunciHariJakarta, selisihHariJakarta } from "@/lib/waktu";
 import { TombolUbahProfil } from "./profil-ubah";
 import { StatTrendChart } from "./stat-trend-chart";
 import { AngkaNaik } from "../ui/angka-naik";
@@ -46,32 +47,21 @@ const NAMA_LANGKA: Record<string, { label: string; badge: string }> = {
   legendary: { label: "Legendaris", badge: "bg-aurum/10 text-aurum border-aurum/30" },
 };
 
-/** Tanggal kelompok riwayat, mis. "15 Okt 2026". */
-const TANGGAL_KELOMPOK = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+/** Tanggal kelompok riwayat, mis. "15 Okt 2026" — selalu zona Jakarta
+ *  supaya sama antara render server (UTC) dan klien (WIB). */
 
 function kunciHari(iso: string) {
-  const tanggal = new Date(iso);
-  if (Number.isNaN(tanggal.getTime())) return "tanpa-tanggal";
-  return `${tanggal.getFullYear()}-${tanggal.getMonth()}-${tanggal.getDate()}`;
+  return kunciHariJakarta(iso);
 }
 
 function labelHari(iso: string) {
   const tanggal = new Date(iso);
   if (Number.isNaN(tanggal.getTime())) return "Tanpa tanggal";
 
-  const sekarang = new Date();
-  const selisihHari = Math.round(
-    (new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate()).getTime() -
-      new Date(tanggal.getFullYear(), tanggal.getMonth(), tanggal.getDate()).getTime()) /
-      86_400_000,
-  );
-  if (selisihHari === 0) return "Hari ini";
-  if (selisihHari === 1) return "Kemarin";
-  return TANGGAL_KELOMPOK.format(tanggal);
+  const selisih = selisihHariJakarta(tanggal);
+  if (selisih === 0) return "Hari ini";
+  if (selisih === 1) return "Kemarin";
+  return formatTanggalJakarta(tanggal);
 }
 
 function FotoKarakter({ url, nama, inisial }: { url?: string; nama: string; inisial: string }) {

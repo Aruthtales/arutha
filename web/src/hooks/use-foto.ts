@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 
 /**
  * Alamat tampil untuk satu foto, apa pun bentuk sumbernya.
@@ -21,6 +21,13 @@ import { api } from "@/lib/api-client";
  * setiap komponen di setiap perpindahan halaman — konsol penuh 404 yang
  * sama dan jaringan terbuang untuk jawaban yang sudah diketahui.
  *
+ * Kegagalan 404 juga dicatat persisten di localStorage: nama berkas unggahan
+ * adalah UUID sekali pakai, jadi berkas yang terbukti tidak ada tidak akan
+ * pernah ada lagi dengan nama yang sama. Tanpa catatan persisten ini, cache
+ * per sesi saja membuat 404 yang sama muncul lagi sekali di setiap muat
+ * ulang halaman sampai referensi yatimnya bersih dari data. Kegagalan lain
+ * (jaringan, 401, 500) tidak dicatat persisten — itu bisa pulih.
+ *
  * Object URL hasil sukses ditahan cache selama sesi (itulah gunanya cache:
  * pindah halaman tidak mengambil ulang), dan dilepas hanya bila entri
  * ditandai gagal. Jumlahnya terbatas pada avatar berbeda yang benar-benar
@@ -35,6 +42,41 @@ type EntriFoto = {
 
 const cacheFoto = new Map<string, EntriFoto>();
 
+const KUNCI_GAGAL_PERSISTEN = "arutha-foto-tidak-ada-v1";
+const MAKS_GAGAL_PERSISTEN = 200;
+
+let gagalPersisten: Set<string> | null = null;
+
+function bacaGagalPersisten(): Set<string> {
+  if (gagalPersisten) return gagalPersisten;
+  gagalPersisten = new Set();
+  try {
+    const mentah = window.localStorage.getItem(KUNCI_GAGAL_PERSISTEN);
+    const daftar: unknown = mentah ? JSON.parse(mentah) : [];
+    if (Array.isArray(daftar)) {
+      for (const src of daftar) {
+        if (typeof src === "string" && src.startsWith("/uploads/")) gagalPersisten.add(src);
+      }
+    }
+  } catch {
+    // localStorage tidak tersedia (mode privat dsb.) — cache per sesi saja.
+  }
+  return gagalPersisten;
+}
+
+function catatGagalPersisten(src: string) {
+  const daftar = bacaGagalPersisten();
+  daftar.add(src);
+  try {
+    window.localStorage.setItem(
+      KUNCI_GAGAL_PERSISTEN,
+      JSON.stringify([...daftar].slice(-MAKS_GAGAL_PERSISTEN)),
+    );
+  } catch {
+    // Penuh/ditolak — abaikan, cache per sesi tetap bekerja.
+  }
+}
+
 function beriTahu(entri: EntriFoto) {
   for (const dengar of entri.pendengar) dengar();
 }
@@ -46,16 +88,24 @@ function entriUntuk(src: string): EntriFoto {
 
   const entri: EntriFoto = { alamat: null, gagal: false, pendengar: new Set() };
   cacheFoto.set(src, entri);
+  if (bacaGagalPersisten().has(src)) {
+    // Sudah terbukti 404 pada sesi sebelumnya: jangan diminta lagi sama
+    // sekali, langsung tampilkan inisial.
+    entri.gagal = true;
+    return entri;
+  }
   void api
     .ambilGambar(src)
     .then((url) => {
       entri.alamat = url;
       beriTahu(entri);
     })
-    .catch(() => {
+    .catch((error: unknown) => {
       // Kegagalan ikut di-cache (negatif): berkas yang tidak ada tidak akan
-      // ada lagi dalam sesi ini, jadi jangan diminta berulang-ulang.
+      // ada lagi dalam sesi ini, jadi jangan diminta berulang-ulang. Khusus
+      // 404 dicatat persisten antar sesi; kegagalan lain hanya per sesi.
       entri.gagal = true;
+      if (error instanceof ApiError && error.status === 404) catatGagalPersisten(src);
       beriTahu(entri);
     });
   return entri;

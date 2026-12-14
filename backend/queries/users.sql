@@ -145,3 +145,10 @@ RETURNING *;
 UPDATE arutha_user
 SET avatar_url = '', updated_at = now()
 WHERE avatar_url = $1;
+
+-- name: DaftarAvatarUnggahan :many
+-- Seluruh alamat avatar unggahan yang berbeda, untuk sapuan pembersihan
+-- avatar yatim saat server mulai. Hanya kolom avatar yang dibaca.
+SELECT DISTINCT avatar_url
+FROM arutha_user
+WHERE avatar_url LIKE '/uploads/%';

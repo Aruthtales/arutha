@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { kunciHariJakarta } from "@/lib/waktu";
+
 import { LogoArutha } from "./logo-arutha";
 
 const JELAJAHI = [
@@ -23,7 +25,8 @@ const MASUK = [
  * lebar susunannya melebar menjadi empat kolom.
  */
 export function SiteFooter() {
-  const tahun = new Date().getFullYear();
+  // Tahun menurut Jakarta, sama antara render server (UTC) dan klien (WIB).
+  const tahun = kunciHariJakarta(new Date()).slice(0, 4);
 
   return (
     <footer className="border-t border-line bg-void">

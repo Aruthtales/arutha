@@ -166,6 +166,82 @@ func (h *Handler) ambilGambar(ctx context.Context, nama string) (*gambarTersimpa
 	return &gambarTersimpan{Isi: resp.Body, Tipe: tipe, Ukuran: resp.ContentLength}, nil
 }
 
+// cekGambarAda memastikan satu gambar benar-benar ada di penyimpanan, tanpa
+// mengunduh isinya. Mengembalikan errGambarTidakAda bila terbukti tidak ada;
+// kegagalan lain (jaringan, status tak dikenal) diteruskan apa adanya supaya
+// pemanggil tidak menghapus referensi hanya karena penyimpanan sedang sakit.
+func (h *Handler) cekGambarAda(ctx context.Context, nama string) error {
+	if !h.pakaiSupabase() {
+		if _, err := os.Stat(filepath.Join(h.Cfg.UploadDir, nama)); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return errGambarTidakAda
+			}
+			return err
+		}
+		return nil
+	}
+
+	req, err := h.permintaanSupabase(ctx, http.MethodHead, nama, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := h.klienGambar().Do(req)
+	if err != nil {
+		log.Printf("unggahan: Supabase Storage tidak terjangkau saat memeriksa %s: %v", nama, err)
+		return fmt.Errorf("penyimpanan gambar tidak terjangkau")
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusBadRequest {
+		return errGambarTidakAda
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		log.Printf("unggahan: Supabase Storage menolak periksa %s (status %d)", nama, resp.StatusCode)
+		return fmt.Errorf("penyimpanan gambar menolak permintaan")
+	}
+	return nil
+}
+
+// BersihkanAvatarYatim menyapu seluruh avatar unggahan dan mengosongkan
+// referensi yang berkasnya terbukti sudah tidak ada di penyimpanan.
+//
+// Ini melengkapi pembersihan reaktif di AmbilGambar: yang itu baru berjalan
+// setelah klien meminta berkas yatimnya (dan 404-nya tetap tercatat di
+// konsol sekali per sesi), sedangkan sapuan ini berjalan saat server mulai
+// sehingga datanya bersih sebelum ada klien yang meminta. Hanya kolom
+// avatar_url yang disentuh dan hanya alamat yang sama persis — referensi
+// bukti misi tidak pernah ikut terhapus. Kegagalan memeriksa satu berkas
+// tidak menghentikan sapuan dan tidak menghapus referensinya.
+func (h *Handler) BersihkanAvatarYatim(ctx context.Context) {
+	daftar, err := h.Q.DaftarAvatarUnggahan(ctx)
+	if err != nil {
+		log.Printf("unggahan: sapuan avatar yatim gagal membaca daftar: %v", err)
+		return
+	}
+	dibersihkan := 0
+	for _, alamat := range daftar {
+		nama, ok := strings.CutPrefix(alamat, "/uploads/")
+		if !ok || !polaNamaGambar.MatchString(nama) {
+			continue
+		}
+		if err := h.cekGambarAda(ctx, nama); err != nil {
+			if !errors.Is(err, errGambarTidakAda) {
+				log.Printf("unggahan: sapuan avatar %s dilewati: %v", nama, err)
+				continue
+			}
+			n, errBersih := h.Q.KosongkanAvatarYatim(ctx, alamat)
+			if errBersih != nil {
+				log.Printf("unggahan: sapuan gagal mengosongkan avatar yatim %s: %v", nama, errBersih)
+				continue
+			}
+			dibersihkan += int(n)
+		}
+	}
+	if dibersihkan > 0 {
+		log.Printf("unggahan: sapuan awal mengosongkan %d avatar yatim", dibersihkan)
+	}
+}
+
 // hapusGambar menghapus satu gambar. Gambar yang memang sudah tidak ada
 // dianggap berhasil, supaya penggantian foto profil tidak gagal hanya karena
 // berkas lamanya sudah hilang lebih dulu.
