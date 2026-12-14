@@ -45,9 +45,12 @@ WHERE id = $1
 RETURNING *;
 
 -- name: SetStreak :one
+-- Tanggal klaim ($3) dihitung aplikasi menurut Asia/Jakarta. Jangan memakai
+-- now()::date: zona basis data UTC membuat pagi WIB masih terbaca kemarin,
+-- sehingga klaim hari baru ditolak seolah sudah diklaim.
 UPDATE arutha_user
-SET streak = $2, last_active = now()::date, updated_at = now()
-WHERE id = $1 AND (last_active IS NULL OR last_active < now()::date)
+SET streak = $2, last_active = $3, updated_at = now()
+WHERE id = $1 AND (last_active IS NULL OR last_active < $3)
 RETURNING *;
 
 -- name: CountUsers :one

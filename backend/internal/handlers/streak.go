@@ -81,7 +81,11 @@ func (h *Handler) ClaimStreak(c *fiber.Ctx) error {
 		baru = user.Streak + 1
 	}
 
-	updated, err := h.Q.SetStreak(c.Context(), dbgen.SetStreakParams{ID: id, Streak: baru})
+	updated, err := h.Q.SetStreak(c.Context(), dbgen.SetStreakParams{
+		ID:         id,
+		Streak:     baru,
+		LastActive: pgtype.Date{Time: sekarang, Valid: true},
+	})
 	if err != nil {
 		// Pagar atomik di SQL: bila dua permintaan datang bersamaan, yang kedua
 		// tidak menemukan baris (last_active sudah diperbarui oleh yang pertama).

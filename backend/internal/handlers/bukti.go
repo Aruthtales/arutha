@@ -388,7 +388,7 @@ var (
 	surat juz rakaat rakaatnya menitnya jamnya detiknya kalinya gelasnya halamannya`)
 	// kataWaktu: kapan atau berapa lama.
 	kataWaktu = buatSet(`pagi siang sore malam subuh tadi kemarin semalam barusan menit jam
-	detik minggu bulan sebelum sesudah senja fajar dinihari`)
+	detik minggu bulan sebelum sesudah senja fajar dinihari sekarang`)
 	// kataTempatOrangBenda: di mana, bersama siapa, memakai apa, bagian tubuh mana.
 	kataTempatOrangBenda = buatSet(`rumah kamar dapur lapangan sekolah kantor masjid gereja
 	taman jalan kompleks kampung pasar warung toko perpustakaan kelas meja kursi piring buku
@@ -404,7 +404,7 @@ var (
 	bahagia kenyang haus lapar paham mengerti hafal bersih rapi ngantuk segar sesak gemetar
 	bergetar panas dingin hangat nyaman rileks fokus semangat bangga syukur bersyukur terharu
 	menangis tertawa pusing mual nyeri kram tegang kaku lentur berdebar degdegan gatal perih
-	lecet memar bengkak ringan berat kuat lemah ngosngosan terengah engah`)
+	lecet memar bengkak ringan berat kuat lemah ngosngosan terengah engah sehat bugar plong`)
 )
 
 // jenisRincian menghitung berapa jenis rincian konkret yang ada di catatan
@@ -467,7 +467,36 @@ func adaKaitanMisi(kata []string, title, description string) bool {
 			}
 		}
 	}
+	// Hasil khas yang memang tujuan misinya juga kaitan: bukti napas yang
+	// menyebut segar/sehat/tenang sesudahnya nyambung walau kata "napas"
+	// tidak disebut. Tanpa ini bukti jujur bergantung penuh pada penilai AI.
+	for _, kelompok := range kelompokSinonimMisi {
+		misiCocok, buktiCocok := false, false
+		for m := range isiMisi {
+			if kelompok[m] {
+				misiCocok = true
+			}
+		}
+		if !misiCocok {
+			continue
+		}
+		for _, k := range kata {
+			if kelompok[k] {
+				buktiCocok = true
+			}
+		}
+		if buktiCocok {
+			return true
+		}
+	}
 	return false
+}
+
+// kelompokSinonimMisi menghubungkan kata misi dengan hasil khasnya.
+var kelompokSinonimMisi = []map[string]bool{
+	buatSet(`napas bernapas pernapasan segar sehat tenang rileks lega plong bugar`),
+	buatSet(`tidur terlelap ngantuk segar bugar pulas`),
+	buatSet(`meditasi dzikir doa tenang lega syukur rileks`),
 }
 
 // kataNyambung mencocokkan dua kata dengan toleransi imbuhan: sama persis,

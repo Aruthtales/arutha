@@ -51,3 +51,28 @@ func TestStreakDiklaimHariIni(t *testing.T) {
 		t.Error("tanpa aktivitas tidak boleh terbaca sudah diklaim")
 	}
 }
+
+// Kasus persis 15 Des 2026: klaim terakhir 14 Des, pagi 15 Des WIB belum
+// klaim, jadi tidak boleh terbaca sudah diklaim. Penjaga SQL-nya memakai
+// tanggal WIB dari aplikasi (lihat SetStreak), bukan tanggal UTC database.
+func TestStreakPagiWIBBelumDiklaim(t *testing.T) {
+	pagi := time.Date(2026, 12, 15, 6, 37, 0, 0, content.ZonaArutha())
+	kemarin := tanggalAktif(time.Date(2026, 12, 14, 20, 0, 0, 0, content.ZonaArutha()))
+	if streakDiklaimHariIni(kemarin, pagi) {
+		t.Error("pagi hari baru tidak boleh terbaca sudah diklaim")
+	}
+	if selisih, ada := selisihHari(kemarin, pagi); !ada || selisih != 1 {
+		t.Errorf("selisih kemarin ke pagi ini = %d, %v; ingin 1, true", selisih, ada)
+	}
+	// Sesudah klaim hari ini, klaim berulang hari sama tetap terkunci.
+	hariIni := tanggalAktif(pagi)
+	if !streakDiklaimHariIni(hariIni, pagi.Add(2*time.Hour)) {
+		t.Error("klaim berulang hari sama harus terkunci")
+	}
+	// Batas tengah malam WIB: 23.59 kemarin -> 00.01 hari baru boleh klaim.
+	sebelumTengahMalam := time.Date(2026, 12, 14, 23, 59, 0, 0, content.ZonaArutha())
+	sesudahTengahMalam := time.Date(2026, 12, 15, 0, 1, 0, 0, content.ZonaArutha())
+	if streakDiklaimHariIni(tanggalAktif(sebelumTengahMalam), sesudahTengahMalam) {
+		t.Error("lewat tengah malam WIB harus boleh klaim lagi")
+	}
+}

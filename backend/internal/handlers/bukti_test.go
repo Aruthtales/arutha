@@ -278,3 +278,21 @@ func BenchmarkAnalisisBukti(b *testing.B) {
 			"Dua puluh push-up hari ini. Boleh dicicil lima-lima, yang penting selesai.")
 	}
 }
+
+// Kasus persis screenshot 15 Des 2026: bukti hasil misi napas tanpa menyebut
+// kata "napas" harus kuat secara lokal, tidak bergantung penilai AI.
+func TestBuktiNapasHasilSegarKuatLokal(t *testing.T) {
+	h := analisisBukti(
+		"sudah saya sekarang menjadi lebih segar lagi, dan juga sekarang saya menjadi lebih sehat",
+		"Napas 4-7-8 lima menit",
+		"Tarik napas empat detik, tahan tujuh detik, buang delapan detik. Ulangi sepuluh kali.",
+	)
+	if !h.lolos || !h.kuat {
+		t.Fatalf("bukti napas jujur harus lolos kuat lokal: %+v", h)
+	}
+	// Janji masa depan tetap ditolak.
+	j := analisisBukti("nanti saya napas lima menit biar segar dan sehat", "Napas 4-7-8 lima menit", "Tarik napas empat detik.")
+	if j.lolos {
+		t.Fatalf("janji masa depan tidak boleh lolos: %+v", j)
+	}
+}

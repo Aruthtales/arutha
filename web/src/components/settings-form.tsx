@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 import { meKey, useMe } from "@/hooks/use-me";
 import { api, ApiError } from "@/lib/api-client";
 import type { Me } from "@/lib/types";
-import { formatDateTime, formatNumber } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { AdminBroadcast } from "@/components/admin/admin-broadcast";
 import { PembaruanAplikasi } from "@/components/pembaruan-aplikasi";
 import { useToast } from "./toast";
@@ -218,34 +218,6 @@ export function SettingsForm() {
 
   return (
     <div className="space-y-5">
-      {/* Identitas sengaja tetap terbuka: inilah yang paling sering dicari saat
-          membuka Pengaturan — siapa saya, di level berapa, sejauh mana rentetan. */}
-      <section className="panel p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-white">Informasi Akun</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-mist">Email</dt>
-            <dd className="mt-1 truncate text-sm font-medium text-white">{me.data.email}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-mist">Peran</dt>
-            <dd className="mt-1 text-sm font-medium text-white">
-              {me.data.role === "admin" ? "Administrator" : "Pengguna"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-mist">Level & XP</dt>
-            <dd className="mt-1 text-sm font-medium text-white">
-              Level {me.data.level} · {formatNumber(me.data.xp)} XP
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-mist">Streak</dt>
-            <dd className="mt-1 text-sm font-medium text-white">{me.data.streak} hari</dd>
-          </div>
-        </dl>
-      </section>
-
       {/* Sisanya jarang disentuh, jadi dilipat: satu permukaan, tiap baris
           membuka isinya sendiri. Ringkasannya menyebut keadaan terkininya
           supaya baris tertutup pun tetap menjawab pertanyaan pembaca. */}
@@ -412,11 +384,6 @@ export function SettingsForm() {
           <LogOut className="h-4 w-4 text-aurum" aria-hidden />
           Keluar dari Akun
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-mist">
-          Kamu masuk sebagai <span className="font-medium text-white">{me.data.email}</span>.
-          Keluar hanya mengakhiri sesi di perangkat ini; progres, misi, dan
-          karaktermu tetap tersimpan dan bisa dilanjutkan saat masuk lagi.
-        </p>
         {konfirmasiKeluar ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium text-white">Yakin ingin keluar?</span>

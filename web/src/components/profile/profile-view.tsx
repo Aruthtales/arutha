@@ -227,6 +227,22 @@ export function ProfileView({ initialStats, initialHistory = [], initialTalents 
           ) : null}
         </div>
 
+        {/* Informasi akun tinggal di Karakter, bukan Pengaturan. Level, XP,
+            dan streak sudah tampil di kartu ini, jadi hanya email dan peran
+            yang ditambahkan supaya tidak duplikat. */}
+        <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+          <div className="flex items-baseline justify-between gap-3 rounded-xl border border-line/40 bg-white/[0.02] px-3 py-2">
+            <dt className="shrink-0 text-mist">Email</dt>
+            <dd className="min-w-0 truncate font-medium text-white">{me.email}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3 rounded-xl border border-line/40 bg-white/[0.02] px-3 py-2">
+            <dt className="shrink-0 text-mist">Peran</dt>
+            <dd className="font-medium text-white">
+              {me.role === "admin" ? "Administrator" : "Pengguna"}
+            </dd>
+          </div>
+        </dl>
+
         {/* Bio (only rendered if present) */}
         {bio ? (
           <p className="mt-3 rounded-xl border border-line/40 bg-white/[0.02] px-3 py-2 text-xs leading-relaxed text-mist italic">
