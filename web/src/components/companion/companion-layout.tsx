@@ -1,61 +1,143 @@
 "use client";
 
-import { ChevronDown, HeartHandshake } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, Flame, HeartHandshake, Mail, Settings, Sparkles, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+import { useMe } from "@/hooks/use-me";
 import type { ChatLog } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { NAMA_PENDAMPING } from "@/lib/types";
 import { CompanionChat } from "./companion-chat";
 import { MentalCheck } from "./mental-check";
 
 /**
- * Susunan halaman Pendamping.
+ * Ruang obrolan Pendamping.
  *
- * Di ponsel, cek suasana hati diringkas jadi satu baris yang bisa dibuka.
- * Alasannya: kalau kartunya dipasang terbuka di bawah percakapan, halaman jadi
- * punya DUA bilah geser sekaligus — halaman dan percakapan — dan itu yang
- * membuat halaman ini terasa membingungkan di layar kecil. Orang yang menyeret
- * layar tidak tahu mana yang sedang bergerak.
+ * Halaman ini sengaja lepas dari rangka Arutha: tidak ada bilah atas dan
+ * tidak ada menu bawah (lihat `app-shell.tsx`). Yang ada hanya kepala ruang
+ * obrolan — tombol kembali, identitas Soul Arbiter, dan jalan ringkas ke
+ * cek suasana hati, kotak surat, rentetan hari, dan pengaturan supaya tidak
+ * ada pintu yang hilang — lalu percakapan yang memakai seluruh sisa layar.
  *
- * Jadi di ponsel: percakapan memakai seluruh sisa tinggi layar dan hanya
- * percakapan yang bergeser; cek suasana hati menunggu sampai dipanggil.
- *
- * Di layar lebar keduanya berdiri sendiri seperti semula, dan baris ringkasnya
- * disembunyikan.
+ * Di desktop ruangannya dibatasi lebar nyaman di tengah layar; di ponsel ia
+ * memenuhi layar persis seperti aplikasi obrolan.
  */
 export function SusunanPendamping({ riwayat }: { riwayat?: ChatLog[] }) {
   const [cekTerbuka, setCekTerbuka] = useState(false);
+  const me = useMe();
+  const belumDibaca = me.data.mail_belum_dibaca ?? 0;
 
   return (
-    // Jarak bawah tata letak (-mb-16) dibatalkan di ponsel supaya kotak pesan
-    // menyentuh tepi bawah layar; kalau tidak, tersisa ruang kosong setinggi
-    // jarak bawah tata letak di bawah percakapan.
-    <div className="-mb-16 flex flex-col gap-3 lg:mb-0 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
-      {/* Cek suasana hati. Di ponsel didahulukan supaya percakapan tetap
-          mendapat sisa tinggi layar; di layar lebar pindah ke kolom kanan. */}
-      <div className="lg:col-start-2 lg:row-start-1">
+    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col">
+      {/* Kepala ruang obrolan. */}
+      <header
+        data-tour="pendamping-mode"
+        className="flex shrink-0 items-center gap-1 border-b sm:gap-2 border-line/60 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 sm:px-4"
+      >
+        <Link
+          href="/dashboard"
+          prefetch={true}
+          aria-label="Kembali ke Dasbor"
+          className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-mist sm:w-11 transition hover:bg-white/5 hover:text-white"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </Link>
+
+        <span
+          aria-hidden
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border sm:h-10 sm:w-10 border-aurum-lembut/30 bg-aurum-lembut/10 text-aurum-lembut"
+        >
+          <Sparkles className="h-5 w-5" />
+        </span>
+
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-[15px] font-semibold text-white">{NAMA_PENDAMPING}</p>
+          <p className="truncate text-xs text-mist">Untuk strategi dan perasaan</p>
+        </div>
+
+        <span
+          title={`Rentetan hari: ${me.data.streak}`}
+          className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-streak/40 bg-streak/10 px-2.5 text-xs font-semibold text-streak min-[400px]:inline-flex"
+        >
+          <Flame className="h-3.5 w-3.5" aria-hidden />
+          {me.data.streak}
+        </span>
+
         <button
           type="button"
           data-tour="pendamping-cek"
+          aria-label="Cek suasana hati"
           aria-expanded={cekTerbuka}
-          onClick={() => setCekTerbuka((v) => !v)}
-          className="flex h-10 w-full items-center gap-2.5 border-b border-line text-left text-[13px] font-medium text-mist transition hover:text-white lg:hidden"
+          onClick={() => setCekTerbuka(true)}
+          className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-mist sm:w-11 transition hover:bg-white/5 hover:text-white"
         >
-          <HeartHandshake className="h-4 w-4 shrink-0 text-jiwa" aria-hidden />
-          Cek suasana hati
-          <ChevronDown
-            className={cn("ml-auto h-4 w-4 transition", cekTerbuka && "rotate-180")}
-            aria-hidden
-          />
+          <HeartHandshake className="h-5 w-5" aria-hidden />
         </button>
 
-        <div className={cn("mt-3 lg:mt-0", cekTerbuka ? "block" : "hidden", "lg:block")}>
-          <MentalCheck />
-        </div>
-      </div>
+        <Link
+          href="/mail"
+          prefetch={true}
+          aria-label={belumDibaca > 0 ? `Kotak surat, ${belumDibaca} belum dibaca` : "Kotak surat"}
+          className="relative hidden h-11 w-11 shrink-0 place-items-center rounded-full text-mist transition hover:bg-white/5 hover:text-white min-[400px]:grid"
+        >
+          <Mail className="h-5 w-5" aria-hidden />
+          {belumDibaca > 0 ? (
+            <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-arcana-kuat px-1 text-[10px] font-bold text-white">
+              {belumDibaca > 9 ? "9+" : belumDibaca}
+            </span>
+          ) : null}
+        </Link>
 
-      <div className="lg:col-start-1 lg:row-start-1">
-        <CompanionChat initial={riwayat} />
-      </div>
+        <Link
+          href="/settings"
+          prefetch={true}
+          aria-label="Pengaturan"
+          className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-mist sm:w-11 transition hover:bg-white/5 hover:text-white"
+        >
+          <Settings className="h-5 w-5" aria-hidden />
+        </Link>
+      </header>
+
+      <CompanionChat initial={riwayat} />
+
+      {/* Cek suasana hati sebagai lembar melayang di atas ruangan, bukan
+          kartu yang berebut tinggi layar dengan percakapan. */}
+      <AnimatePresence>
+        {cekTerbuka ? (
+          <div key="cek-lapisan" className="fixed inset-0 z-[70]">
+            <motion.div
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCekTerbuka(false)}
+              aria-hidden
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cek suasana hati"
+              className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[85dvh] w-auto max-w-lg overflow-y-auto sm:inset-x-4"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24 }}
+              transition={{ type: "spring", stiffness: 340, damping: 34 }}
+            >
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCekTerbuka(false)}
+                  aria-label="Tutup cek suasana hati"
+                  className="absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full text-mist transition hover:bg-white/5 hover:text-white"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+                <MentalCheck />
+              </div>
+            </motion.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

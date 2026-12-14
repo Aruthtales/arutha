@@ -57,12 +57,13 @@ type Request struct {
 
 // Response adalah jawaban dari mesin AI.
 type Response struct {
-	Text     string        `json:"text"`
-	Provider string        `json:"provider"`
-	Model    string        `json:"model"`
-	Cached   bool          `json:"cached"`
-	Fallback bool          `json:"fallback"` // memakai jawaban bawaan (tanpa AI)
-	Latency  time.Duration `json:"-"`
+	Text      string        `json:"text"`
+	Provider  string        `json:"provider"`
+	Model     string        `json:"model"`
+	Cached    bool          `json:"cached"`
+	Fallback  bool          `json:"fallback"` // memakai jawaban bawaan (tanpa AI)
+	Terpotong bool          `json:"-"`        // model berhenti karena batas token
+	Latency   time.Duration `json:"-"`
 }
 
 // Provider adalah satu sumber AI (Gemini, OpenRouter, atau Grok).

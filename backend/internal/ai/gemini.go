@@ -117,13 +117,14 @@ func (g *Gemini) Generate(ctx context.Context, req Request) (Response, error) {
 			tries++
 
 			began := time.Now()
-			text, err := g.call(ctx, model, key, req)
+			text, terpotong, err := g.call(ctx, model, key, req)
 			if err == nil && strings.TrimSpace(text) != "" {
 				return Response{
-					Text:     text,
-					Provider: g.Name(),
-					Model:    model,
-					Latency:  time.Since(began),
+					Text:      text,
+					Provider:  g.Name(),
+					Model:     model,
+					Terpotong: terpotong,
+					Latency:   time.Since(began),
 				}, nil
 			}
 			if err == nil {
@@ -138,7 +139,7 @@ func (g *Gemini) Generate(ctx context.Context, req Request) (Response, error) {
 	return Response{}, lastErr
 }
 
-func (g *Gemini) call(ctx context.Context, model, key string, req Request) (string, error) {
+func (g *Gemini) call(ctx context.Context, model, key string, req Request) (string, bool, error) {
 	contents := make([]geminiContent, 0, len(req.Messages))
 	for _, m := range req.Messages {
 		if m.Role == RoleSystem {
@@ -151,7 +152,7 @@ func (g *Gemini) call(ctx context.Context, model, key string, req Request) (stri
 		contents = append(contents, geminiContent{Role: role, Parts: []geminiPart{{Text: m.Content}}})
 	}
 	if len(contents) == 0 {
-		return "", fmt.Errorf("gemini: tidak ada pesan untuk dikirim")
+		return "", false, fmt.Errorf("gemini: tidak ada pesan untuk dikirim")
 	}
 
 	// Gambar (bila ada) ditempelkan ke pesan terakhir, sehingga model dapat
@@ -195,49 +196,49 @@ func (g *Gemini) call(ctx context.Context, model, key string, req Request) (stri
 
 	payload, err := json.Marshal(body)
 	if err != nil {
-		return "", fmt.Errorf("gemini: gagal menyusun permintaan: %w", err)
+		return "", false, fmt.Errorf("gemini: gagal menyusun permintaan: %w", err)
 	}
 
 	endpoint := g.baseURL + url.PathEscape(model) + ":generateContent?key=" + url.QueryEscape(key)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
-		return "", fmt.Errorf("gemini: %w", err)
+		return "", false, fmt.Errorf("gemini: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
 	resp, err := g.client.Do(httpReq)
 	if err != nil {
-		return "", fmt.Errorf("gemini: %w", err)
+		return "", false, fmt.Errorf("gemini: %w", err)
 	}
 	defer resp.Body.Close()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return "", fmt.Errorf("gemini: gagal membaca jawaban: %w", err)
+		return "", false, fmt.Errorf("gemini: gagal membaca jawaban: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", &statusError{Provider: "gemini", Status: resp.StatusCode, Body: string(raw)}
+		return "", false, &statusError{Provider: "gemini", Status: resp.StatusCode, Body: string(raw)}
 	}
 
 	var out geminiResponse
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return "", fmt.Errorf("gemini: jawaban tidak dapat dibaca: %w", err)
+		return "", false, fmt.Errorf("gemini: jawaban tidak dapat dibaca: %w", err)
 	}
 	if out.Error != nil {
-		return "", &statusError{Provider: "gemini", Status: out.Error.Code, Body: out.Error.Message}
+		return "", false, &statusError{Provider: "gemini", Status: out.Error.Code, Body: out.Error.Message}
 	}
 	if len(out.Candidates) == 0 {
 		if out.PromptFeedback.BlockReason != "" {
-			return "", fmt.Errorf("gemini: permintaan ditolak (%s)", out.PromptFeedback.BlockReason)
+			return "", false, fmt.Errorf("gemini: permintaan ditolak (%s)", out.PromptFeedback.BlockReason)
 		}
-		return "", fmt.Errorf("gemini: jawaban kosong")
+		return "", false, fmt.Errorf("gemini: jawaban kosong")
 	}
 
 	var b strings.Builder
 	for _, p := range out.Candidates[0].Content.Parts {
 		b.WriteString(p.Text)
 	}
-	return strings.TrimSpace(b.String()), nil
+	return strings.TrimSpace(b.String()), out.Candidates[0].FinishReason == "MAX_TOKENS", nil
 }
 
 // compact membuang nilai kosong dari sebuah daftar.

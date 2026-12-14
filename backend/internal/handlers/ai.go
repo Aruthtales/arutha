@@ -91,7 +91,7 @@ func (h *Handler) Chat(c *fiber.Ctx) error {
 	resp, _ := h.AI.Generate(c.Context(), ai.Request{
 		System:      system,
 		Messages:    msgs,
-		MaxTokens:   1600,
+		MaxTokens:   800,
 		Temperature: 0.7,
 		Fallback: "Aku lagi nggak bisa mikir jernih sebentar ini, kayak sinyal yang " +
 			"hilang di tengah jalan. Pesanmu nggak hilang, kok. Coba kirim ulang " +
@@ -103,7 +103,7 @@ func (h *Handler) Chat(c *fiber.Ctx) error {
 	// dilarang di system prompt, dan tampilannya jelek di layar ponsel.
 	// Dibersihkan di sini supaya riwayat yang tersimpan sama dengan yang dilihat
 	// pengguna — bukan hanya tampilannya yang dirapikan.
-	resp.Text = ai.RapikanBalasan(resp.Text)
+	resp.Text = ai.UtuhkanAkhir(ai.BatasiDuaParagraf(ai.RapikanBalasan(resp.Text)), resp.Terpotong)
 
 	// Simpan riwayat percakapan (kegagalan pencatatan tidak menggagalkan jawaban).
 	_, _ = h.Q.CreateChatLog(c.Context(), dbgen.CreateChatLogParams{

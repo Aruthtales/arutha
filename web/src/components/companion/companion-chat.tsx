@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 interface Bubble extends ChatTurn {
   id: number;
+  waktu?: string;
 }
 
 /** Percobaan yang gagal, disimpan supaya bisa dikirim ulang tanpa mengetik lagi. */
@@ -35,11 +36,11 @@ function logKeGiliran(logs: ChatLog[]): Bubble[] {
   let id = 0;
   // logs datang terbaru-dulu; balik agar urut waktu.
   for (const log of [...logs].reverse()) {
-    out.push({ id: ++id, role: "user", content: log.message });
+    out.push({ id: ++id, role: "user", content: log.message, waktu: log.created_at });
     if (log.response) {
       // Riwayat lama bisa bermode arbiter/soulguard; semuanya kini
       // ditampilkan sebagai Soul Arbiter, tokoh yang sama.
-      out.push({ id: ++id, role: "assistant", content: log.response });
+      out.push({ id: ++id, role: "assistant", content: log.response, waktu: log.created_at });
     }
   }
   return out;
@@ -61,25 +62,39 @@ function pesanGagal(e: unknown): string {
   return "Pesanmu belum sampai. Jaringan sedang tidak bersahabat, atau servernya sedang beristirahat sebentar.";
 }
 
-/** Menebalkan bagian **begini** tanpa menyisipkan HTML mentah. */
-function bertebal(teks: string) {
-  return teks.split(/\*\*(.+?)\*\*/g).map((bagian, i) =>
-    i % 2 === 1 ? (
-      <strong key={i} className="font-semibold text-white">
-        {bagian}
-      </strong>
-    ) : (
-      bagian
-    ),
-  );
+/** Penanda sebaris: **tebal**, *miring*, dan `kode`, tanpa HTML mentah. */
+function sebaris(teks: string) {
+  return teks.split(/(\*\*.+?\*\*|\*[^*\n]+?\*|`[^`\n]+?`)/g).map((bagian, i) => {
+    if (bagian.startsWith("**") && bagian.endsWith("**") && bagian.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-white">
+          {bagian.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (bagian.startsWith("*") && bagian.endsWith("*") && bagian.length > 2) {
+      return <em key={i}>{bagian.slice(1, -1)}</em>;
+    }
+    if (bagian.startsWith("`") && bagian.endsWith("`") && bagian.length > 2) {
+      return (
+        <code key={i} className="rounded bg-void2/70 px-1 py-0.5 text-[13px]">
+          {bagian.slice(1, -1)}
+        </code>
+      );
+    }
+    return bagian;
+  });
 }
 
 /**
- * Isi satu balasan pendamping.
+ * Isi satu balasan pendamping, dirender sebagai markdown yang rapi.
  *
- * Pendamping kadang menjawab dengan langkah bernomor, dan kadang dengan
- * potongan kode. Kode dipisahkan ke blok monospace yang bisa digeser mendatar,
- * karena kode yang dipaksa membungkus jadi tidak terbaca.
+ * Model kadang tetap menulis penanda markdown walau sudah dilarang di prompt
+ * dan dibersihkan server. Di sini penanda itu diterjemahkan jadi tampilan
+ * sungguhan — judul kecil, daftar berbutir/bernomor, tebal, miring — supaya
+ * tidak ada lagi `*`, `###`, atau `---` mentah di gelembung. Semuanya
+ * dibangun sebagai elemen React dari teks, jadi HTML dari model tidak pernah
+ * dieksekusi.
  */
 function Isi({ teks }: { teks: string }) {
   const potongan = teks.split("```");
@@ -99,16 +114,92 @@ function Isi({ teks }: { teks: string }) {
             </pre>
           );
         }
-        const bersih = bagian.replace(/^\n+/, "").replace(/\n+$/, "");
-        if (!bersih) return null;
-        return (
-          <p key={i} className="whitespace-pre-wrap">
-            {bertebal(bersih)}
-          </p>
-        );
+        return <Blok key={i} teks={bagian} />;
       })}
     </>
   );
+}
+
+/** Blok teks biasa: paragraf, judul kecil, dan daftar. */
+function Blok({ teks }: { teks: string }) {
+  const baris = teks.split("\n");
+  const keluar: React.ReactNode[] = [];
+  let paragraf: string[] = [];
+  let daftar: { nomor: boolean; butir: string[] } | null = null;
+
+  const tutupParagraf = () => {
+    if (paragraf.length === 0) return;
+    const isi = paragraf.join(" ").trim();
+    paragraf = [];
+    if (isi) keluar.push(<p key={keluar.length}>{sebaris(isi)}</p>);
+  };
+  const tutupDaftar = () => {
+    if (!daftar) return;
+    const { nomor, butir } = daftar;
+    daftar = null;
+    const Tag = nomor ? "ol" : "ul";
+    keluar.push(
+      <Tag
+        key={keluar.length}
+        className={nomor ? "list-decimal space-y-1.5 pl-5" : "list-disc space-y-1.5 pl-5"}
+      >
+        {butir.map((b, j) => (
+          <li key={j}>{sebaris(b)}</li>
+        ))}
+      </Tag>,
+    );
+  };
+
+  for (const mentah of baris) {
+    const b = mentah.trim();
+    if (!b) {
+      tutupParagraf();
+      tutupDaftar();
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(b)) continue; // garis pemisah: buang
+    const judul = b.match(/^#{1,6}\s+(.*)$/);
+    if (judul) {
+      tutupParagraf();
+      tutupDaftar();
+      keluar.push(
+        <p key={keluar.length} className="font-semibold text-white">
+          {sebaris(judul[1])}
+        </p>,
+      );
+      continue;
+    }
+    const butir = b.match(/^(?:[-*+]\s+)(.*)$/);
+    const bernomor = b.match(/^\d+[.)]\s+(.*)$/);
+    if (butir || bernomor) {
+      tutupParagraf();
+      const nomor = Boolean(bernomor);
+      if (!daftar || daftar.nomor !== nomor) {
+        tutupDaftar();
+        daftar = { nomor, butir: [] };
+      }
+      daftar.butir.push((butir ?? bernomor)![1]);
+      continue;
+    }
+    tutupDaftar();
+    paragraf.push(b);
+  }
+  tutupParagraf();
+  tutupDaftar();
+  return <>{keluar}</>;
+}
+
+/** Jam kecil di sudut gelembung, zona Arutha (WIB) supaya sama di mana pun. */
+function jamKecil(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(d);
 }
 
 /** Tanda bahwa pendamping sedang menyusun jawaban. */
@@ -181,7 +272,10 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
       : bubbles.map((b) => ({ role: b.role, content: b.content }));
 
     if (!ulang) {
-      setBubbles((prev) => [...prev, { id: Date.now(), role: "user", content: kiriman }]);
+      setBubbles((prev) => [
+        ...prev,
+        { id: Date.now(), role: "user", content: kiriman, waktu: new Date().toISOString() },
+      ]);
       setPesan("");
     }
     setGagal(null);
@@ -192,7 +286,7 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
         onSuccess: (data) => {
           setBubbles((prev) => [
             ...prev,
-            { id: Date.now() + 1, role: "assistant", content: data.reply },
+            { id: Date.now() + 1, role: "assistant", content: data.reply, waktu: new Date().toISOString() },
           ]);
         },
         onError: (e) => setGagal({ pesan: pesanGagal(e), riwayat: riwayatKirim, kiriman }),
@@ -203,111 +297,111 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
   const kosong = bubbles.length === 0;
 
   return (
-    // Di ponsel panel ini mengisi tinggi layar yang tersisa dan HANYA percakapan
-    // yang bergeser. Sebelumnya tingginya dipatok 52vh, sehingga halaman dan
-    // percakapan sama-sama punya bilah geser sendiri — itulah yang membuat
-    // tampilannya membingungkan.
-    //
-    // Sisakan ruang untuk header (57px), jarak isi (20px), baris cek suasana
-    // (40px + 12px), dan navigasi bawah (56px) agar kotak pesan tidak tertutup.
-    <div
-      className="panel flex h-[calc(100dvh-11.5625rem)] min-h-0 flex-col overflow-hidden lg:h-[44rem]"
-      data-tour="pendamping-chat"
-    >
-      {/* Kepala pendamping tunggal: tidak ada lagi pemilih dua tokoh.
-          Soul Arbiter membaca konteks pesan untuk memilih nada tegas atau
-          tenang, jadi pengguna tidak perlu memilih dulu sebelum bercerita. */}
-      <div className="shrink-0 border-b border-line px-4 py-3" data-tour="pendamping-mode">
-        <p className="flex items-center gap-2 text-sm font-semibold text-white">
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-aurum-lembut" />
-          {NAMA_PENDAMPING}
-        </p>
-        <p className="mt-0.5 text-[11px] leading-snug text-mist">
-          Satu pendamping untuk strategi dan perasaan. Tulis apa saja.
-        </p>
-      </div>
-
-      {/* Ruang percakapan: satu-satunya bagian yang bergeser. */}
+    // Ruang percakapan memakai seluruh sisa tinggi layar; hanya daftar
+    // pesan yang bergeser, kepala ruangan dan kotak tulis tetap diam.
+    <div className="flex min-h-0 flex-1 flex-col" data-tour="pendamping-chat">
       <div
         ref={ruang}
-        className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4"
+        className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
       >
         {kosong ? (
-          <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-mist">
-              {NAMA_PENDAMPING} siap menemani. Mau menyusun rencana atau sekadar bercerita, tulis saja.
+          <div className="mx-auto max-w-md pt-6">
+            <p className="text-center text-sm leading-relaxed text-mist">
+              {NAMA_PENDAMPING} siap menemani. Mau menyusun rencana atau sekadar
+              bercerita, tulis saja.
             </p>
-            <ul className="divide-y divide-line border-y border-line">
+            <div className="mt-5 flex flex-col items-stretch gap-2">
               {SARAN.map((s) => (
-                <li key={s}>
-                  <button
-                    type="button"
-                    onClick={() => kirim(s)}
-                    className="flex min-h-11 w-full items-center py-2.5 text-left text-[13px] text-mist transition hover:text-white"
-                  >
-                    {s}
-                  </button>
-                </li>
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => kirim(s)}
+                  className="min-h-11 rounded-2xl border border-line bg-surface/70 px-4 py-2.5 text-left text-[13.5px] leading-snug text-mist transition hover:border-arcana/50 hover:text-white"
+                >
+                  {s}
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
         ) : null}
 
         {bubbles.map((b, i) => {
           const pengguna = b.role === "user";
+          // Pesan berurutan dari pengirim yang sama dirapatkan jaraknya,
+          // seperti aplikasi obrolan pada umumnya.
+          const sekelompok = i > 0 && bubbles[i - 1].role === b.role;
+          const jam = jamKecil(b.waktu);
           return (
             <motion.div
               key={b.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 340, damping: 32 }}
-              // Pemisah antar giliran: garis rambut, bukan gelembung yang
-              // ditumpuk di atas gelembung.
-              className={cn(i > 0 && "border-t border-line pt-4", pengguna && "flex justify-end")}
+              className={cn("flex", pengguna ? "justify-end" : "justify-start", sekelompok && "-mt-1")}
             >
-              {pengguna ? (
-                <div className="max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-arcana/25 bg-arcana/15 px-3.5 py-2.5 text-[15px] leading-relaxed text-white">
-                  {b.content}
-                </div>
-              ) : (
-                <div className="w-full">
-                  <p className="mb-1.5 text-[10px] font-semibold tracking-[0.14em] text-aurum-lembut uppercase">
-                    {NAMA_PENDAMPING}
-                  </p>
-                  <div className="space-y-2 text-[15px] leading-[1.7] text-white/95">
+              <div
+                className={cn(
+                  "max-w-[82%] px-3.5 py-2.5 text-[15px] leading-relaxed break-words min-[480px]:max-w-[76%] sm:max-w-[70%]",
+                  pengguna
+                    ? "rounded-3xl rounded-br-md bg-arcana-kuat text-white"
+                    : "rounded-3xl rounded-bl-md border border-line/70 bg-surface text-white/95",
+                )}
+              >
+                {pengguna ? (
+                  <p className="whitespace-pre-wrap">{b.content}</p>
+                ) : (
+                  <div className="space-y-2.5">
                     <Isi teks={b.content} />
                   </div>
-                </div>
-              )}
+                )}
+                {jam ? (
+                  <p
+                    className={cn(
+                      "mt-1 text-right text-[10px] leading-none",
+                      pengguna ? "text-white/60" : "text-mist/80",
+                    )}
+                  >
+                    {jam}
+                  </p>
+                ) : null}
+              </div>
             </motion.div>
           );
         })}
 
         {gagal ? (
-          <div className="rounded-[10px] border border-bahaya/35 px-3.5 py-3">
-            <div className="flex gap-2.5">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-bahaya" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] leading-relaxed text-white/90">{gagal.pesan}</p>
-                <button
-                  type="button"
-                  onClick={() => kirim("", gagal)}
-                  className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-[12.5px] font-medium text-mist transition hover:border-arcana/60 hover:text-white"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                  Coba lagi
-                </button>
+          <div className="flex justify-start">
+            <div className="max-w-[82%] rounded-3xl rounded-bl-md border border-bahaya/35 bg-surface px-3.5 py-3 sm:max-w-[70%]">
+              <div className="flex gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-bahaya" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] leading-relaxed text-white/90">{gagal.pesan}</p>
+                  <button
+                    type="button"
+                    onClick={() => kirim("", gagal)}
+                    className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-[12.5px] font-medium text-mist transition hover:border-arcana/60 hover:text-white"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                    Coba lagi
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         ) : null}
 
-        {chat.isPending ? <SedangMenyusun label={NAMA_PENDAMPING} /> : null}
+        {chat.isPending ? (
+          <div className="flex justify-start">
+            <div className="rounded-3xl rounded-bl-md border border-line/70 bg-surface px-3.5 py-3">
+              <SedangMenyusun label={NAMA_PENDAMPING} />
+            </div>
+          </div>
+        ) : null}
       </div>
 
-      {/* Kotak pesan. Jarak bawahnya mengikuti safe-area perangkat supaya tidak
-          tertutup bilah gestur di ponsel yang tidak punya tombol. */}
-      <div className="shrink-0 border-t border-line px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {/* Kotak pesan menempel di bawah ruangan; jarak bawahnya mengikuti
+          safe-area perangkat supaya tidak tertutup bilah gestur. */}
+      <div className="shrink-0 border-t border-line/60 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4">
         <div className="flex items-end gap-2">
           <textarea
             ref={kotak}
@@ -324,14 +418,15 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
             rows={1}
             maxLength={4000}
             placeholder="Tulis untuk Soul Arbiter..."
-            className="max-h-[132px] min-h-[44px] flex-1 resize-none rounded-[10px] border border-line bg-void2/60 px-3.5 py-3 text-[15px] leading-snug text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
+            aria-label="Tulis pesan untuk Soul Arbiter"
+            className="max-h-[132px] min-h-[44px] flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-3 text-[15px] leading-snug text-white outline-none transition placeholder:text-mist focus:border-arcana/60"
           />
           <button
             type="button"
             onClick={() => kirim(pesan)}
             disabled={!pesan.trim() || chat.isPending}
             aria-label="Kirim pesan"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-arcana/40 bg-arcana/20 text-white transition hover:bg-arcana/30 disabled:opacity-40"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-arcana-kuat text-white transition hover:bg-arcana2 disabled:opacity-40"
           >
             {chat.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -340,9 +435,13 @@ export function CompanionChat({ initial = [] }: { initial?: ChatLog[] }) {
             )}
           </button>
         </div>
-        <p className="mt-2 hidden text-[11px] text-mist sm:block">
-          Enter mengirim, Shift+Enter membuat baris baru.
-        </p>
+        {pesan.length > 3500 ? (
+          <p className="mt-1.5 text-right text-[11px] text-mist">{pesan.length}/4000</p>
+        ) : (
+          <p className="mt-1.5 hidden text-[11px] text-mist sm:block">
+            Enter mengirim, Shift+Enter membuat baris baru.
+          </p>
+        )}
       </div>
     </div>
   );

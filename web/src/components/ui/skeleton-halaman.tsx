@@ -61,15 +61,31 @@ export function SkeletonDaftar({ label }: { label: string }) {
   );
 }
 
-/** Pendamping: gelembung percakapan dan kotak tulis di bawah. */
+/** Pendamping: kepala ruang obrolan, gelembung kiri-kanan, kotak tulis. */
 export function SkeletonPendamping({ label }: { label: string }) {
   return (
-    <Kerangka label={label}>
-      <Blok className="h-16 w-3/4" />
-      <Blok className="ml-auto h-16 w-2/3" />
-      <Blok className="h-24 w-3/4" />
-      <Blok className="h-12 w-full" />
-    </Kerangka>
+    <div
+      data-loading-skeleton
+      role="status"
+      aria-busy="true"
+      aria-label={label}
+      className="mx-auto flex h-dvh w-full max-w-3xl flex-col"
+    >
+      <span className="sr-only">{label}</span>
+      <div className="flex items-center gap-2 border-b border-line/60 px-3 py-2.5 sm:px-4">
+        <Blok className="h-11 w-11 rounded-full" />
+        <Blok className="h-10 w-10 rounded-full" />
+        <Blok className="h-5 w-32" />
+      </div>
+      <div className="flex-1 space-y-2.5 px-3 py-4 sm:px-4">
+        <Blok className="h-16 w-3/4 rounded-3xl rounded-bl-md" />
+        <Blok className="ml-auto h-12 w-2/3 rounded-3xl rounded-br-md" />
+        <Blok className="h-20 w-3/4 rounded-3xl rounded-bl-md" />
+      </div>
+      <div className="border-t border-line/60 px-3 py-2.5 sm:px-4">
+        <Blok className="h-11 w-full rounded-3xl" />
+      </div>
+    </div>
   );
 }
 

@@ -31,6 +31,7 @@ const TAB = [
 export function NavBawah() {
   const pathname = usePathname();
   const layarKecil = useLayarKecil();
+  if (pathname === "/companion") return null;
   if (!NATIVE && !layarKecil) return null;
 
   return (

@@ -109,6 +109,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [terbuka]);
 
+  // Pendamping adalah ruang obrolan penuh: tanpa bilah atas dan tanpa menu
+  // bawah, supaya percakapan mendapat seluruh layar. Jalan keluarnya tombol
+  // kembali di kepala ruangan; halaman lain tidak berubah sama sekali.
+  if (pathname === "/companion") {
+    return <div className="h-dvh">{children}</div>;
+  }
+
   const brand = (
     <Link href="/dashboard" prefetch={true} className="flex items-center gap-2.5 sm:gap-3">
       <LogoArutha className="h-8" prioritas />

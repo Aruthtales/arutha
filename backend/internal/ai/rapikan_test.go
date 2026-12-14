@@ -85,3 +85,33 @@ func TestRapikanBalasanBlokKodeUtuh(t *testing.T) {
 		t.Errorf("\nharap : %q\ndapat : %q", harap, dapat)
 	}
 }
+
+func TestUtuhkanAkhir(t *testing.T) {
+	kasus := []struct {
+		nama      string
+		masuk     string
+		terpotong bool
+		mau       string
+	}{
+		{"utuh dibiarkan", "Kamu capek, itu wajar. Istirahat dulu ya.", false, "Kamu capek, itu wajar. Istirahat dulu ya."},
+		{"terpotong tengah kata", "Kamu capek, itu wajar banget dan nggak apa-apa. Sekarang coba rebahan dulu, lalu matiin semua pikiran soal targ", true, "Kamu capek, itu wajar banget dan nggak apa-apa."},
+		{"belum ditutup titik", "Kamu capek, itu wajar banget dan nggak apa-apa. Sekarang coba rebahan dulu", false, "Kamu capek, itu wajar banget dan nggak apa-apa."},
+		{"satu kalimat belum ditutup", "Istirahat dulu", true, "Istirahat dulu."},
+	}
+	for _, k := range kasus {
+		if dapat := UtuhkanAkhir(k.masuk, k.terpotong); dapat != k.mau {
+			t.Errorf("%s: dapat %q, mau %q", k.nama, dapat, k.mau)
+		}
+	}
+}
+
+func TestBatasiDuaParagraf(t *testing.T) {
+	masuk := "Paragraf satu.\n\nParagraf dua.\n\nParagraf tiga.\n\nParagraf empat?"
+	if dapat := BatasiDuaParagraf(masuk); dapat != "Paragraf satu.\n\nParagraf dua. Paragraf tiga. Paragraf empat?" {
+		t.Errorf("obrolan biasa: dapat %q", dapat)
+	}
+	rencana := "Ini rencananya.\n\n1. Hari pertama baca.\n2. Hari kedua latihan.\n\nSemangat ya."
+	if dapat := BatasiDuaParagraf(rencana); dapat != rencana {
+		t.Errorf("rencana terstruktur tidak boleh diubah: dapat %q", dapat)
+	}
+}

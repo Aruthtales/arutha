@@ -72,6 +72,7 @@ func rapikanTeksBebas(s string) string {
 	// layar ponsel jadi aneh, jadi disamakan dengan spasi biasa.
 	s = reSpasiKhusus.ReplaceAllString(s, " ")
 
+	s = reGarisPemisah.ReplaceAllString(s, "")
 	s = reJudulMarkdown.ReplaceAllString(s, "")
 	s = reButirBintang.ReplaceAllString(s, "$1- ")
 	s = reSeruBeruntun.ReplaceAllString(s, "!")
@@ -80,4 +81,73 @@ func rapikanTeksBebas(s string) string {
 	s = reSpasiAkhir.ReplaceAllString(s, "\n")
 	s = reBarisKosong.ReplaceAllString(s, "\n\n")
 	return s
+}
+
+// reGarisPemisah membuang garis pemisah markdown (---, ***, ___) yang tidak
+// dirender antarmuka dan hanya tampil mentah di gelembung obrolan.
+var reGarisPemisah = regexp.MustCompile(`(?m)^[ \t]*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$\n?`)
+
+// reButirDaftar menandai baris daftar; balasan berdaftar adalah pengecualian
+// terstruktur dari batas dua paragraf.
+var reButirDaftar = regexp.MustCompile(`(?m)^[ \t]*(?:[-*+]|\d+[.)])[ \t]+`)
+
+// BatasiDuaParagraf menggabungkan paragraf ketiga dan seterusnya ke paragraf
+// kedua untuk obrolan biasa. Balasan yang memang terstruktur (ada daftar atau
+// blok kode, mis. rencana yang diminta pengguna) dibiarkan apa adanya: di
+// sana memaksa dua paragraf justru membuat isinya ambigu.
+func BatasiDuaParagraf(teks string) string {
+	if strings.Contains(teks, "```") || reButirDaftar.MatchString(teks) {
+		return teks
+	}
+	paragraf := strings.Split(teks, "\n\n")
+	if len(paragraf) <= 2 {
+		return teks
+	}
+	// Baris tunggal di dalam paragraf digabung dengan spasi supaya hasil
+	// gabungannya tetap terbaca sebagai satu paragraf utuh.
+	rapat := make([]string, 0, len(paragraf))
+	for _, p := range paragraf {
+		if p = strings.Join(strings.Fields(p), " "); p != "" {
+			rapat = append(rapat, p)
+		}
+	}
+	if len(rapat) <= 2 {
+		return strings.Join(rapat, "\n\n")
+	}
+	return rapat[0] + "\n\n" + strings.Join(rapat[1:], " ")
+}
+
+// UtuhkanAkhir memastikan balasan tidak pernah berakhir menggantung di tengah
+// kata atau kalimat. Bila model berhenti karena batas token (terpotong) atau
+// kalimat terakhirnya memang belum ditutup tanda akhir, teks dipangkas ke
+// kalimat lengkap terakhir. Balasan yang sudah berakhir utuh tidak diubah.
+func UtuhkanAkhir(teks string, terpotong bool) string {
+	t := strings.TrimSpace(teks)
+	if t == "" || strings.HasSuffix(t, "```") {
+		return t
+	}
+	terakhir := []rune(t)
+	switch terakhir[len(terakhir)-1] {
+	case '.', '!', '?', '"', '\'', ')', ':', ';':
+		if !terpotong {
+			return t
+		}
+	}
+	// Cari tanda akhir kalimat terakhir yang diikuti spasi/baris baru atau
+	// berada cukup jauh dari awal, lalu pangkas sesudahnya.
+	batas := -1
+	for i, r := range t {
+		if (r == '.' || r == '!' || r == '?') && i > 40 {
+			batas = i + len(string(r))
+		}
+	}
+	if batas > 0 && batas < len(t) {
+		return strings.TrimSpace(t[:batas])
+	}
+	if batas == len(t) {
+		return t
+	}
+	// Tidak ada satu pun kalimat lengkap: lebih baik ditutup titik daripada
+	// menggantung, isinya tetap yang ditulis model.
+	return t + "."
 }

@@ -116,13 +116,14 @@ func (o *OpenAICompat) Generate(ctx context.Context, req Request) (Response, err
 			tries++
 
 			began := time.Now()
-			text, err := o.call(ctx, model, key, req)
+			text, terpotong, err := o.call(ctx, model, key, req)
 			if err == nil && strings.TrimSpace(text) != "" {
 				return Response{
-					Text:     text,
-					Provider: o.name,
-					Model:    model,
-					Latency:  time.Since(began),
+					Text:      text,
+					Provider:  o.name,
+					Model:     model,
+					Terpotong: terpotong,
+					Latency:   time.Since(began),
 				}, nil
 			}
 			if err == nil {
@@ -137,7 +138,7 @@ func (o *OpenAICompat) Generate(ctx context.Context, req Request) (Response, err
 	return Response{}, lastErr
 }
 
-func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request) (string, error) {
+func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request) (string, bool, error) {
 	msgs := make([]oaMessage, 0, len(req.Messages)+1)
 	if req.System != "" {
 		msgs = append(msgs, oaMessage{Role: string(RoleSystem), Content: req.System})
@@ -146,7 +147,7 @@ func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request)
 		msgs = append(msgs, oaMessage{Role: string(m.Role), Content: m.Content})
 	}
 	if len(msgs) == 0 {
-		return "", fmt.Errorf("%s: tidak ada pesan untuk dikirim", o.name)
+		return "", false, fmt.Errorf("%s: tidak ada pesan untuk dikirim", o.name)
 	}
 
 	// Gambar (bila ada) ditempelkan ke pesan terakhir sebagai daftar bagian,
@@ -178,12 +179,12 @@ func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request)
 
 	payload, err := json.Marshal(body)
 	if err != nil {
-		return "", fmt.Errorf("%s: gagal menyusun permintaan: %w", o.name, err)
+		return "", false, fmt.Errorf("%s: gagal menyusun permintaan: %w", o.name, err)
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, o.baseURL+"/chat/completions", bytes.NewReader(payload))
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", o.name, err)
+		return "", false, fmt.Errorf("%s: %w", o.name, err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Authorization", "Bearer "+key)
@@ -193,27 +194,27 @@ func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request)
 
 	resp, err := o.client.Do(httpReq)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", o.name, err)
+		return "", false, fmt.Errorf("%s: %w", o.name, err)
 	}
 	defer resp.Body.Close()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return "", fmt.Errorf("%s: gagal membaca jawaban: %w", o.name, err)
+		return "", false, fmt.Errorf("%s: gagal membaca jawaban: %w", o.name, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", &statusError{Provider: o.name, Status: resp.StatusCode, Body: string(raw)}
+		return "", false, &statusError{Provider: o.name, Status: resp.StatusCode, Body: string(raw)}
 	}
 
 	var out oaResponse
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return "", fmt.Errorf("%s: jawaban tidak dapat dibaca: %w", o.name, err)
+		return "", false, fmt.Errorf("%s: jawaban tidak dapat dibaca: %w", o.name, err)
 	}
 	if out.Error != nil {
-		return "", &statusError{Provider: o.name, Status: http.StatusBadRequest, Body: out.Error.Message}
+		return "", false, &statusError{Provider: o.name, Status: http.StatusBadRequest, Body: out.Error.Message}
 	}
 	if len(out.Choices) == 0 {
-		return "", fmt.Errorf("%s: jawaban kosong", o.name)
+		return "", false, fmt.Errorf("%s: jawaban kosong", o.name)
 	}
 
 	msg := out.Choices[0].Message
@@ -222,5 +223,5 @@ func (o *OpenAICompat) call(ctx context.Context, model, key string, req Request)
 		// Sebagian model "reasoning" menaruh seluruh isi di kolom reasoning.
 		text = strings.TrimSpace(msg.Reasoning)
 	}
-	return text, nil
+	return text, out.Choices[0].FinishReason == "length", nil
 }
