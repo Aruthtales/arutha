@@ -13,6 +13,13 @@
   --color-void2: #100e22; /* tenggelam: jalur progres, kolom masukan */
   --color-surface: #1e1b3a; /* panel kaca matte */
   --color-surface2: #272347; /* kartu di atas panel */
+  /* Punggung kartu tarot tertutup: harus cukup lebih terang dari kanvas
+     indigo supaya kipasnya terbaca sebagai kartu, bukan menyatu dengan
+     latar (1,7:1 terhadap kanvas; tetap 1,5:1 saat diredupkan sesudah ada
+     kartu yang dibuka). Tepi emas redupnya yang memisahkan kartu dari
+     tetangganya, sama seperti kartu tarot landing dan auth. */
+  --color-punggung-kartu: #3d3676;
+  --color-punggung-kartu-terang: #4a418c; /* sorotan cahaya di kepala kartu */
   /* Garis rambut gading: terbaca sebagai tepi cahaya, bukan kotak. */
   --color-line: rgba(237, 233, 222, 0.11);
 
@@ -196,6 +203,29 @@
     box-shadow:
       0 24px 60px rgba(0, 0, 0, 0.34),
       inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  /* Punggung kartu tarot tertutup pada kipas tarot harian. Permukaannya
+     indigo-violet yang jelas lebih terang dari kanvas, tepi emas redup,
+     bayangan lembut — bahasa yang sama dengan kartu tarot landing/auth,
+     supaya kartu yang belum dibuka tetap terbaca sebagai kartu di atas
+     latar indigo dan terpisah dari kartu di sebelahnya. */
+  .punggung-tarot {
+    background:
+      radial-gradient(
+        125% 72% at 50% 0%,
+        color-mix(in oklab, var(--color-jiwa) 22%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(
+        168deg,
+        var(--color-punggung-kartu-terang),
+        var(--color-punggung-kartu) 58%,
+        color-mix(in oklab, var(--color-punggung-kartu) 82%, var(--color-void))
+      );
+    border: 1px solid color-mix(in oklab, var(--color-aurum-lembut) 55%, transparent);
+    box-shadow:
+      0 10px 24px rgba(6, 4, 18, 0.5),
+      inset 0 1px 0 rgba(237, 233, 222, 0.14);
   }
   /* Langit bintang auth digambar sekali ke kanvas; geraknya hanya geseran
      transform pelan oleh compositor, bukan repaint. */

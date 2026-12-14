@@ -145,7 +145,10 @@ function KartuKipas({
         // tidak berpindah sama sekali.
         transform: `translateX(-50%) translateY(${terpilih ? -14 : acak ? -12 : 0}px) rotate(${sudut + acak * 9}deg)`,
         transformOrigin: PUSAT_PUTAR,
-        opacity: redup ? 0.45 : 1,
+        // Redupnya cukup untuk membuat kartu terbuka menonjol, tapi tidak
+        // sampai punggung kartu tertutup tenggelam ke latar indigo — dulu
+        // 0,45 dan kartunya nyaris tidak terlihat sesudah ada yang dibuka.
+        opacity: redup ? 0.78 : 1,
         transition: kurangGerak
           ? "none"
           : "transform 480ms cubic-bezier(.3,.8,.4,1), opacity 480ms ease",
@@ -163,16 +166,28 @@ function KartuKipas({
           transition: kurangGerak ? "none" : "transform 560ms cubic-bezier(.2,.7,.3,1)",
         }}
       >
-        {/* Punggung kartu — warna rata, tanpa gradien dan tanpa kilau
-            berjalan: aturan tampilan aplikasi ini memang tanpa gradien. */}
+        {/* Punggung kartu — indigo-violet yang jelas lebih terang dari
+            kanvas, tepi emas redup, bingkai dalam, dan emblem bintang di
+            tengah, sama seperti kartu tarot landing/auth. Dulu permukaannya
+            `surface2` dengan garis rambut: kontras di atas hitam, tetapi
+            tenggelam begitu kanvas diangkat ke indigo. */}
         <span
           className={cn(
-            "absolute inset-0 grid place-items-center rounded-[7px] border border-line bg-surface2",
-            !terpilih && bolehPilih && "transition-colors group-hover:border-aurum-lembut/60",
+            "punggung-tarot absolute inset-0 grid place-items-center rounded-[7px]",
+            !terpilih &&
+              bolehPilih &&
+              "transition-[border-color,filter] group-hover:border-aurum-lembut/85 group-hover:brightness-125",
           )}
           style={{ backfaceVisibility: "hidden" }}
         >
-          <span className="text-[13px] text-aurum-lembut" aria-hidden>
+          <span
+            className="pointer-events-none absolute inset-[5px] rounded-[5px] border border-aurum-lembut/35"
+            aria-hidden
+          />
+          <span
+            className="grid aspect-square h-[34%] place-items-center rounded-full border border-aurum-lembut/50 text-[15px] leading-none text-aurum-lembut"
+            aria-hidden
+          >
             ✦
           </span>
         </span>
@@ -423,7 +438,7 @@ export function TarotHarian({ initial }: { initial?: TarotHariIni | null }) {
                 ) : (
                   <span
                     className={cn(
-                      "grid h-14 w-10 shrink-0 place-items-center rounded-[5px] border border-dashed border-line/70 text-[11px] text-aurum-lembut/50",
+                      "grid h-14 w-10 shrink-0 place-items-center rounded-[5px] border border-dashed border-aurum-lembut/35 bg-surface/50 text-[11px] text-aurum-lembut/80",
                       dipilih && "animate-pulse",
                     )}
                     aria-hidden
