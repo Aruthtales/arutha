@@ -42,14 +42,14 @@ export function WordmarkArutha({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-end gap-[.04em] leading-[.92] font-semibold tracking-[.07em] text-gading",
+        "inline-flex items-end gap-[.03em] leading-none font-semibold tracking-[.07em] text-gading",
         className,
       )}
       role="img"
       aria-label="Arutha"
     >
-      <HurufA className="block h-[1.02em] w-auto translate-y-[.04em] drop-shadow-[0_0_5px_rgba(198,164,99,.45)]" />
-      <span aria-hidden="true" className="bg-[linear-gradient(100deg,var(--color-gading)_30%,#f7ead0_48%,var(--color-aurum)_55%,var(--color-gading)_72%)] bg-clip-text text-transparent">RUTHA</span>
+      <HurufA className="block h-[.92em] -translate-y-[.05em] w-auto drop-shadow-[0_0_4px_rgba(198,164,99,.35)]" />
+      <span aria-hidden="true">RUTHA</span>
     </span>
   );
 }

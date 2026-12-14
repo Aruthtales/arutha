@@ -43,5 +43,11 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@10.33.0"
+  "packageManager": "pnpm@10.33.0",
+  "browserslist": [
+    "chrome 120",
+    "edge 120",
+    "firefox 120",
+    "safari 17"
+  ]
 }

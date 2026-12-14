@@ -64,6 +64,12 @@ const nextConfig: NextConfig = {
             dynamic: 30,
             static: 30,
           },
+          // Impor ikon/animasi dipangkas per nama yang benar-benar dipakai,
+          // bukan menyeret seluruh pustakanya ke bundel tiap halaman.
+          optimizePackageImports: ["lucide-react", "framer-motion"],
+          // CSS digabung per grafik rute: halaman publik tidak ikut
+          // mengunduh CSS halaman dalam yang tidak pernah direndernya.
+          cssChunking: "graph",
         },
 
         /* Header keamanan (baseline Zennn + temuan PageSpeed 14 Des):
