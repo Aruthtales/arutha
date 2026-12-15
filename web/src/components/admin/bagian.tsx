@@ -50,9 +50,18 @@ export function Kelompok({
   );
 }
 
-/** Satu-satunya lapisan permukaan di dalam konsol admin. */
+/** Satu-satunya lapisan permukaan di dalam konsol admin: kaca matte indigo. */
 export function Kotak({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("panel overflow-hidden", className)}>{children}</div>;
+  return (
+    <div
+      className={cn(
+        "panel overflow-hidden border-white/10 bg-white/[0.04] shadow-[inset_0_1px_0_rgba(237,233,222,0.08),0_18px_44px_rgba(6,4,18,0.32)] backdrop-blur-xl",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** Satu baris di dalam `Kotak`. Pemisah antar baris dibuat induknya. */

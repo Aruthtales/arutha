@@ -23,10 +23,7 @@ export function RiwayatAdmin() {
   const riwayat: AdminTindakan[] = data?.riwayat ?? [];
 
   return (
-    <Kelompok
-      judul="Jejak tindakan"
-      keterangan="Terbaru di atas. Tindakan yang mengubah data pengguna selalu tercatat di sini, termasuk alasan yang kamu tulis."
-    >
+    <Kelompok judul="Jejak tindakan">
       <Kotak className="divide-y divide-line">
         {isLoading && riwayat.length === 0 ? (
           <Kosong>Memuat riwayat…</Kosong>

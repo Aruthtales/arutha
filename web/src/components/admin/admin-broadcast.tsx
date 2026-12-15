@@ -66,17 +66,13 @@ export function AdminBroadcast() {
   }
 
   return (
-    <section className="panel p-5 sm:p-6">
+    <section className="panel border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl sm:p-6">
       <header className="mb-4 flex items-start gap-3">
         <span className="mt-0.5 text-arcana">
           <Megaphone className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-white">Kirim Surat ke Semua Peserta</h2>
-          <p className="mt-1 text-xs text-mist">
-            Khusus admin. Surat ini muncul di kotak surat setiap pengguna, termasuk akunmu
-            sendiri.
-          </p>
+          <h2 className="text-sm font-semibold text-white">Surat ke semua peserta</h2>
         </div>
       </header>
 
@@ -103,7 +99,7 @@ export function AdminBroadcast() {
             className="w-full resize-y rounded-xl border border-line bg-void2/70 px-3.5 py-3 text-sm leading-relaxed text-white placeholder:text-mist transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30"
           />
           <p className="text-xs text-mist">
-            {isi.trim().length}/{ISI_MAKS} huruf — baris baru akan tampil apa adanya di surat.
+            {isi.trim().length}/{ISI_MAKS}
           </p>
         </div>
 

@@ -46,6 +46,7 @@ const MISI_KOSONG: AdminMisiBody = {
  */
 export function KelolaMisi() {
   const [saring, setSaring] = useState("pending");
+  const [formTerbuka, setFormTerbuka] = useState(false);
 
   const { data: daftarMisi, isLoading } = useQuery({
     queryKey: misiKey,
@@ -71,10 +72,7 @@ export function KelolaMisi() {
 
   return (
     <div className="space-y-6">
-      <Kelompok
-        judul="Antrean pengajuan"
-        keterangan="Hanya keputusanmu yang mengubah status pengajuan. Menyetujui akan memberi XP (dan satu kenaikan dimensi bila misinya menunjuk dimensi) sesuai isi misinya."
-      >
+      <Kelompok judul="Antrean pengajuan">
         <div className="mb-2.5 flex flex-wrap gap-1.5">
           {SARING.map((s) => (
             <button
@@ -82,7 +80,7 @@ export function KelolaMisi() {
               type="button"
               onClick={() => setSaring(s.nilai)}
               aria-pressed={saring === s.nilai}
-              className={`rounded-lg border px-3 py-1.5 text-xs transition ${
+              className={`min-h-11 rounded-full border px-3.5 text-xs transition ${
                 saring === s.nilai
                   ? "border-arcana/60 bg-arcana/10 font-semibold text-arcana"
                   : "border-line text-mist hover:text-white"
@@ -106,28 +104,36 @@ export function KelolaMisi() {
         </Kotak>
       </Kelompok>
 
-      <Kelompok
-        judul="Buat misi baru"
-        keterangan="Misi aktif tampil ke semua pengguna di tab Spesial. Yang tingkatnya belum memenuhi syarat minimum melihatnya terkunci dan belum bisa mengirim bukti; XP hanya masuk setelah kamu menyetujui pengajuannya di antrean di atas."
-      >
-        <Kotak>
-          <div className="p-4 sm:p-5">
-            <FormMisi
-              awal={MISI_KOSONG}
-              labelTombol="Buat misi"
-              ikon={<Plus className="h-4 w-4" />}
-              buat={(body) => api.adminBuatMisi(body)}
-            />
-          </div>
-        </Kotak>
-      </Kelompok>
+      <div>
+        <button
+          type="button"
+          onClick={() => setFormTerbuka((v) => !v)}
+          aria-expanded={formTerbuka}
+          className="flex min-h-11 items-center gap-2 rounded-full border border-arcana/50 bg-arcana/10 px-4 text-sm font-semibold text-white backdrop-blur-xl transition hover:bg-arcana/20"
+        >
+          <Plus className="h-4 w-4" />
+          {formTerbuka ? "Tutup formulir" : "Buat misi baru"}
+        </button>
+        {formTerbuka ? (
+          <Kotak className="mt-3">
+            <div className="p-4 sm:p-5">
+              <FormMisi
+                awal={MISI_KOSONG}
+                labelTombol="Buat misi"
+                ikon={<Plus className="h-4 w-4" />}
+                buat={(body) => api.adminBuatMisi(body)}
+              />
+            </div>
+          </Kotak>
+        ) : null}
+      </div>
 
-      <Kelompok judul="Daftar misi" keterangan={`${misi.length} misi spesial tersimpan.`}>
+      <Kelompok judul={`Daftar misi (${misi.length})`}>
         <Kotak className="divide-y divide-line">
           {isLoading && misi.length === 0 ? (
             <Kosong>Memuat misi…</Kosong>
           ) : misi.length === 0 ? (
-            <Kosong>Belum ada misi spesial. Buat yang pertama di atas.</Kosong>
+            <Kosong>Belum ada misi spesial.</Kosong>
           ) : (
             misi.map((m) => <BarisMisi key={m.id} m={m} />)
           )}
@@ -226,10 +232,6 @@ function BarisMisi({ m }: { m: AdminMisiSpesial }) {
             <Trash2 className="h-4 w-4" />
             Hapus misi
           </Button>
-          <p className="mt-2 text-[11px] text-mist">
-            Menghapus misi ikut menghapus {m.menunggu + m.disetujui} pengajuan yang terikat
-            padanya. Tidak bisa dibatalkan.
-          </p>
         </div>
       </div>
     </Lipat>

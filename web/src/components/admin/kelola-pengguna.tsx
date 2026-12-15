@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Search, Trash2 } from "lucide-react";
+import { Loader2, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { DIMENSION_LABEL, DIMENSIONS, type PenggunaAdmin } from "@/lib/types";
@@ -10,9 +10,8 @@ import { NAMA_LANGKA } from "../profile/talent-gacha";
 import { useToast } from "../toast";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Lipat } from "../ui/lipat";
 import { riwayatKey } from "./antrean-pengajuan";
-import { Kelompok, Kosong, Kotak, Lencana, tanggal } from "./bagian";
+import { Kosong, Kotak, Lencana, tanggal } from "./bagian";
 
 /** Kunci kueri daftar pengguna. Pencarian jadi bagian kuncinya. */
 export const penggunaKey = (cari: string) => ["admin-pengguna", cari] as const;
@@ -28,6 +27,7 @@ export const penggunaKey = (cari: string) => ["admin-pengguna", cari] as const;
 export function KelolaPengguna() {
   const [cari, setCari] = useState("");
   const [tanya, setTanya] = useState("");
+  const [terpilih, setTerpilih] = useState<PenggunaAdmin | null>(null);
 
   // Menunda pencarian 350 ms supaya tidak ada satu permintaan per ketikan.
   useEffect(() => {
@@ -44,54 +44,126 @@ export function KelolaPengguna() {
   const daftar: PenggunaAdmin[] = data?.pengguna ?? [];
 
   return (
-    <div className="space-y-6">
-      <Kelompok
-        judul="Cari pengguna"
-        keterangan="Nama, nama pengguna, atau surel. Kosongkan untuk melihat akun terbaru."
-      >
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-mist"
+    <div className="space-y-5">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-mist"
+          aria-hidden
+        />
+        <input
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder="Cari nama, @username, atau surel"
+          aria-label="Cari pengguna"
+          className="h-11 w-full rounded-2xl border border-white/10 bg-white/[0.04] pr-10 pl-10 text-sm text-white backdrop-blur-xl placeholder:text-mist transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30"
+        />
+        {isFetching ? (
+          <Loader2
+            className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-mist"
             aria-hidden
           />
-          <input
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
-            placeholder="mis. aruthtale atau @aruth"
-            aria-label="Cari pengguna"
-            className="h-11 w-full rounded-xl border border-line bg-void2/70 pr-10 pl-10 text-sm text-white placeholder:text-mist transition focus:border-arcana focus:outline-none focus:ring-2 focus:ring-arcana/30"
-          />
-          {isFetching ? (
-            <Loader2
-              className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-mist"
-              aria-hidden
-            />
-          ) : null}
-        </div>
-        <p className="mt-2 text-xs text-mist">
-          {isFetching && daftar.length === 0
-            ? "Mencari…"
-            : `${daftar.length} akun ditampilkan${tanya ? ` untuk “${tanya}”` : " (terbaru dulu)"}.`}
-        </p>
-      </Kelompok>
+        ) : null}
+      </div>
+      <p className="-mt-3 text-xs text-mist tabular-nums">
+        {isFetching && daftar.length === 0 ? "Mencari…" : `${daftar.length} akun`}
+      </p>
 
-      <Kelompok judul="Daftar akun">
-        <Kotak className="divide-y divide-line">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Kotak>
           {daftar.length === 0 ? (
-            <Kosong>
-              {isFetching ? "Mencari…" : "Tidak ada akun yang cocok. Coba kata kunci lain."}
-            </Kosong>
+            <Kosong>{isFetching ? "Mencari…" : "Tidak ada akun yang cocok."}</Kosong>
           ) : (
-            daftar.map((p) => <BarisAkun key={p.id} p={p} />)
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-line text-[11px] tracking-wide text-mist uppercase">
+                  <th className="px-4 py-3 font-semibold">Pengguna</th>
+                  <th className="px-3 py-3 font-semibold">Lv</th>
+                  <th className="px-3 py-3 font-semibold">XP</th>
+                  <th className="hidden px-3 py-3 font-semibold sm:table-cell">Streak</th>
+                  <th className="hidden px-4 py-3 font-semibold md:table-cell">Terakhir aktif</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {daftar.map((pengguna) => (
+                  <tr
+                    key={pengguna.id}
+                    onClick={() => setTerpilih(pengguna)}
+                    className={`cursor-pointer transition hover:bg-white/[0.04] ${
+                      terpilih?.id === pengguna.id ? "bg-arcana/10" : ""
+                    }`}
+                  >
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setTerpilih(pengguna)}
+                        aria-label={`Buka detail ${pengguna.username}`}
+                        className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 text-left font-semibold text-white"
+                      >
+                        {pengguna.nama || pengguna.username}
+                        <Lencana tone="mist">@{pengguna.username}</Lencana>
+                        {pengguna.role === "admin" ? <Lencana tone="arcana">admin</Lencana> : null}
+                        {!pengguna.sudah_perkenalan ? (
+                          <Lencana tone="bahaya">belum perkenalan</Lencana>
+                        ) : null}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3 text-white tabular-nums">{pengguna.level}</td>
+                    <td className="px-3 py-3 text-white tabular-nums">{formatNumber(pengguna.xp)}</td>
+                    <td className="hidden px-3 py-3 text-mist tabular-nums sm:table-cell">
+                      {pengguna.streak}
+                    </td>
+                    <td className="hidden px-4 py-3 text-mist md:table-cell">
+                      {pengguna.terakhir_aktif || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </Kotak>
-      </Kelompok>
+
+        {terpilih ? (
+          <>
+            <button
+              type="button"
+              aria-label="Tutup detail pengguna"
+              onClick={() => setTerpilih(null)}
+              className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm xl:hidden"
+            />
+            <aside className="fixed inset-x-0 bottom-0 z-[61] max-h-[86dvh] overflow-y-auto rounded-t-3xl border border-white/10 bg-void/90 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:p-5 xl:sticky xl:top-24 xl:z-auto xl:max-h-[calc(100dvh-7rem)] xl:rounded-3xl">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-bold text-white">
+                    {terpilih.nama || terpilih.username}
+                  </h2>
+                  <p className="text-xs text-mist">
+                    @{terpilih.username} · Lv {terpilih.level} · {formatNumber(terpilih.xp)} XP
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTerpilih(null)}
+                  aria-label="Tutup"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 text-mist transition hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <DetailAkun key={terpilih.id} p={terpilih} />
+            </aside>
+          </>
+        ) : (
+          <Kotak className="hidden xl:block">
+            <Kosong>Pilih pengguna untuk melihat detail.</Kosong>
+          </Kotak>
+        )}
+      </div>
     </div>
   );
 }
 
-/** Satu akun, bisa dilipat, berisi seluruh tindakan admin atasnya. */
-function BarisAkun({ p }: { p: PenggunaAdmin }) {
+/** Detail satu akun beserta seluruh tindakan admin atasnya. */
+function DetailAkun({ p }: { p: PenggunaAdmin }) {
   const { data } = useQuery({
     queryKey: ["admin-detail", p.id],
     queryFn: () => api.adminDetailPengguna(p.id),
@@ -100,47 +172,30 @@ function BarisAkun({ p }: { p: PenggunaAdmin }) {
   const detail = data?.pengguna ?? p;
 
   return (
-    <Lipat
-      judul={
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {p.nama || p.username}
-          <Lencana tone="mist">@{p.username}</Lencana>
-          {p.role === "admin" ? <Lencana tone="arcana">admin</Lencana> : null}
-          {!p.sudah_perkenalan ? <Lencana tone="bahaya">belum perkenalan</Lencana> : null}
-        </span>
-      }
-      ringkas={`Lv ${p.level} · ${formatNumber(p.xp)} XP · rentetan ${p.streak} · aktif ${
-        p.terakhir_aktif || "belum pernah"
-      }`}
-      label={`Buka tindakan admin untuk ${p.username}`}
-    >
-      <div className="space-y-5">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
-          <Fakta label="Surel" nilai={detail.email || "—"} />
-          <Fakta label="Bergabung" nilai={tanggal(p.dibuat)} />
-          <Fakta label="Terakhir aktif" nilai={p.terakhir_aktif || "belum pernah"} />
-          <Fakta label="Bakat" nilai={formatNumber(detail.jumlah_bakat ?? 0)} />
-          <Fakta label="Misi" nilai={formatNumber(detail.jumlah_misi ?? 0)} />
-          <Fakta label="Surat" nilai={formatNumber(detail.jumlah_surat ?? 0)} />
-        </dl>
+    <div className="space-y-5">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+        <Fakta label="Surel" nilai={detail.email || "—"} />
+        <Fakta label="Bergabung" nilai={tanggal(p.dibuat)} />
+        <Fakta label="Terakhir aktif" nilai={p.terakhir_aktif || "belum pernah"} />
+        <Fakta label="Bakat" nilai={formatNumber(detail.jumlah_bakat ?? 0)} />
+        <Fakta label="Misi" nilai={formatNumber(detail.jumlah_misi ?? 0)} />
+        <Fakta label="Surat" nilai={formatNumber(detail.jumlah_surat ?? 0)} />
+      </dl>
 
-        {/* Angka berdampingan dengan labelnya (aturan #66g): lima dimensi ini
-            dibaca sebagai satu baris keadaan, bukan lima baris terpisah. */}
-        <div className="flex flex-wrap gap-x-5 gap-y-2 border-y border-line py-3">
-          {DIMENSIONS.map((d) => (
-            <p key={d} className="text-xs text-mist">
-              {DIMENSION_LABEL[d]}{" "}
-              <span className="ml-1 text-sm font-bold text-white tabular-nums">{p[d]}</span>
-            </p>
-          ))}
-        </div>
-
-        <AksiXP p={p} />
-        <AksiBakat p={p} />
-        <AksiSurat p={p} />
-        <AksiBahaya p={p} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2 border-y border-line py-3">
+        {DIMENSIONS.map((d) => (
+          <p key={d} className="text-xs text-mist">
+            {DIMENSION_LABEL[d]}{" "}
+            <span className="ml-1 text-sm font-bold text-white tabular-nums">{p[d]}</span>
+          </p>
+        ))}
       </div>
-    </Lipat>
+
+      <AksiXP p={p} />
+      <AksiBakat p={p} />
+      <AksiSurat p={p} />
+      <AksiBahaya p={p} />
+    </div>
   );
 }
 
@@ -262,10 +317,6 @@ function AksiXP({ p }: { p: PenggunaAdmin }) {
           −{Math.abs(nilai || 10)}
         </button>
       </div>
-      <p className="text-[11px] text-mist">
-        Tingkat dihitung ulang server dari XP hasil akhir, jadi XP dan tingkat tidak pernah
-        berselisih. Batas sekali beri ±100.000 XP.
-      </p>
     </div>
   );
 }
@@ -322,9 +373,6 @@ function AksiBakat({ p }: { p: PenggunaAdmin }) {
           Beri bakat
         </Button>
       </div>
-      <p className="text-[11px] text-mist">
-        Bakat yang sudah dimiliki akun ini akan ditolak server, bukan ditimpa diam-diam.
-      </p>
     </div>
   );
 }
@@ -425,11 +473,10 @@ function AksiBahaya({ p }: { p: PenggunaAdmin }) {
   });
 
   return (
-    <div className="space-y-2.5 border-t border-line pt-4">
-      <JudulAksi nada="text-bahaya">Tindakan merusak</JudulAksi>
-      <p className="text-xs leading-relaxed text-mist">
-        Ketik <span className="font-semibold text-white">@{p.username}</span> untuk membuka
-        tombolnya. Salah ketik = ditolak, jadi akun yang salah tidak mungkin tersentuh.
+    <div className="space-y-2.5 rounded-2xl border border-bahaya/30 bg-bahaya/[0.06] p-3.5">
+      <JudulAksi nada="text-bahaya">Zona berbahaya</JudulAksi>
+      <p className="text-xs text-mist">
+        Ketik <span className="font-semibold text-white">@{p.username}</span> untuk membuka tombol.
       </p>
 
       <div className="flex flex-wrap items-end gap-2">
@@ -467,8 +514,7 @@ function AksiBahaya({ p }: { p: PenggunaAdmin }) {
 
       {p.role === "admin" ? (
         <p className="text-[11px] text-mist">
-          Akun admin tidak bisa dihapus dari konsol ini — supaya admin terakhir tidak terhapus
-          tidak sengaja.
+          Akun admin tidak bisa dihapus dari sini.
         </p>
       ) : null}
     </div>
