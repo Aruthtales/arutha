@@ -9,8 +9,8 @@ func TestDaftarMigrasiLengkapBerurutan(t *testing.T) {
 	if err != nil {
 		t.Fatalf("daftarMigrasi: %v", err)
 	}
-	if len(semua) < 21 {
-		t.Fatalf("migrasi tersemat hanya %d, diharapkan minimal 21", len(semua))
+	if len(semua) < 22 {
+		t.Fatalf("migrasi tersemat hanya %d, diharapkan minimal 22", len(semua))
 	}
 	for i, m := range semua {
 		if m.versi != i+1 {

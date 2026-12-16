@@ -81,6 +81,7 @@ var penandaVersi = map[int]string{
 	19: `SELECT to_regclass('public.password_reset_tokens') IS NOT NULL`,
 	20: `SELECT to_regclass('public.idx_gqs_satu_disetujui') IS NOT NULL`,
 	21: `SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='arutha_user' AND column_name='username_changed_at')`,
+	22: `SELECT COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.password_reset_tokens')), false)`,
 }
 
 // TerapkanMigrasi menerapkan migrasi yang belum tercatat, dalam satu
