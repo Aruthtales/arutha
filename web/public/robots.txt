@@ -5,3 +5,5 @@ Disallow: /quests
 Disallow: /profile
 Disallow: /settings
 Disallow: /api/
+
+Sitemap: https://arutha.aruthtales.my.id/sitemap.xml
